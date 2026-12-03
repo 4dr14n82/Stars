@@ -61,6 +61,13 @@ html, body {
   filter: drop-shadow(0 0 22px rgba(255, 190, 80, .55));
 }
 .tagline { color: var(--muted); text-align: center; }
+.player { margin-top: 2px; }
+.name-input {
+  width: 100%; margin: 4px 0 2px; padding: 10px 14px;
+  font: inherit; font-size: 1.15rem; text-align: center; color: inherit;
+  background: rgba(10, 14, 40, .7); border: 1px solid rgba(140, 160, 255, .45); border-radius: 12px; outline: none;
+}
+.name-input:focus { border-color: rgba(255, 210, 90, .9); box-shadow: 0 0 14px rgba(255, 200, 60, .35); }
 .howto {
   max-width: 560px; width: 100%; margin-top: 10px;
   background: var(--panel); border: 1px solid var(--panel-border);

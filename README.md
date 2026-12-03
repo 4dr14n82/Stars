@@ -13,7 +13,7 @@ Bonusy, które zostaną na planszy po wygraniu poziomu, przechodzą na następny
 w losowych miejscach. Czekają tam do wygrania tego poziomu, więc po przegranej próbie dostajesz je ponownie.
 
 30 poziomów: od 5 klas gwiazd przy 26 ruchach do 7 klas przy 16 ruchach. Gwiazdki (1–3) zależą od liczby
-niewykorzystanych ruchów. Postęp zapisuje się lokalnie na urządzeniu.
+niewykorzystanych ruchów. Postęp i imię gracza zapisują się lokalnie na urządzeniu.
 
 ## Struktura
 

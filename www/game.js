@@ -626,6 +626,7 @@
     $('modal').classList.remove('hidden');
   }
   function hideModal() { $('modal').classList.add('hidden'); }
+  const escapeHtml = (t) => t.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const modalOpen = () => !$('modal').classList.contains('hidden');
 
   // ---------- level flow ----------
@@ -734,6 +735,7 @@
       vibrate([30, 60, 30]);
       modal(last ? 'Galaktyka ukończona!' : 'Poziom ukończony!',
         `<div class="modal-stars">${[1, 2, 3].map((i) => `<span class="${i <= stars ? 'on' : ''}">★</span>`).join('')}</div>` +
+        (progress.name ? `Brawo, <b>${escapeHtml(progress.name)}</b>!<br>` : '') +
         `Wynik: <b>${S.score}</b><br>Pozostałe ruchy: <b>${S.moves}</b>` +
         (leftover.length ? `<br><br>Na następny poziom przechodzą:<br><b>${describeSpecials(leftover)}</b>` : ''),
         [
@@ -952,8 +954,45 @@
   boardCanvas.addEventListener('pointerup', endDrag);
   boardCanvas.addEventListener('pointercancel', () => { S.drag = null; });
 
+  // ---------- player name (stored on the device only) ----------
+  const NAME_MAX = 16;
+  function syncName() {
+    const btn = $('btn-name');
+    btn.hidden = progress.name === undefined;
+    btn.textContent = progress.name ? `Cześć, ${progress.name}! ✎` : 'Podaj swoje imię ✎';
+  }
+  function askName(then) {
+    modal(progress.name ? 'Zmień imię' : 'Jak masz na imię?',
+      `<input id="name-input" class="name-input" type="text" maxlength="${NAME_MAX}" autocomplete="nickname"
+        enterkeyhint="done" placeholder="Twoje imię" value="${escapeHtml(progress.name || '')}">`,
+      [
+        { label: progress.name === undefined ? 'Pomiń' : 'Anuluj', cls: 'ghost', onClick: () => {
+          if (progress.name === undefined) { progress.name = ''; saveProgress(); syncName(); }
+          if (then) then();
+        } },
+        { label: 'OK', cls: 'primary', onClick: () => {
+          // strip control characters and squeeze spaces
+          const v = $('name-input').value.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
+          progress.name = v;
+          saveProgress();
+          syncName();
+          if (then) then();
+        } },
+      ]);
+    const input = $('name-input');
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('modal-buttons').lastChild.click(); });
+    input.focus();
+    input.select();
+  }
+  $('btn-name').addEventListener('click', () => { sfx.select(); askName(); });
+  syncName();
+
   // ---------- buttons ----------
-  $('btn-play').addEventListener('click', () => { ac(); sfx.select(); show('map'); });
+  $('btn-play').addEventListener('click', () => {
+    ac(); sfx.select();
+    if (progress.name === undefined) askName(() => show('map'));
+    else show('map');
+  });
   $('btn-map-back').addEventListener('click', () => show('menu'));
   $('btn-game-back').addEventListener('click', () => {
     if (S.busy && !S.over) return;

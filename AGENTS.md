@@ -1,0 +1,46 @@
+# AGENTS.md
+
+Instrukcje dla agentów AI pracujących nad tym repo. Opis gry jest w [README.md](README.md), plany w [ROADMAP.md](ROADMAP.md).
+
+## Projekt
+
+Stars to kosmiczna gra match-3. Zwykły HTML, CSS i JS na canvasie, bez frameworka, bundlera i zależności w przeglądarce.
+Ten sam katalog `www/` trafia do APK na Androida (Capacitor 9) i na GitHub Pages.
+
+- Pliki JS są zwykłymi skryptami, nie modułami ES, żeby gra działała też z `file://`. Nie dodawaj `import` ani `export`.
+- `www/logic.js` to czysta logika planszy bez DOM i rysowania. W przeglądarce eksportuje `window.StarsLogic`, a w Node
+  `module.exports`. Nowa logika gry trafia tutaj, żeby dało się ją testować w Node.
+- `www/game.js` odpowiada za rysowanie, animacje (tweeny na Promise), dotyk, dźwięk z WebAudio, ekrany i zapis postępu
+  (`localStorage`, klucz `stars-progress-v1`). Zmiana kształtu zapisu musi czytać stare zapisy albo zmienić klucz.
+- Do debugowania w przeglądarce służy `window.__starsDebug()`, który zwraca stan gry (plansza, wynik, ruchy, `L` = logika).
+
+## Język
+
+Interfejs gry, README, ROADMAP i komunikaty commitów są po polsku. Komentarze w kodzie i identyfikatory są po angielsku.
+
+## Polecenia
+
+```bash
+npm run serve          # gra na http://localhost:8080
+npm run balance        # symulacja: jak często losowy gracz przechodzi każdy poziom
+npm run apk            # buduje stars-debug.apk (Android SDK + JDK 21)
+npm run install-phone  # adb install na podłączony telefon
+```
+
+Repo nie ma testów jednostkowych. Logikę sprawdzaj skryptem w Node, który wczytuje `www/logic.js`. Grę sprawdzaj w przeglądarce
+na wąskim, pionowym ekranie, bo to gra na telefon.
+
+## Zasady przy zmianach
+
+- **Service worker:** po każdej zmianie plików w `www/` podbij `VERSION` w `www/sw.js`. Nowy plik, który ma działać offline,
+  dopisz do listy `FILES`.
+- **Balans:** po zmianie punktacji, `levelConfig` albo liczby ruchów uruchom `npm run balance` i podaj wyniki.
+- **Dotyk:** `#board` i `#game` mają `touch-action: none`. Bez tego przeciąganie na Androidzie nie zamienia gwiazd.
+- **Android:** po zmianie w `www/` uruchom `npm run sync` przed budowaniem. Nie edytuj
+  `android/app/src/main/assets/public/`, bo to kopia generowana z `www/`.
+- **Pliki generowane** (`*.apk`, katalogi build Androida, `node_modules/`) są w `.gitignore` i nie trafiają do repo.
+
+## Git
+
+- Push na `main` publikuje grę na https://4dr14n82.github.io/Stars/ (`.github/workflows/pages.yml`). Nie pushuj bez prośby.
+- Commity w tym repo mają adres noreply GitHuba (lokalne `user.email`). Nie zmieniaj go i nie commituj z innym adresem.
