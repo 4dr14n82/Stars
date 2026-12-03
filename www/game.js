@@ -1,0 +1,1056 @@
+// Stars — rendering, input, animation and game flow.
+(() => {
+  'use strict';
+
+  const L = window.StarsLogic;
+  const SIZE = L.SIZE;
+  const LEVEL_COUNT = 30;
+  const SAVE_KEY = 'stars-progress-v1';
+
+  // Stylised spectral classes. Order matters: early levels use only the first 5,
+  // so those are the most distinct colours and shapes.
+  const CLASSES = [
+    { name: 'G', color: '#ffd23f', light: '#fff7c9', dark: '#b77a00', shape: 'star5' },
+    { name: 'M', color: '#ff5a4e', light: '#ffc9bf', dark: '#9a150c', shape: 'giant' },
+    { name: 'O', color: '#5b8cff', light: '#dbe6ff', dark: '#1c39a8', shape: 'star6' },
+    { name: 'K', color: '#ff9a3c', light: '#ffe0bd', dark: '#a84f00', shape: 'sun' },
+    { name: 'B', color: '#5fe0ff', light: '#dcfaff', dark: '#087fa3', shape: 'sparkle' },
+    { name: 'A', color: '#e6e9ff', light: '#ffffff', dark: '#7e86c2', shape: 'orb' },
+    { name: 'F', color: '#ff7ad9', light: '#ffd6f3', dark: '#a3227f', shape: 'star8' },
+  ];
+
+  // ---------- DOM ----------
+  const $ = (id) => document.getElementById(id);
+  const boardCanvas = $('board');
+  const ctx = boardCanvas.getContext('2d');
+  const sky = $('sky');
+
+  // ---------- state ----------
+  const S = {
+    screen: 'menu',
+    level: 1,
+    cfg: null,
+    grid: null,
+    score: 0,
+    displayScore: 0,
+    moves: 0,
+    busy: false,
+    over: false,
+    selected: null,
+    drag: null,
+    hint: null,
+    idle: 0,
+    cs: 60, // cell size in CSS px
+    dpr: 1,
+    time: 0,
+  };
+
+  // ---------- persistence ----------
+  function loadProgress() {
+    try {
+      const p = JSON.parse(localStorage.getItem(SAVE_KEY));
+      if (p && p.unlocked) return { sound: true, stars: {}, best: {}, carry: {}, ...p };
+    } catch (e) { /* ignore */ }
+    // carry: level number -> specials waiting to appear on that level (won on the previous one)
+    return { unlocked: 1, stars: {}, best: {}, carry: {}, sound: true };
+  }
+  const progress = loadProgress();
+  function saveProgress() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(progress)); } catch (e) { /* ignore */ }
+  }
+
+  // ---------- sound (WebAudio, generated) ----------
+  let audio = null;
+  function ac() {
+    if (!progress.sound) return null;
+    if (!audio) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audio = new AC();
+    }
+    if (audio.state === 'suspended') audio.resume();
+    return audio;
+  }
+  function tone(freq, dur, type = 'sine', vol = 0.15, slideTo = null, delay = 0) {
+    const a = ac();
+    if (!a) return;
+    const t0 = a.currentTime + delay;
+    const o = a.createOscillator();
+    const g = a.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(a.destination);
+    o.start(t0);
+    o.stop(t0 + dur + 0.02);
+  }
+  function noise(dur, vol = 0.25) {
+    const a = ac();
+    if (!a) return;
+    const buf = a.createBuffer(1, Math.floor(a.sampleRate * dur), a.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
+    const src = a.createBufferSource();
+    const f = a.createBiquadFilter();
+    const g = a.createGain();
+    f.type = 'lowpass';
+    f.frequency.value = 900;
+    g.gain.value = vol;
+    src.buffer = buf;
+    src.connect(f).connect(g).connect(a.destination);
+    src.start();
+  }
+  const sfx = {
+    select: () => tone(880, 0.06, 'sine', 0.06),
+    swap: () => tone(520, 0.09, 'triangle', 0.08, 700),
+    bad: () => { tone(180, 0.18, 'square', 0.05, 120); },
+    match: (combo) => {
+      const base = 523.25 * Math.pow(2, Math.min(combo - 1, 10) * 2 / 12);
+      tone(base, 0.22, 'sine', 0.12);
+      tone(base * 1.5, 0.22, 'sine', 0.06, null, 0.04);
+    },
+    create: () => { tone(660, 0.15, 'triangle', 0.08, 1320); },
+    pulsar: () => tone(1800, 0.35, 'sawtooth', 0.05, 200),
+    neutron: () => { noise(0.45, 0.35); tone(110, 0.4, 'sine', 0.2, 40); },
+    hole: () => tone(400, 0.7, 'sine', 0.18, 40),
+    win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, 'triangle', 0.12, null, i * 0.12)),
+    lose: () => [392, 330, 262].forEach((f, i) => tone(f, 0.35, 'triangle', 0.1, null, i * 0.16)),
+  };
+  function vibrate(ms) {
+    if (progress.sound && navigator.vibrate) navigator.vibrate(ms);
+  }
+
+  // ---------- tweens ----------
+  const tweens = [];
+  const ease = {
+    linear: (t) => t,
+    outQuad: (t) => 1 - (1 - t) * (1 - t),
+    inQuad: (t) => t * t,
+    inCubic: (t) => t * t * t,
+    outBack: (t) => { const c = 1.6; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); },
+    fall: (t) => {
+      // accelerate, then a tiny bounce on landing
+      if (t < 0.82) { const u = t / 0.82; return u * u; }
+      const u = (t - 0.82) / 0.18;
+      return 1 - Math.sin(u * Math.PI) * 0.06;
+    },
+  };
+  function tween(obj, to, dur, easing = ease.outQuad, delay = 0) {
+    return new Promise((resolve) => {
+      tweens.push({ obj, to, dur, t: -delay, easing, from: null, resolve });
+    });
+  }
+  function updateTweens(dt) {
+    for (let i = tweens.length - 1; i >= 0; i--) {
+      const tw = tweens[i];
+      tw.t += dt;
+      if (tw.t < 0) continue;
+      if (!tw.from) {
+        tw.from = {};
+        for (const k in tw.to) tw.from[k] = tw.obj[k];
+      }
+      const p = Math.min(1, tw.t / tw.dur);
+      const e = tw.easing(p);
+      for (const k in tw.to) tw.obj[k] = tw.from[k] + (tw.to[k] - tw.from[k]) * e;
+      if (p >= 1) {
+        tweens.splice(i, 1);
+        tw.resolve();
+      }
+    }
+  }
+  const wait = (ms) => tween({ v: 0 }, { v: 1 }, ms, ease.linear);
+
+  // ---------- star sprites ----------
+  function polyStar(c, points, outer, inner, rot = -Math.PI / 2) {
+    c.beginPath();
+    for (let i = 0; i < points * 2; i++) {
+      const r = i % 2 === 0 ? outer : inner;
+      const a = rot + (i * Math.PI) / points;
+      const x = Math.cos(a) * r;
+      const y = Math.sin(a) * r;
+      if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    }
+    c.closePath();
+  }
+  function shapePath(c, shape, R) {
+    switch (shape) {
+      case 'star5': polyStar(c, 5, R, R * 0.47); break;
+      case 'star6': polyStar(c, 6, R * 0.98, R * 0.58); break;
+      case 'star8': polyStar(c, 8, R * 0.96, R * 0.66, -Math.PI / 2 + Math.PI / 8); break;
+      case 'sparkle': polyStar(c, 4, R, R * 0.34); break;
+      case 'sun': polyStar(c, 12, R * 0.92, R * 0.74); break;
+      case 'giant': c.beginPath(); c.arc(0, 0, R * 0.86, 0, Math.PI * 2); break;
+      case 'orb': c.beginPath(); c.arc(0, 0, R * 0.7, 0, Math.PI * 2); break;
+      default: c.beginPath(); c.arc(0, 0, R * 0.8, 0, Math.PI * 2);
+    }
+  }
+  function drawStarShape(c, cls, size) {
+    const R = size * 0.4;
+    c.save();
+    c.translate(size / 2, size / 2);
+
+    if (cls.shape === 'orb') {
+      // ring behind the orb
+      c.save();
+      c.rotate(-0.35);
+      c.strokeStyle = cls.dark;
+      c.lineWidth = size * 0.05;
+      c.beginPath();
+      c.ellipse(0, 0, R * 1.08, R * 0.36, 0, Math.PI, Math.PI * 2);
+      c.stroke();
+      c.restore();
+    }
+
+    c.shadowColor = cls.color;
+    c.shadowBlur = size * 0.16;
+    const g = c.createRadialGradient(-R * 0.3, -R * 0.35, R * 0.05, 0, 0, R * 1.05);
+    g.addColorStop(0, cls.light);
+    g.addColorStop(0.45, cls.color);
+    g.addColorStop(1, cls.dark);
+    c.fillStyle = g;
+    shapePath(c, cls.shape, R);
+    c.fill();
+    c.shadowBlur = 0;
+    c.lineWidth = Math.max(1, size * 0.02);
+    c.strokeStyle = 'rgba(255,255,255,0.55)';
+    c.stroke();
+
+    if (cls.shape === 'sun') {
+      c.fillStyle = 'rgba(255,240,200,0.35)';
+      c.beginPath(); c.arc(-R * 0.2, R * 0.15, R * 0.12, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(R * 0.25, -R * 0.05, R * 0.08, 0, Math.PI * 2); c.fill();
+    }
+    if (cls.shape === 'orb') {
+      c.save();
+      c.rotate(-0.35);
+      c.strokeStyle = cls.light;
+      c.lineWidth = size * 0.05;
+      c.beginPath();
+      c.ellipse(0, 0, R * 1.08, R * 0.36, 0, 0, Math.PI);
+      c.stroke();
+      c.restore();
+    }
+
+    // glossy highlight
+    c.fillStyle = 'rgba(255,255,255,0.45)';
+    c.beginPath();
+    c.ellipse(-R * 0.28, -R * 0.36, R * 0.22, R * 0.12, -0.6, 0, Math.PI * 2);
+    c.fill();
+
+    // spectral class letter
+    c.fillStyle = cls.dark;
+    c.globalAlpha = 0.75;
+    c.font = `800 ${Math.round(size * 0.2)}px system-ui, sans-serif`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(cls.name, 0, size * 0.03);
+    c.restore();
+  }
+
+  let sprites = [];
+  function buildSprites() {
+    const px = Math.round(S.cs * S.dpr);
+    sprites = CLASSES.map((cls) => {
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = px;
+      drawStarShape(cv.getContext('2d'), cls, px);
+      return cv;
+    });
+  }
+
+  // Special overlays are drawn live (animated). (cx, cy) = cell centre, cs = cell size.
+  function drawSpecial(c, gem, cx, cy, cs, t, scale) {
+    const R = cs * 0.5 * scale;
+    if (gem.special === L.HOLE) {
+      c.save();
+      c.translate(cx, cy);
+      // accretion disk
+      c.save();
+      c.rotate(t * 1.6);
+      c.scale(1, 0.42);
+      const dg = c.createRadialGradient(0, 0, R * 0.3, 0, 0, R * 0.95);
+      dg.addColorStop(0, 'rgba(255,240,200,0.95)');
+      dg.addColorStop(0.35, 'rgba(255,170,60,0.85)');
+      dg.addColorStop(0.7, 'rgba(200,60,140,0.45)');
+      dg.addColorStop(1, 'rgba(120,40,160,0)');
+      c.fillStyle = dg;
+      c.beginPath(); c.arc(0, 0, R * 0.95, 0, Math.PI * 2); c.fill();
+      c.restore();
+      // event horizon
+      c.shadowColor = '#ffb050';
+      c.shadowBlur = cs * 0.25;
+      c.fillStyle = '#000';
+      c.beginPath(); c.arc(0, 0, R * 0.36, 0, Math.PI * 2); c.fill();
+      c.shadowBlur = 0;
+      c.strokeStyle = 'rgba(255,220,160,0.9)';
+      c.lineWidth = Math.max(1, cs * 0.025);
+      c.beginPath(); c.arc(0, 0, R * 0.4, 0, Math.PI * 2); c.stroke();
+      c.restore();
+      return;
+    }
+    const cls = CLASSES[gem.type];
+    if (gem.special === L.PULSAR) {
+      c.save();
+      c.translate(cx, cy);
+      const base = gem.orient === 'v' ? Math.PI / 2 : 0;
+      c.rotate(base + Math.sin(t * 3) * 0.25);
+      c.globalCompositeOperation = 'lighter';
+      const flick = 0.55 + 0.45 * Math.abs(Math.sin(t * 9));
+      for (const dir of [-1, 1]) {
+        const lg = c.createLinearGradient(0, 0, dir * R * 1.1, 0);
+        lg.addColorStop(0, `rgba(255,255,255,${0.95 * flick})`);
+        lg.addColorStop(0.4, hexA(cls.color, 0.7 * flick));
+        lg.addColorStop(1, hexA(cls.color, 0));
+        c.fillStyle = lg;
+        c.beginPath();
+        c.moveTo(0, -R * 0.07);
+        c.lineTo(dir * R * 1.1, -R * 0.2);
+        c.lineTo(dir * R * 1.1, R * 0.2);
+        c.lineTo(0, R * 0.07);
+        c.closePath();
+        c.fill();
+      }
+      c.restore();
+      drawSprite(c, gem.type, cx, cy, cs * 0.82 * scale);
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      const cg = c.createRadialGradient(cx, cy, 0, cx, cy, R * 0.35);
+      cg.addColorStop(0, 'rgba(255,255,255,0.9)');
+      cg.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = cg;
+      c.beginPath(); c.arc(cx, cy, R * 0.35, 0, Math.PI * 2); c.fill();
+      c.restore();
+      return;
+    }
+    if (gem.special === L.NEUTRON) {
+      const pulse = 1 + Math.sin(t * 5) * 0.08;
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      const hg = c.createRadialGradient(cx, cy, R * 0.1, cx, cy, R * 0.95 * pulse);
+      hg.addColorStop(0, 'rgba(255,255,255,0.9)');
+      hg.addColorStop(0.35, hexA(cls.color, 0.6));
+      hg.addColorStop(1, hexA(cls.color, 0));
+      c.fillStyle = hg;
+      c.beginPath(); c.arc(cx, cy, R * 0.95 * pulse, 0, Math.PI * 2); c.fill();
+      c.restore();
+      drawSprite(c, gem.type, cx, cy, cs * 0.72 * scale);
+      c.save();
+      c.strokeStyle = 'rgba(200,240,255,0.85)';
+      c.lineWidth = Math.max(1, cs * 0.03);
+      c.setLineDash([cs * 0.08, cs * 0.06]);
+      c.lineDashOffset = -t * cs * 0.4;
+      c.beginPath(); c.arc(cx, cy, R * 0.82, 0, Math.PI * 2); c.stroke();
+      c.restore();
+    }
+  }
+
+  function hexA(hex, a) {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+  }
+
+  function drawSprite(c, type, cx, cy, size) {
+    c.drawImage(sprites[type], cx - size / 2, cy - size / 2, size, size);
+  }
+
+  // ---------- effects ----------
+  const particles = [];
+  const rings = [];
+  const beams = [];
+  const popups = [];
+
+  function spawnParticles(cx, cy, color, n = 7) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = (0.08 + Math.random() * 0.22) * S.cs;
+      particles.push({
+        x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - S.cs * 0.05,
+        life: 0, max: 450 + Math.random() * 350, color, size: S.cs * (0.03 + Math.random() * 0.05),
+      });
+    }
+  }
+  function popup(text, cx, cy, color = '#fff', size = 0.42) {
+    popups.push({ text, x: cx, y: cy, life: 0, max: 900, color, size });
+  }
+  function updateEffects(dt) {
+    const k = dt / 16.67;
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life += dt;
+      p.x += p.vx * 0.1 * k;
+      p.y += p.vy * 0.1 * k;
+      p.vy += S.cs * 0.012 * k;
+      if (p.life > p.max) particles.splice(i, 1);
+    }
+    for (const arr of [rings, beams, popups]) {
+      for (let i = arr.length - 1; i >= 0; i--) {
+        arr[i].life += dt;
+        if (arr[i].life > arr[i].max) arr.splice(i, 1);
+      }
+    }
+  }
+  function drawEffects() {
+    const cs = S.cs;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const b of beams) {
+      const p = b.life / b.max;
+      const a = 1 - p;
+      const w = cs * (0.25 + 0.5 * Math.sin(p * Math.PI));
+      if (b.orient === 'v') {
+        const x = (b.c + 0.5) * cs;
+        const g = ctx.createLinearGradient(x - w, 0, x + w, 0);
+        g.addColorStop(0, hexA(b.color, 0)); g.addColorStop(0.5, `rgba(255,255,255,${a})`); g.addColorStop(1, hexA(b.color, 0));
+        ctx.fillStyle = g;
+        ctx.fillRect(x - w, 0, w * 2, SIZE * cs);
+      } else {
+        const y = (b.r + 0.5) * cs;
+        const g = ctx.createLinearGradient(0, y - w, 0, y + w);
+        g.addColorStop(0, hexA(b.color, 0)); g.addColorStop(0.5, `rgba(255,255,255,${a})`); g.addColorStop(1, hexA(b.color, 0));
+        ctx.fillStyle = g;
+        ctx.fillRect(0, y - w, SIZE * cs, w * 2);
+      }
+    }
+    for (const r of rings) {
+      const p = r.life / r.max;
+      ctx.strokeStyle = hexA(r.color, (1 - p) * 0.9);
+      ctx.lineWidth = cs * 0.14 * (1 - p) + 1;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, r.r0 + (r.r1 - r.r0) * ease.outQuad(p), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    for (const p of particles) {
+      const a = 1 - p.life / p.max;
+      ctx.fillStyle = hexA(p.color, a);
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const p of popups) {
+      const t = p.life / p.max;
+      ctx.globalAlpha = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
+      const sc = t < 0.15 ? ease.outBack(t / 0.15) : 1;
+      ctx.font = `900 ${Math.round(cs * p.size * sc)}px system-ui, sans-serif`;
+      const y = p.y - t * cs * 0.8;
+      ctx.lineWidth = cs * 0.08;
+      ctx.strokeStyle = 'rgba(5,8,22,0.85)';
+      ctx.strokeText(p.text, p.x, y);
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.text, p.x, y);
+    }
+    ctx.restore();
+  }
+
+  // ---------- board rendering ----------
+  function render() {
+    const cs = S.cs;
+    const W = SIZE * cs;
+    ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
+    ctx.clearRect(0, 0, W, W);
+
+    // checker cells
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        ctx.fillStyle = (r + c) % 2 ? 'rgba(120,150,255,0.07)' : 'rgba(120,150,255,0.02)';
+        ctx.fillRect(c * cs, r * cs, cs, cs);
+      }
+    }
+
+    // hint glow
+    if (S.hint && !S.busy) {
+      const a = 0.35 + 0.35 * Math.sin(S.time / 180);
+      for (const h of S.hint) {
+        ctx.fillStyle = `rgba(255,230,140,${a})`;
+        roundRect(h.c * cs + 3, h.r * cs + 3, cs - 6, cs - 6, cs * 0.2);
+        ctx.fill();
+      }
+    }
+
+    // selection
+    if (S.selected) {
+      const { r, c } = S.selected;
+      ctx.strokeStyle = `rgba(255,255,255,${0.7 + 0.3 * Math.sin(S.time / 120)})`;
+      ctx.lineWidth = Math.max(2, cs * 0.05);
+      roundRect(c * cs + 3, r * cs + 3, cs - 6, cs - 6, cs * 0.2);
+      ctx.stroke();
+    }
+
+    if (S.grid) {
+      const t = S.time / 1000;
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const g = S.grid[r][c];
+          if (g) drawGem(g, t);
+        }
+      }
+    }
+
+    drawEffects();
+  }
+
+  function drawGem(g, t) {
+    if (g.a <= 0 || g.s <= 0) return;
+    const cs = S.cs;
+    const cx = (g.x + 0.5) * cs;
+    const cy = (g.y + 0.5) * cs;
+    if (cy < -cs) return;
+    let scale = g.s;
+    if (S.selected && S.grid[S.selected.r][S.selected.c] === g) scale *= 1 + 0.06 * Math.sin(S.time / 110);
+    ctx.globalAlpha = Math.max(0, Math.min(1, g.a));
+    if (g.special) drawSpecial(ctx, g, cx, cy, cs, t + g.id, scale);
+    else drawSprite(ctx, g.type, cx, cy, cs * scale);
+    ctx.globalAlpha = 1;
+  }
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function initGemVisual(g, r, c) {
+    g.x = c; g.y = r; g.s = 1; g.a = 1;
+    return g;
+  }
+
+  // ---------- sky background ----------
+  let skyStars = [];
+  function buildSky() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const d = Math.min(window.devicePixelRatio || 1, 2);
+    sky.width = w * d;
+    sky.height = h * d;
+    const n = Math.round((w * h) / 2600);
+    skyStars = Array.from({ length: n }, () => ({
+      x: Math.random() * w, y: Math.random() * h,
+      r: Math.random() * 1.3 + 0.2, tw: Math.random() * Math.PI * 2, sp: 0.5 + Math.random() * 2,
+    }));
+  }
+  function drawSky() {
+    const c = sky.getContext('2d');
+    const d = sky.width / window.innerWidth;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    c.setTransform(d, 0, 0, d, 0, 0);
+    const bg = c.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#060a1f');
+    bg.addColorStop(1, '#0b0620');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, w, h);
+    const neb = [[0.2, 0.25, '80,60,200'], [0.85, 0.7, '200,60,140'], [0.5, 0.95, '40,120,200']];
+    for (const [nx, ny, col] of neb) {
+      const g = c.createRadialGradient(nx * w, ny * h, 0, nx * w, ny * h, Math.max(w, h) * 0.55);
+      g.addColorStop(0, `rgba(${col},0.18)`);
+      g.addColorStop(1, `rgba(${col},0)`);
+      c.fillStyle = g;
+      c.fillRect(0, 0, w, h);
+    }
+    const t = S.time / 1000;
+    c.fillStyle = '#fff';
+    for (const s of skyStars) {
+      c.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(s.tw + t * s.sp * 0.6));
+      c.beginPath(); c.arc(s.x, s.y, s.r, 0, Math.PI * 2); c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+
+  // ---------- layout ----------
+  function layout() {
+    const vw = window.innerWidth;
+    const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    const hud = document.querySelector('.hud');
+    const footer = document.querySelector('.game-footer');
+    const used = (hud ? hud.offsetHeight : 64) + (footer ? footer.offsetHeight : 40) + 44;
+    const avail = Math.min(vw - 16, vh - used, 620);
+    const cs = Math.max(28, Math.floor(avail / SIZE));
+    S.dpr = Math.min(window.devicePixelRatio || 1, 3);
+    if (cs !== S.cs || boardCanvas.width !== Math.round(cs * SIZE * S.dpr)) {
+      S.cs = cs;
+      boardCanvas.style.width = boardCanvas.style.height = `${cs * SIZE}px`;
+      boardCanvas.width = boardCanvas.height = Math.round(cs * SIZE * S.dpr);
+      buildSprites();
+    }
+    buildSky();
+  }
+
+  // ---------- screens ----------
+  function show(screen) {
+    S.screen = screen;
+    for (const el of document.querySelectorAll('.screen')) el.classList.toggle('active', el.id === screen);
+    if (screen === 'map') renderMap();
+    if (screen === 'game') requestAnimationFrame(layout);
+  }
+
+  function renderMap() {
+    const box = $('levels');
+    box.innerHTML = '';
+    let total = 0;
+    for (let n = 1; n <= LEVEL_COUNT; n++) {
+      const stars = progress.stars[n] || 0;
+      total += stars;
+      const b = document.createElement('button');
+      b.className = 'level-btn';
+      b.disabled = n > progress.unlocked;
+      if (n === progress.unlocked) b.classList.add('current');
+      b.innerHTML = `${n}<span class="lv-stars">${[1, 2, 3].map((i) => `<span class="${i <= stars ? 'on' : ''}">★</span>`).join('')}</span>`;
+      b.addEventListener('click', () => { sfx.select(); openLevel(n); });
+      box.appendChild(b);
+    }
+    $('total-stars').textContent = `★ ${total} / ${LEVEL_COUNT * 3}`;
+    const cur = box.querySelector('.current');
+    if (cur) cur.scrollIntoView({ block: 'center' });
+  }
+
+  function modal(title, body, buttons) {
+    $('modal-title').textContent = title;
+    $('modal-body').innerHTML = body;
+    const bb = $('modal-buttons');
+    bb.innerHTML = '';
+    for (const btn of buttons) {
+      const el = document.createElement('button');
+      el.className = `btn ${btn.cls || ''}`;
+      el.textContent = btn.label;
+      el.addEventListener('click', () => { hideModal(); btn.onClick && btn.onClick(); });
+      bb.appendChild(el);
+    }
+    $('modal').classList.remove('hidden');
+  }
+  function hideModal() { $('modal').classList.add('hidden'); }
+  const modalOpen = () => !$('modal').classList.contains('hidden');
+
+  // ---------- level flow ----------
+  const SPECIAL_NAMES = { pulsar: 'pulsar', neutron: 'gwiazda neutronowa', hole: 'czarna dziura' };
+  function describeSpecials(list) {
+    const counts = {};
+    for (const sp of list) counts[sp.special] = (counts[sp.special] || 0) + 1;
+    return Object.keys(SPECIAL_NAMES)
+      .filter((k) => counts[k])
+      .map((k) => `${SPECIAL_NAMES[k]} ×${counts[k]}`)
+      .join(' · ');
+  }
+
+  function openLevel(n) {
+    const cfg = L.levelConfig(n);
+    const carry = progress.carry[n];
+    modal(`Poziom ${n}`,
+      `Zdobądź <b>${cfg.target}</b> punktów<br>w <b>${cfg.moves}</b> ruchach.<br>` +
+      (carry && carry.length ? `Bonusy z poprzedniego poziomu:<br><b>${describeSpecials(carry)}</b><br>` : '') +
+      `<small>Klasy gwiazd: ${CLASSES.slice(0, cfg.types).map((c) => c.name).join(' · ')}</small>`,
+      [
+        { label: 'Mapa', cls: 'ghost', onClick: () => show('map') },
+        { label: 'Start', cls: 'primary', onClick: () => startLevel(n) },
+      ]);
+  }
+
+  function startLevel(n) {
+    S.level = n;
+    S.cfg = L.levelConfig(n);
+    S.score = 0;
+    S.displayScore = 0;
+    S.moves = S.cfg.moves;
+    S.busy = false;
+    S.over = false;
+    S.selected = null;
+    S.hint = null;
+    S.idle = 0;
+    particles.length = rings.length = beams.length = popups.length = 0;
+    S.grid = L.createBoard(S.cfg.types, Math.random);
+    // Bonuses won on the previous level land on random cells. They stay saved until this
+    // level is won, so a lost attempt gets them again.
+    const carry = progress.carry[n] || [];
+    const carried = carry.length ? L.placeSpecials(S.grid, carry, S.cfg.types, Math.random) : [];
+    show('game');
+    updateHUD();
+    // intro: stars drop in column by column
+    S.busy = true;
+    const anims = [];
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const g = initGemVisual(S.grid[r][c], r, c);
+        g.y = r - SIZE - 1;
+        anims.push(tween(g, { y: r }, 520, ease.fall, c * 35 + (SIZE - r) * 18));
+      }
+    }
+    Promise.all(anims).then(async () => {
+      if (carried.length) {
+        const cs = S.cs;
+        popup('Bonusy z poprzedniego poziomu!', SIZE * cs / 2, SIZE * cs / 2, '#ffd23f', 0.3);
+        sfx.create();
+        for (const { r, c } of carried) {
+          const g = S.grid[r][c];
+          const x = (c + 0.5) * cs;
+          const y = (r + 0.5) * cs;
+          rings.push({ x, y, r0: cs * 0.1, r1: cs * 0.9, life: 0, max: 500, color: '#ffffff' });
+          spawnParticles(x, y, '#ffffff', 12);
+          g.s = 0.3;
+          tween(g, { s: 1 }, 380, ease.outBack);
+        }
+        await wait(400);
+      }
+      S.busy = false;
+    });
+  }
+
+  function updateHUD() {
+    $('hud-level').textContent = S.level;
+    $('hud-score').textContent = S.score;
+    $('hud-target').textContent = S.cfg.target;
+    $('hud-moves').textContent = S.moves;
+    $('hud-moves').parentElement.classList.toggle('low', S.moves <= 3);
+    $('hud-progress').style.width = `${Math.min(100, (S.score / S.cfg.target) * 100)}%`;
+  }
+
+  function starsFor() {
+    const left = S.moves / S.cfg.moves;
+    return left >= 0.35 ? 3 : left >= 0.15 ? 2 : 1;
+  }
+
+  async function endTurn() {
+    if (S.score >= S.cfg.target) {
+      S.over = true;
+      await wait(350);
+      const stars = starsFor();
+      progress.stars[S.level] = Math.max(progress.stars[S.level] || 0, stars);
+      progress.best[S.level] = Math.max(progress.best[S.level] || 0, S.score);
+      if (S.level >= progress.unlocked) progress.unlocked = Math.min(LEVEL_COUNT, S.level + 1);
+      const last = S.level >= LEVEL_COUNT;
+      // specials still on the board travel to the next level (latest win of this level counts)
+      const leftover = last ? [] : L.collectSpecials(S.grid);
+      delete progress.carry[S.level];
+      if (leftover.length) progress.carry[S.level + 1] = leftover;
+      else delete progress.carry[S.level + 1];
+      saveProgress();
+      sfx.win();
+      vibrate([30, 60, 30]);
+      modal(last ? 'Galaktyka ukończona!' : 'Poziom ukończony!',
+        `<div class="modal-stars">${[1, 2, 3].map((i) => `<span class="${i <= stars ? 'on' : ''}">★</span>`).join('')}</div>` +
+        `Wynik: <b>${S.score}</b><br>Pozostałe ruchy: <b>${S.moves}</b>` +
+        (leftover.length ? `<br><br>Na następny poziom przechodzą:<br><b>${describeSpecials(leftover)}</b>` : ''),
+        [
+          { label: 'Mapa', cls: 'ghost', onClick: () => show('map') },
+          { label: 'Jeszcze raz', cls: 'ghost', onClick: () => startLevel(S.level) },
+          ...(last ? [] : [{ label: 'Dalej', cls: 'primary', onClick: () => openLevel(S.level + 1) }]),
+        ]);
+      return;
+    }
+    if (S.moves <= 0) {
+      S.over = true;
+      await wait(350);
+      sfx.lose();
+      modal('Koniec ruchów',
+        `Zabrakło <b>${S.cfg.target - S.score}</b> punktów.<br>Wynik: <b>${S.score}</b> / ${S.cfg.target}`,
+        [
+          { label: 'Mapa', cls: 'ghost', onClick: () => show('map') },
+          { label: 'Spróbuj ponownie', cls: 'primary', onClick: () => startLevel(S.level) },
+        ]);
+      return;
+    }
+    if (!L.findPossibleMove(S.grid)) await reshuffle();
+  }
+
+  async function reshuffle() {
+    popup('Brak ruchów — tasuję!', SIZE * S.cs / 2, SIZE * S.cs / 2, '#5fe0ff', 0.4);
+    await wait(500);
+    if (!L.shuffle(S.grid, Math.random)) {
+      S.grid = L.createBoard(S.cfg.types, Math.random);
+      for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) initGemVisual(S.grid[r][c], r, c);
+    }
+    const anims = [];
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) anims.push(tween(S.grid[r][c], { x: c, y: r }, 450, ease.outQuad));
+    }
+    await Promise.all(anims);
+  }
+
+  // ---------- core turn ----------
+  async function trySwap(a, b) {
+    S.busy = true;
+    S.selected = null;
+    S.hint = null;
+    S.idle = 0;
+    const grid = S.grid;
+    const ga = grid[a.r][a.c];
+    const gb = grid[b.r][b.c];
+    sfx.swap();
+    L.swap(grid, a, b);
+    await Promise.all([tween(ga, { x: b.c, y: b.r }, 170), tween(gb, { x: a.c, y: a.r }, 170)]);
+
+    let holeClear = null;
+    if (ga.special === L.HOLE || gb.special === L.HOLE) {
+      holeClear = L.holeActivation(grid, a, b);
+    } else if (!L.computeMatches(grid, [a, b])) {
+      sfx.bad();
+      vibrate(25);
+      L.swap(grid, a, b);
+      await Promise.all([tween(ga, { x: a.c, y: a.r }, 170), tween(gb, { x: b.c, y: b.r }, 170)]);
+      S.busy = false;
+      return;
+    }
+
+    S.moves--;
+    updateHUD();
+    await resolve(holeClear, [a, b]);
+    await endTurn();
+    S.busy = false;
+  }
+
+  async function resolve(holeClear, swapCells) {
+    const cs = S.cs;
+    let combo = 0;
+    let first = true;
+    for (;;) {
+      let exp;
+      let creates = [];
+      let runs = [];
+      if (first && holeClear) {
+        exp = holeClear;
+      } else {
+        const m = L.computeMatches(S.grid, first ? swapCells : null);
+        if (!m) break;
+        creates = m.creates;
+        runs = m.runs;
+        exp = L.expandClears(S.grid, m.matched);
+      }
+      first = false;
+      combo++;
+
+      const pts = L.scoreFor(exp.cells.size, runs, combo);
+      S.score += pts;
+      updateHUD();
+
+      // centre of the cleared area for the score popup
+      let sx = 0;
+      let sy = 0;
+      for (const k of exp.cells) { const [r, c] = L.rc(k); sx += c; sy += r; }
+      sx = (sx / exp.cells.size + 0.5) * cs;
+      sy = (sy / exp.cells.size + 0.5) * cs;
+      popup(`+${pts}`, sx, sy, combo > 1 ? '#ffd23f' : '#ffffff', 0.42 + Math.min(combo, 5) * 0.04);
+      if (combo >= 2) popup(`Kombo ×${combo}!`, SIZE * cs / 2, cs * 0.9, '#5fe0ff', 0.5);
+
+      // special effects
+      let holeFx = null;
+      for (const fx of exp.effects) {
+        const fx0 = (fx.c + 0.5) * cs;
+        const fy0 = (fx.r + 0.5) * cs;
+        if (fx.kind === 'pulsar') {
+          const g = S.grid[fx.r][fx.c];
+          beams.push({ orient: fx.orient, r: fx.r, c: fx.c, life: 0, max: 450, color: CLASSES[g.type].color });
+          sfx.pulsar();
+          vibrate(20);
+        } else if (fx.kind === 'neutron') {
+          rings.push({ x: fx0, y: fy0, r0: cs * 0.2, r1: cs * 1.9, life: 0, max: 500, color: '#bfefff' });
+          rings.push({ x: fx0, y: fy0, r0: cs * 0.1, r1: cs * 1.3, life: 0, max: 380, color: '#ffffff' });
+          sfx.neutron();
+          vibrate(45);
+        } else if (fx.kind === 'hole' || fx.kind === 'nova') {
+          holeFx = holeFx || fx;
+          rings.push({ x: fx0, y: fy0, r0: cs * 3, r1: cs * 0.2, life: 0, max: 600, color: '#ffb050' });
+          sfx.hole();
+          vibrate([20, 40, 60]);
+        }
+      }
+      if (exp.effects.length) await wait(140);
+
+      // animate clearing
+      const anims = [];
+      for (const k of exp.cells) {
+        const [r, c] = L.rc(k);
+        const g = S.grid[r][c];
+        if (!g) continue;
+        const color = g.type >= 0 ? CLASSES[g.type].color : '#ffb050';
+        if (holeFx && (g.type === holeFx.type || holeFx.kind === 'nova') && !(r === holeFx.r && c === holeFx.c)) {
+          anims.push(tween(g, { x: holeFx.c, y: holeFx.r, s: 0.15 }, 420, ease.inCubic).then(() => { g.a = 0; }));
+        } else {
+          spawnParticles((c + 0.5) * cs, (r + 0.5) * cs, color, g.special ? 14 : 7);
+          anims.push(tween(g, { s: 1.25 }, 70).then(() => tween(g, { s: 0, a: 0 }, 160, ease.inQuad)));
+        }
+      }
+      sfx.match(combo);
+      await Promise.all(anims);
+
+      const { created } = L.applyClear(S.grid, exp.cells, creates);
+      if (created.length) {
+        sfx.create();
+        for (const { gem, r, c } of created) {
+          initGemVisual(gem, r, c);
+          gem.s = 0;
+          tween(gem, { s: 1 }, 260, ease.outBack);
+          spawnParticles((c + 0.5) * cs, (r + 0.5) * cs, '#ffffff', 12);
+        }
+        await wait(200);
+      }
+
+      const moves = L.gravity(S.grid, S.cfg.types, Math.random);
+      const falls = moves.map((m) => {
+        if (m.isNew) initGemVisual(m.gem, m.fromR, m.c);
+        const dist = m.toR - m.fromR;
+        return tween(m.gem, { y: m.toR }, 140 + 75 * Math.sqrt(dist), ease.fall);
+      });
+      await Promise.all(falls);
+    }
+  }
+
+  // ---------- input ----------
+  function cellFromEvent(e) {
+    const rect = boardCanvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const c = Math.floor(x / S.cs);
+    const r = Math.floor(y / S.cs);
+    if (!L.inside(r, c)) return null;
+    return { r, c, x, y };
+  }
+  const adjacent = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.c - b.c) === 1;
+
+  boardCanvas.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    ac(); // unlock audio on first touch
+    if (S.busy || S.over || modalOpen()) return;
+    const cell = cellFromEvent(e);
+    if (!cell) return;
+    S.idle = 0;
+    S.hint = null;
+    if (S.selected && adjacent(S.selected, cell)) {
+      trySwap(S.selected, cell);
+      return;
+    }
+    const wasSelected = S.selected && S.selected.r === cell.r && S.selected.c === cell.c;
+    S.selected = { r: cell.r, c: cell.c };
+    S.drag = { r: cell.r, c: cell.c, x: cell.x, y: cell.y, wasSelected };
+    boardCanvas.setPointerCapture(e.pointerId);
+    if (!wasSelected) sfx.select();
+  });
+
+  boardCanvas.addEventListener('pointermove', (e) => {
+    if (!S.drag || S.busy) return;
+    const rect = boardCanvas.getBoundingClientRect();
+    const dx = e.clientX - rect.left - S.drag.x;
+    const dy = e.clientY - rect.top - S.drag.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < S.cs * 0.35) return;
+    const from = { r: S.drag.r, c: S.drag.c };
+    const to = Math.abs(dx) > Math.abs(dy)
+      ? { r: from.r, c: from.c + Math.sign(dx) }
+      : { r: from.r + Math.sign(dy), c: from.c };
+    S.drag = null;
+    if (L.inside(to.r, to.c)) trySwap(from, to);
+  });
+
+  const endDrag = () => {
+    if (S.drag && S.drag.wasSelected) S.selected = null; // tap again = deselect
+    S.drag = null;
+  };
+  boardCanvas.addEventListener('pointerup', endDrag);
+  boardCanvas.addEventListener('pointercancel', () => { S.drag = null; });
+
+  // ---------- buttons ----------
+  $('btn-play').addEventListener('click', () => { ac(); sfx.select(); show('map'); });
+  $('btn-map-back').addEventListener('click', () => show('menu'));
+  $('btn-game-back').addEventListener('click', () => {
+    if (S.busy && !S.over) return;
+    modal('Wyjść z poziomu?', 'Postęp na tym poziomie zostanie utracony.', [
+      { label: 'Zostań', cls: 'ghost' },
+      { label: 'Wyjdź', cls: 'primary', onClick: () => show('map') },
+    ]);
+  });
+  $('btn-hint').addEventListener('click', () => {
+    if (S.busy || S.over || !S.grid) return;
+    const all = L.allPossibleMoves(S.grid);
+    S.hint = all[Math.floor(Math.random() * all.length)] || null;
+    S.selected = null;
+  });
+  function syncSoundBtn() { $('btn-sound').textContent = `Dźwięk: ${progress.sound ? 'wł.' : 'wył.'}`; }
+  $('btn-sound').addEventListener('click', () => {
+    progress.sound = !progress.sound;
+    saveProgress();
+    syncSoundBtn();
+    if (progress.sound) sfx.select();
+  });
+  syncSoundBtn();
+
+  // Android back button / browser back: map instead of leaving the app
+  history.replaceState({ s: 'root' }, '');
+  history.pushState({ s: 'app' }, '');
+  window.addEventListener('popstate', () => {
+    history.pushState({ s: 'app' }, '');
+    if (modalOpen()) return;
+    if (S.screen === 'game') $('btn-game-back').click();
+    else if (S.screen === 'map') show('menu');
+  });
+
+  // ---------- menu icons ----------
+  function drawMenuIcons() {
+    const saved = { cs: S.cs, dpr: S.dpr };
+    for (const cv of document.querySelectorAll('canvas.icon')) {
+      const c2 = cv.getContext('2d');
+      c2.clearRect(0, 0, cv.width, cv.height);
+      S.cs = cv.width; S.dpr = 1;
+      buildSprites();
+      const kind = cv.dataset.icon;
+      const gem = { id: 0, type: kind === 'pulsar' ? 4 : kind === 'neutron' ? 2 : -1,
+        special: kind === 'pulsar' ? L.PULSAR : kind === 'neutron' ? L.NEUTRON : L.HOLE, orient: 'h' };
+      drawSpecial(c2, gem, cv.width / 2, cv.width / 2, cv.width, 0.6, 0.95);
+    }
+    const box = $('classes');
+    box.innerHTML = '';
+    S.cs = 72; S.dpr = 1;
+    buildSprites();
+    CLASSES.forEach((cls, i) => {
+      const fig = document.createElement('figure');
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 72;
+      cv.getContext('2d').drawImage(sprites[i], 0, 0);
+      fig.appendChild(cv);
+      const cap = document.createElement('figcaption');
+      cap.textContent = `klasa ${cls.name}`;
+      fig.appendChild(cap);
+      box.appendChild(fig);
+    });
+    S.cs = saved.cs; S.dpr = saved.dpr;
+    buildSprites();
+  }
+
+  // ---------- main loop ----------
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(50, now - last);
+    last = now;
+    S.time += dt;
+    updateTweens(dt);
+    updateEffects(dt);
+    drawSky();
+    if (S.screen === 'game') {
+      if (!S.busy && !S.over && !modalOpen() && !S.hint) {
+        S.idle += dt;
+        if (S.idle > 7000) {
+          const all = L.allPossibleMoves(S.grid);
+          S.hint = all[Math.floor(Math.random() * all.length)] || null;
+        }
+      }
+      render();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // debug hook for automated tests (harmless in production)
+  window.__starsDebug = () => ({ hint: S.hint, score: S.score, moves: S.moves, level: S.level, busy: S.busy, over: S.over, grid: S.grid, L });
+
+  window.addEventListener('resize', layout);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', layout);
+  layout();
+  drawMenuIcons();
+  requestAnimationFrame(frame);
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();

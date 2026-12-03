@@ -1,0 +1,47 @@
+# Stars
+
+Kosmiczna gra logiczna typu match-3 (MVP na telefon z Androidem).
+Zamieniasz sąsiednie gwiazdy, układając w linii co najmniej 3 gwiazdy tej samej klasy widmowej
+(O, B, A, F, G, K, M). Każdy poziom ma cel punktowy i limit ruchów.
+
+**Bonusy**
+- **Pulsar**: 4 w linii; jego wiązka czyści cały rząd lub kolumnę.
+- **Gwiazda neutronowa**: układ L lub T; wybucha w polu 3×3.
+- **Czarna dziura**: 5 w linii; zamieniona z gwiazdą pochłania wszystkie gwiazdy tej klasy (dwie czarne dziury czyszczą całą planszę).
+
+Bonusy, które zostaną na planszy po wygraniu poziomu, przechodzą na następny poziom i pojawiają się
+w losowych miejscach. Czekają tam do wygrania tego poziomu, więc po przegranej próbie dostajesz je ponownie.
+
+30 poziomów: od 5 klas gwiazd przy 26 ruchach do 7 klas przy 16 ruchach. Gwiazdki (1–3) zależą od liczby
+niewykorzystanych ruchów. Postęp zapisuje się lokalnie na urządzeniu.
+
+## Struktura
+
+| Ścieżka | Zawartość |
+|---|---|
+| `www/logic.js` | logika planszy (dopasowania, bonusy, grawitacja, poziomy); bez rysowania, działa też w Node |
+| `www/game.js` | rysowanie (canvas), animacje, dotyk, dźwięk (WebAudio), ekrany |
+| `www/index.html`, `www/style.css` | menu, mapa poziomów, HUD, okna |
+| `www/manifest.webmanifest`, `www/sw.js` | PWA: instalacja z przeglądarki, gra offline |
+| `android/` | projekt Androida (Capacitor) |
+| `tools/balance.js` | symulacja do strojenia trudności poziomów |
+
+## Uruchamianie
+
+```bash
+npm install
+
+# w przeglądarce (na komputerze albo na telefonie w tej samej sieci Wi-Fi: http://<IP-komputera>:8080)
+npm run serve
+
+# APK do zainstalowania na Androidzie → stars-debug.apk
+npm run apk
+
+# instalacja na telefonie podłączonym kablem USB (z włączonym debugowaniem USB)
+npm run install-phone
+```
+
+Budowanie APK wymaga Android SDK i JDK 21 (ścieżka do JDK jest ustawiona w skrypcie `apk` w `package.json`).
+
+Po zmianie celów punktowych albo punktacji uruchom `npm run balance`, żeby zobaczyć, jak często
+gracz wykonujący losowe ruchy przechodzi każdy poziom.

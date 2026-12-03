@@ -1,0 +1,14 @@
+{
+  "appId": "app.stars.game",
+  "appName": "Stars",
+  "webDir": "www",
+  "backgroundColor": "#060a1f",
+  "android": {
+    "backgroundColor": "#060a1f"
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK"
+    }
+  }
+}
