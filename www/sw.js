@@ -1,8 +1,8 @@
 // Offline cache for Stars. Bump VERSION when shipping changes.
-const VERSION = 'stars-v2';
+const VERSION = 'stars-v3';
 const FILES = [
   './', './index.html', './style.css', './logic.js', './game.js', './manifest.webmanifest',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png',
+  './icons/icon-192.png', './icons/apple-touch-icon.png', './icons/icon-512.png', './icons/maskable-512.png',
 ];
 
 self.addEventListener('install', (e) => {

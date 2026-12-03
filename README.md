@@ -26,6 +26,15 @@ niewykorzystanych ruchów. Postęp zapisuje się lokalnie na urządzeniu.
 | `android/` | projekt Androida (Capacitor) |
 | `tools/balance.js` | symulacja do strojenia trudności poziomów |
 
+## Zagraj
+
+Wersja w przeglądarce: **https://4dr14n82.github.io/Stars/**. Każdy push na `main` publikuje ją automatycznie
+(workflow `.github/workflows/pages.yml`).
+
+- **iPhone:** otwórz adres w Safari → *Udostępnij* → *Dodaj do ekranu początkowego*. Gra uruchamia się na pełnym
+  ekranie i działa offline (bez wibracji, bo Safari ich nie obsługuje).
+- **Android:** ten sam adres w Chrome → *Zainstaluj aplikację*, albo plik APK (niżej).
+
 ## Uruchamianie
 
 ```bash
