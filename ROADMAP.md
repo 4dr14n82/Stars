@@ -12,37 +12,15 @@
 - 60 poziomów. Od poziomu 31 czarne karły: przeszkody, których nie da się przesunąć ani dopasować. Pękają od dopasowania obok
   albo wybuchu gwiazdy neutronowej (2 trafienia), czarna dziura wsysa je od razu, promień pulsara przez nie przechodzi.
   Poziom wymaga punktów i rozbicia wszystkich karłów (2 na poziomie 31, 6 na poziomach 55–60). Tasowanie zostawia karły w miejscu.
+- Poziomy na czas: od poziomu 16 co drugi poziom (16, 18, … 60) ma zegar zamiast limitu ruchów (60–90 s, 4 s na ruch
+  z budżetu poziomu, na poziomach z karłami 3 s). Zegar stoi podczas animacji, przy otwartym oknie i gdy gra jest w tle. W ostatnich 10 sekundach
+  licznik jest czerwony, pulsuje i tyka. Cel punktowy zakłada 1 ruch na 3 s, gwiazdki liczą się z pozostałego czasu.
+  Na mapie i w oknie startu jest ikona zegara.
 - Tryb „∞ Nieskończoność”: jedna plansza, fale z rosnącym celem i czarnymi karłami od fali 3, za zaliczoną falę dodatkowe
   ruchy, rekord zapisany na urządzeniu. W symulacji gracz losowy dochodzi zwykle do fali 4, gracz celujący do fali 8.
 - APK na Androida (Capacitor) i wersja w przeglądarce na GitHub Pages, którą na iPhonie można dodać do ekranu początkowego.
 
-## 1. Poziomy na czas od poziomu 16
-
-Część poziomów od 16 zamiast limitu ruchów ma limit czasu. Ruchy są wtedy nieograniczone i liczy się tempo.
-
-### Zasady
-
-- **Który poziom:** od 16 co drugi poziom jest na czas (16, 18, 20…), pozostałe zostają na ruchy. Dzięki temu rytm gry się zmienia,
-  a nie robi się tylko trudniej.
-- **Zegar:** około 60–90 sekund, a cel punktowy wylicza się z czasu. Na mapie i w oknie startu poziomu widać ikonę zegara.
-- **Zegar stoi:** kiedy trwają animacje (spadanie, kaskady, wybuchy), kiedy otwarte jest okno albo gra jest w tle (np. gdy przyjdzie
-  telefon). Długa kaskada nie zjada więc czasu, a przerwa nie przegrywa poziomu.
-- **Ostatnie 10 sekund:** licznik w HUD robi się czerwony i pulsuje, a gra cicho tyka.
-- **Gwiazdki:** liczą się z pozostałego czasu tak samo jak teraz z pozostałych ruchów (≥35% to 3, ≥15% to 2).
-- **Bonusy przechodzą dalej** tak samo jak na poziomach na ruchy.
-- **Podpowiedź** kosztuje tyle samo punktów co na poziomach na ruchy.
-- **Do rozważenia:** każda kaskada albo bonus daje +1–2 sekundy.
-
-### Do zrobienia
-
-- [ ] `www/logic.js`: w `levelConfig` rodzaj poziomu (ruchy lub czas) i limit czasu.
-- [ ] `www/game.js`: zegar w HUD, zatrzymywanie go przy animacjach, oknach i `visibilitychange`, koniec poziomu po upływie czasu,
-      ikona zegara na mapie i w oknie startu poziomu.
-- [ ] `tools/balance.js`: przeliczać czas na ruchy (np. 1 ruch na 3 s), żeby symulacja oceniała poziomy na czas.
-- [ ] Ponowne zbalansowanie poziomów 16–30, bo zmienia się ich zasada. Postęp graczy (gwiazdki, odblokowane poziomy) zostaje.
-- [ ] `README.md`: opis poziomów na czas.
-
-## 2. Bez tasowania od poziomu 21
+## 1. Bez tasowania od poziomu 21
 
 Do poziomu 20 gra sama tasuje planszę, gdy nie ma żadnego możliwego ruchu. Od poziomu 21 tasowania nie ma i brak ruchów
 oznacza przegraną.
@@ -78,7 +56,7 @@ okażą się za łatwe, karę można podnieść do 3 ruchów.
 - [ ] `tools/balance.js`: przy braku ruchów tasować kosztem 2 ruchów i sprawdzić zdawalność poziomów 21+.
 - [ ] `README.md`: opis zasady.
 
-## 3. Planety
+## 2. Planety
 
 Czarne karły są już w grze (poziomy 31–60). Planeta to druga, łatwiejsza przeszkoda.
 
@@ -103,6 +81,9 @@ obok. Przy planecie trzeba to od razu sprawdzić `npm run balance`.
 - [ ] `README.md`: opis planety.
 
 ## Pomysły na później
+
+- Na poziomach na czas kaskada albo bonus mogłyby dodawać 1–2 sekundy. Najpierw warto zobaczyć, czy obecny czas
+  (cel liczony z 1 ruchu na 3 s) nie jest za krótki dla zwykłego gracza.
 
 - Ranking graczy online. Imię już jest, ale ranking wymaga serwera (np. darmowy plan Firebase lub Supabase) i ochrony
   przed oszukiwaniem wyników.

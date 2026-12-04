@@ -33,6 +33,7 @@
       <p>Zamieniaj sąsiednie gwiazdy (klik&nbsp;+&nbsp;klik albo przeciągnięcie), aby ułożyć
         w rzędzie lub kolumnie co najmniej 3 gwiazdy tej samej klasy widmowej.
         Zdobądź wymagane punkty, zanim skończą się ruchy.</p>
+      <p>Od poziomu 16 co drugi poziom jest na czas: ruchy są bez limitu, a zegar stoi, gdy gwiazdy spadają.</p>
       <ul class="legend">
         <li><canvas class="icon" data-icon="pulsar" width="96" height="96"></canvas>
           <div><b>Pulsar</b> — 4 w linii.<br>Jego wiązka czyści cały rząd lub kolumnę.</div></li>
@@ -73,7 +74,7 @@
         <div class="progress"><div class="progress-fill" id="hud-progress"></div></div>
         <div class="hud-total" id="hud-total" hidden></div>
       </div>
-      <div class="hud-moves"><b id="hud-moves">0</b><span>ruchów</span></div>
+      <div class="hud-moves"><b id="hud-moves">0</b><span id="hud-moves-label">ruchów</span></div>
     </header>
     <div class="board-wrap">
       <canvas id="board"></canvas>

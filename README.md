@@ -12,8 +12,10 @@ Zamieniasz sąsiednie gwiazdy, układając w linii co najmniej 3 gwiazdy tej sam
 Bonusy, które zostaną na planszy po wygraniu poziomu, przechodzą na następny poziom i pojawiają się
 w losowych miejscach. Czekają tam do wygrania tego poziomu, więc po przegranej próbie dostajesz je ponownie.
 
-60 poziomów: od 5 klas gwiazd przy 26 ruchach do 7 klas przy 16 ruchach. Od poziomu 31 na planszy są czarne karły. Gwiazdki (1–3) zależą od liczby
-niewykorzystanych ruchów. Postęp i imię gracza zapisują się lokalnie na urządzeniu.
+60 poziomów: od 5 klas gwiazd przy 26 ruchach do 7 klas przy 16 ruchach. Od poziomu 31 na planszy są czarne karły.
+Od poziomu 16 co drugi poziom jest **na czas**: ruchy są bez limitu, a zegar (60–90 s) stoi, gdy trwają animacje,
+gdy otwarte jest okno i gdy gra jest w tle. Gwiazdki zależą wtedy od pozostałego czasu. Gwiazdki (1–3) zależą od liczby
+niewykorzystanych ruchów (≥35% to 3, ≥15% to 2). Postęp i imię gracza zapisują się lokalnie na urządzeniu.
 
 **Czarny karzeł** (od poziomu 31): przeszkoda, która nigdy nie tworzy linii i nie da się jej przesunąć, ale spada
 razem z gwiazdami. Pęka od dopasowania na sąsiednim polu albo od wybuchu gwiazdy neutronowej; po pierwszym trafieniu
@@ -67,6 +69,7 @@ npm run install-phone
 Budowanie APK wymaga Android SDK i JDK 21 (ścieżka do JDK jest ustawiona w skrypcie `apk` w `package.json`).
 
 Po zmianie celów punktowych albo punktacji uruchom `npm run balance`, żeby zobaczyć, jak często przechodzi każdy poziom
+(poziomy na czas liczy jako 1 ruch na 3 s)
 gracz wykonujący losowe ruchy i gracz, który patrzy jeden ruch do przodu i celuje w czarne karły
 (`npm run balance -- 31 60` sprawdza tylko wybrane poziomy, a `npm run balance -- infinity` to, do której fali dochodzą
 gracze w trybie nieskończonym).

@@ -3,6 +3,7 @@
 // - greedy: tries every move one step ahead and picks the one that hits the most black dwarfs,
 //   then the most points (roughly a player who aims, but does not plan two moves ahead).
 // Prints average points per move for 5/6/7 star classes and the pass rate of every level.
+// Timed levels count as cfg.moves = time / SECONDS_PER_MOVE (levelConfig does the conversion).
 // Usage: npm run balance            (all levels)
 //        npm run balance -- 31 60   (only levels 31-60)
 //        npm run balance -- infinity (waves reached in infinity mode)

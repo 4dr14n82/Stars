@@ -40,6 +40,8 @@
     drag: null,
     hint: null,
     idle: 0,
+    timeLeft: 0, // ms of thinking time left on a timed level
+    tickSec: 0, // last whole second shown, for the clock and its tick
     infinity: false, // infinity mode: endless waves on one board
     wave: 0,
     base: 0, // score when the current wave started (0 on levels)
@@ -120,6 +122,7 @@
     pulsar: () => tone(1800, 0.35, 'sawtooth', 0.05, 200),
     neutron: () => { noise(0.45, 0.35); tone(110, 0.4, 'sine', 0.2, 40); },
     hole: () => tone(400, 0.7, 'sine', 0.18, 40),
+    tick: () => tone(1400, 0.035, 'square', 0.025),
     crack: () => { noise(0.12, 0.25); tone(140, 0.16, 'square', 0.06, 70); },
     shatter: () => { noise(0.35, 0.35); tone(220, 0.3, 'triangle', 0.1, 55); tone(90, 0.35, 'sine', 0.16, 40, 0.03); },
     win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, 'triangle', 0.12, null, i * 0.12)),
@@ -657,7 +660,8 @@
       b.className = 'level-btn';
       b.disabled = n > progress.unlocked;
       if (n === progress.unlocked) b.classList.add('current');
-      b.innerHTML = `${n}<span class="lv-stars">${[1, 2, 3].map((i) => `<span class="${i <= stars ? 'on' : ''}">★</span>`).join('')}</span>`;
+      if (L.levelConfig(n).time) b.classList.add('timed');
+      b.innerHTML = `${b.classList.contains('timed') ? `<span class="lv-clock">${CLOCK_SVG}</span>` : ''}${n}<span class="lv-stars">${[1, 2, 3].map((i) => `<span class="${i <= stars ? 'on' : ''}">★</span>`).join('')}</span>`;
       b.addEventListener('click', () => { sfx.select(); openLevel(n); });
       box.appendChild(b);
     }
@@ -695,11 +699,21 @@
       .join(' · ');
   }
 
+  const CLOCK_SVG = '<svg class="clock" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="8"/>' +
+    '<path d="M12 9.5v4l2.6 1.8M9.5 2.5h5M12 2.5v3"/></svg>';
+  const fmtTime = (ms) => {
+    const sec = Math.max(0, Math.ceil(ms / 1000));
+    return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+  };
+
   function openLevel(n) {
     const cfg = L.levelConfig(n);
     const carry = progress.carry[n];
     modal(`Poziom ${n}`,
-      `Zdobądź <b>${cfg.target}</b> punktów<br>w <b>${cfg.moves}</b> ruchach.<br>` +
+      (cfg.time
+        ? `Zdobądź <b>${cfg.target}</b> punktów<br>w czasie <b>${fmtTime(cfg.time * 1000)}</b> ${CLOCK_SVG}<br>` +
+          '<small>Poziom na czas: ruchy bez limitu. Zegar stoi, gdy gwiazdy spadają i gdy otwarte jest okno.</small><br>'
+        : `Zdobądź <b>${cfg.target}</b> punktów<br>w <b>${cfg.moves}</b> ruchach.<br>`) +
       (cfg.dwarfs ? `Rozbij wszystkie czarne karły: <b>${cfg.dwarfs}</b>.<br>` +
         '<small>Karzeł pęka od dopasowania tuż obok albo wybuchu gwiazdy neutronowej (2 trafienia). ' +
         'Czarna dziura wsysa sąsiednie karły od razu, a promień pulsara przez nie przechodzi.</small><br>' : '') +
@@ -717,6 +731,7 @@
     S.level = n;
     S.cfg = L.levelConfig(n);
     S.moves = S.cfg.moves;
+    S.timeLeft = S.cfg.time * 1000;
     // Bonuses won on the previous level land on random cells. They stay saved until this
     // level is won, so a lost attempt gets them again.
     beginBoard(progress.carry[n] || []);
@@ -741,6 +756,7 @@
     S.wave = 1;
     S.cfg = L.infinityWave(1);
     S.moves = L.INFINITY_START_MOVES;
+    S.timeLeft = 0;
     beginBoard([]);
   }
 
@@ -797,8 +813,14 @@
     $('hud-target').textContent = S.cfg.target;
     $('hud-total').hidden = !S.infinity;
     $('hud-total').textContent = `Wynik: ${S.score}`;
-    $('hud-moves').textContent = S.moves;
-    $('hud-moves').parentElement.classList.toggle('low', S.moves <= 3);
+    if (S.cfg.time) updateClock();
+    else {
+      const box = $('hud-moves').parentElement;
+      $('hud-moves').textContent = S.moves;
+      $('hud-moves-label').textContent = 'ruchów';
+      box.classList.remove('timer');
+      box.classList.toggle('low', S.moves <= 3);
+    }
     $('hud-progress').style.width = `${Math.max(0, Math.min(100, (waveScore / S.cfg.target) * 100))}%`;
     $('hud-goal').hidden = !S.cfg.dwarfs;
     if (S.cfg.dwarfs) {
@@ -811,8 +833,38 @@
     hintBtn.disabled = waveScore < S.cfg.hintCost;
   }
 
+  function updateClock() {
+    const box = $('hud-moves').parentElement;
+    $('hud-moves').textContent = fmtTime(S.timeLeft);
+    $('hud-moves-label').textContent = 'czasu';
+    box.classList.add('timer');
+    box.classList.toggle('low', S.timeLeft <= 10000);
+  }
+
+  // Timed levels: the clock runs only while the player can move (no animation, no window,
+  // app in the foreground), so it is thinking time only.
+  function runClock(dt) {
+    if (!S.cfg.time || S.over || S.busy || modalOpen() || document.hidden || S.timeLeft <= 0) return;
+    S.timeLeft = Math.max(0, S.timeLeft - dt);
+    const sec = Math.ceil(S.timeLeft / 1000);
+    if (sec !== S.tickSec) {
+      S.tickSec = sec;
+      updateClock();
+      if (sec <= 10 && sec > 0) sfx.tick();
+    }
+    if (S.timeLeft <= 0) timeUp();
+  }
+  async function timeUp() {
+    S.busy = true;
+    S.selected = null;
+    S.drag = null;
+    S.hint = null;
+    await endTurn();
+    S.busy = false;
+  }
+
   function starsFor() {
-    const left = S.moves / S.cfg.moves;
+    const left = S.cfg.time ? S.timeLeft / (S.cfg.time * 1000) : S.moves / S.cfg.moves;
     return left >= 0.35 ? 3 : left >= 0.15 ? 2 : 1;
   }
 
@@ -838,7 +890,8 @@
       modal(last ? 'Galaktyka ukończona!' : 'Poziom ukończony!',
         `<div class="modal-stars">${[1, 2, 3].map((i) => `<span class="${i <= stars ? 'on' : ''}">★</span>`).join('')}</div>` +
         (progress.name ? `Brawo, <b>${escapeHtml(progress.name)}</b>!<br>` : '') +
-        `Wynik: <b>${S.score}</b><br>Pozostałe ruchy: <b>${S.moves}</b>` +
+        `Wynik: <b>${S.score}</b><br>` +
+        (S.cfg.time ? `Pozostały czas: <b>${fmtTime(S.timeLeft)}</b>` : `Pozostałe ruchy: <b>${S.moves}</b>`) +
         (leftover.length ? `<br><br>Na następny poziom przechodzą:<br><b>${describeSpecials(leftover)}</b>` : ''),
         [
           { label: 'Mapa', cls: 'ghost', onClick: () => show('map') },
@@ -847,14 +900,14 @@
         ]);
       return;
     }
-    if (S.moves <= 0) {
+    if (S.cfg.time ? S.timeLeft <= 0 : S.moves <= 0) {
       S.over = true;
       await wait(350);
       sfx.lose();
       const missing = [];
       if (S.score < S.cfg.target) missing.push(`Zabrakło <b>${S.cfg.target - S.score}</b> punktów.`);
       if (dwarfsLeft) missing.push(`Zostały czarne karły: <b>${dwarfsLeft}</b>.`);
-      modal('Koniec ruchów',
+      modal(S.cfg.time ? 'Koniec czasu' : 'Koniec ruchów',
         `${missing.join('<br>')}<br>Wynik: <b>${S.score}</b> / ${S.cfg.target}`,
         [
           { label: 'Mapa', cls: 'ghost', onClick: () => show('map') },
@@ -1323,6 +1376,7 @@
     updateEffects(dt);
     drawSky();
     if (S.screen === 'game') {
+      runClock(dt);
       if (S.cfg.autoHint && !S.busy && !S.over && !modalOpen() && !S.hint) {
         S.idle += dt;
         if (S.idle > 7000) {
@@ -1337,7 +1391,7 @@
 
   // debug hook for automated tests (harmless in production)
   window.__starsDebug = () => ({ hint: S.hint, score: S.score, moves: S.moves, level: S.level, busy: S.busy, over: S.over,
-    infinity: S.infinity, wave: S.wave, base: S.base, grid: S.grid, L });
+    timeLeft: S.timeLeft, infinity: S.infinity, wave: S.wave, base: S.base, grid: S.grid, L });
 
   window.addEventListener('resize', layout);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', layout);

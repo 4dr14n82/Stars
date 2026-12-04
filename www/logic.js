@@ -10,6 +10,7 @@
   const DWARF_TYPE = -3;
   const DWARF_HP = 2;
   const LEVEL_COUNT = 60;
+  const SECONDS_PER_MOVE = 3; // assumed thinking time per move on timed levels
 
   let nextId = 1;
 
@@ -513,11 +514,19 @@
       moves = 16 + dwarfs; // 18-22
       difficulty = 0.8; // calibrated with tools/balance.js
     }
+    // From level 16 every even level is timed: unlimited moves, 4 s per move of the budget (60-90 s).
+    // The clock stops during animations, so `time` is thinking time only. The target assumes
+    // one move per SECONDS_PER_MOVE; for timed levels `moves` is that equivalent (used by the simulation).
+    // Dwarf levels get 3 s per move: extra moves would make the fixed number of dwarfs too easy.
+    const timed = n >= 16 && n % 2 === 0;
+    const perBudgetMove = dwarfs ? 3 : 4;
+    const time = timed ? Math.min(90, Math.max(60, Math.round((moves * perBudgetMove) / 5) * 5)) : 0;
+    if (timed) moves = Math.floor(time / SECONDS_PER_MOVE);
     const target = Math.round((perMove * moves * difficulty) / 50) * 50;
     // From level 10 the player finds moves alone: no idle hint, and the hint button costs points.
     const autoHint = n <= 9;
     const hintCost = autoHint ? 0 : 50;
-    return { level: n, types, moves, target, dwarfs, autoHint, hintCost };
+    return { level: n, types, moves, time, target, dwarfs, autoHint, hintCost };
   }
 
   // Infinity mode: one board, endless waves. A wave needs `target` points scored during it and every
@@ -532,7 +541,7 @@
   }
 
   const api = {
-    SIZE, LEVEL_COUNT, PULSAR, NEUTRON, HOLE, DWARF, DWARF_TYPE, DWARF_HP,
+    SIZE, LEVEL_COUNT, SECONDS_PER_MOVE, PULSAR, NEUTRON, HOLE, DWARF, DWARF_TYPE, DWARF_HP,
     mulberry32, makeGem, makeDwarf, isObstacle, key, rc, inside,
     createBoard, findRuns, computeMatches, expandClears, clearMatches, holeActivation,
     applyClear, gravity, allPossibleMoves, findPossibleMove, shuffle, swap,
