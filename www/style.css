@@ -40,8 +40,9 @@ html, body {
   border-radius: 999px; padding: 10px 20px; font-weight: 600;
   transition: transform .1s, background .2s, box-shadow .2s;
 }
-.btn:hover { background: rgba(40, 52, 110, 0.85); }
-.btn:active { transform: scale(.96); }
+.btn:hover:not(:disabled) { background: rgba(40, 52, 110, 0.85); }
+.btn:active:not(:disabled) { transform: scale(.96); }
+.btn:disabled { opacity: .4; cursor: default; }
 .btn.primary {
   background: linear-gradient(180deg, #ffe27a, #ffb52e);
   color: #2a1a00; border: none;
@@ -131,7 +132,16 @@ html, body {
 .hud-level { white-space: nowrap; color: var(--muted); }
 .hud-level b { color: var(--text); font-size: 1.15rem; }
 .hud-score { flex: 1; min-width: 0; }
-.hud-score-text { font-size: .9rem; color: var(--muted); margin-bottom: 4px; text-align: center; }
+.hud-score-text { font-size: .9rem; color: var(--muted); margin-bottom: 4px; text-align: center; position: relative; }
+.score-penalty {
+  position: absolute; left: 50%; top: 0; pointer-events: none;
+  font-weight: 700; font-size: 1.1rem; color: #ff6b5e; text-shadow: 0 0 10px rgba(255, 90, 78, .8);
+  animation: penalty 1s ease-out forwards;
+}
+@keyframes penalty {
+  from { transform: translate(-50%, 0) scale(1.2); opacity: 1; }
+  to { transform: translate(-50%, 26px); opacity: 0; }
+}
 .hud-score-text b { color: var(--text); font-size: 1.05rem; }
 .progress { height: 10px; border-radius: 999px; background: rgba(0, 0, 0, .45); overflow: hidden; }
 .progress-fill {

@@ -404,7 +404,10 @@
     const perMove = types === 5 ? 153 : types === 6 ? 86 : 63; // avg random-move score
     const difficulty = Math.min(1.1, 0.45 + (n - 1) * 0.03);
     const target = Math.round((perMove * moves * difficulty) / 50) * 50;
-    return { level: n, types, moves, target };
+    // From level 10 the player finds moves alone: no idle hint, and the hint button costs points.
+    const autoHint = n <= 9;
+    const hintCost = autoHint ? 0 : 50;
+    return { level: n, types, moves, target, autoHint, hintCost };
   }
 
   const api = {

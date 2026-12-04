@@ -1,37 +1,17 @@
 # Roadmapa
 
-## Zrobione (v0.1)
+## Zrobione
 
 - 30 poziomów match-3 z 7 klasami widmowymi gwiazd (O, B, A, F, G, K, M).
 - Bonusy: pulsar, gwiazda neutronowa, czarna dziura; dwie czarne dziury czyszczą planszę.
 - Bonusy, które zostały na planszy, przechodzą na następny poziom w losowe miejsca.
 - Imię gracza: gra pyta o nie przy pierwszym „Graj” (można pominąć), wita w menu i gratuluje po wygranej. Zapisane tylko na urządzeniu.
+- Płatne podpowiedzi od poziomu 10: do poziomu 9 gra sama podświetla ruch po 7 sekundach bezczynności. Od poziomu 10
+  nie podpowiada sama, a przycisk „Podpowiedź −50” zabiera 50 punktów i jest nieaktywny poniżej 50 punktów. Ponowne naciśnięcie,
+  gdy para jest już podświetlona, nic nie kosztuje. 50 punktów to mniej więcej jeden ruch, czyli około 5% celu na poziomach 10–30.
 - APK na Androida (Capacitor) i wersja w przeglądarce na GitHub Pages, którą na iPhonie można dodać do ekranu początkowego.
 
-## 1. Płatne podpowiedzi od poziomu 10
-
-Do poziomu 9 gra podpowiada jak teraz. Od poziomu 10 trzeba szukać ruchów samemu, a podpowiedź kosztuje punkty.
-
-### Zasady
-
-- **Bez automatycznej podpowiedzi:** od poziomu 10 gra nie podświetla ruchu po 7 sekundach bezczynności.
-- **Przycisk podpowiedzi kosztuje 50 punktów.** Na przycisku widać „−50”. Wynik nie spada poniżej zera.
-  - Dlaczego 50, a nie 10: cel na poziomach 10–30 to około 1000–1100 punktów, a jeden ruch daje średnio około 60.
-    Kara 10 punktów (1% celu) nic by nie zmieniała. 50 punktów to mniej więcej jeden ruch, czyli około 5% celu: odczuwalne,
-    ale podpowiedź nadal się czasem opłaca.
-- **Ta sama podświetlona para nie kosztuje drugi raz:** ponowne naciśnięcie, gdy podpowiedź jest już widoczna, nic nie zabiera.
-- **Brak możliwych ruchów:** do poziomu 20 gra nadal sama tasuje planszę za darmo, bo to nie jest podpowiedź. Od poziomu 21
-  brak ruchów oznacza przegraną (niżej).
-- **Poziomy na czas:** podpowiedź kosztuje tyle samo punktów.
-
-### Do zrobienia
-
-- [ ] `www/logic.js`: w `levelConfig` pola `autoHint` (do poziomu 9) i `hintCost` (od poziomu 10: 50).
-- [ ] `www/game.js`: wyłączenie automatycznej podpowiedzi, odejmowanie punktów za przycisk, „−50” na przycisku, wyskakujące
-      „−50” przy wyniku.
-- [ ] `README.md`: opis zasady.
-
-## 2. Poziomy na czas od poziomu 16
+## 1. Poziomy na czas od poziomu 16
 
 Część poziomów od 16 zamiast limitu ruchów ma limit czasu. Ruchy są wtedy nieograniczone i liczy się tempo.
 
@@ -45,6 +25,7 @@ Część poziomów od 16 zamiast limitu ruchów ma limit czasu. Ruchy są wtedy 
 - **Ostatnie 10 sekund:** licznik w HUD robi się czerwony i pulsuje, a gra cicho tyka.
 - **Gwiazdki:** liczą się z pozostałego czasu tak samo jak teraz z pozostałych ruchów (≥35% to 3, ≥15% to 2).
 - **Bonusy przechodzą dalej** tak samo jak na poziomach na ruchy.
+- **Podpowiedź** kosztuje tyle samo punktów co na poziomach na ruchy.
 - **Do rozważenia:** każda kaskada albo bonus daje +1–2 sekundy.
 
 ### Do zrobienia
@@ -56,7 +37,7 @@ Część poziomów od 16 zamiast limitu ruchów ma limit czasu. Ruchy są wtedy 
 - [ ] Ponowne zbalansowanie poziomów 16–30, bo zmienia się ich zasada. Postęp graczy (gwiazdki, odblokowane poziomy) zostaje.
 - [ ] `README.md`: opis poziomów na czas.
 
-## 3. Bez tasowania od poziomu 21
+## 2. Bez tasowania od poziomu 21
 
 Do poziomu 20 gra sama tasuje planszę, gdy nie ma żadnego możliwego ruchu. Od poziomu 21 tasowania nie ma i brak ruchów
 oznacza przegraną.
@@ -92,7 +73,7 @@ okażą się za łatwe, karę można podnieść do 3 ruchów.
 - [ ] `tools/balance.js`: przy braku ruchów tasować kosztem 2 ruchów i sprawdzić zdawalność poziomów 21+.
 - [ ] `README.md`: opis zasady.
 
-## 4. Przeszkody od poziomu 31
+## 3. Przeszkody od poziomu 31
 
 Przeszkody to pola, których nie da się dopasować zwykłą linią. Zbija je tylko bonus, więc gracz ma powód, żeby świadomie
 budować pulsary i gwiazdy neutronowe.

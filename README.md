@@ -15,6 +15,10 @@ w losowych miejscach. Czekają tam do wygrania tego poziomu, więc po przegranej
 30 poziomów: od 5 klas gwiazd przy 26 ruchach do 7 klas przy 16 ruchach. Gwiazdki (1–3) zależą od liczby
 niewykorzystanych ruchów. Postęp i imię gracza zapisują się lokalnie na urządzeniu.
 
+**Podpowiedzi:** do poziomu 9 gra sama podświetla możliwy ruch po 7 sekundach bezczynności. Od poziomu 10 ruchów
+trzeba szukać samemu, a przycisk „Podpowiedź” kosztuje 50 punktów i jest nieaktywny, dopóki masz mniej niż 50. Ponowne naciśnięcie,
+gdy podpowiedź jest już widoczna, nic nie kosztuje.
+
 ## Struktura
 
 | Ścieżka | Zawartość |

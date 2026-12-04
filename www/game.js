@@ -646,6 +646,7 @@
     modal(`Poziom ${n}`,
       `Zdobądź <b>${cfg.target}</b> punktów<br>w <b>${cfg.moves}</b> ruchach.<br>` +
       (carry && carry.length ? `Bonusy z poprzedniego poziomu:<br><b>${describeSpecials(carry)}</b><br>` : '') +
+      (cfg.hintCost ? `Szukasz ruchów sam: podpowiedź kosztuje <b>${cfg.hintCost}</b> pkt<br>(dostępna od ${cfg.hintCost} pkt).<br>` : '') +
       `<small>Klasy gwiazd: ${CLASSES.slice(0, cfg.types).map((c) => c.name).join(' · ')}</small>`,
       [
         { label: 'Mapa', cls: 'ghost', onClick: () => show('map') },
@@ -709,6 +710,9 @@
     $('hud-moves').textContent = S.moves;
     $('hud-moves').parentElement.classList.toggle('low', S.moves <= 3);
     $('hud-progress').style.width = `${Math.min(100, (S.score / S.cfg.target) * 100)}%`;
+    const hintBtn = $('btn-hint');
+    hintBtn.textContent = S.cfg.hintCost ? `Podpowiedź −${S.cfg.hintCost}` : 'Podpowiedź';
+    hintBtn.disabled = S.score < S.cfg.hintCost;
   }
 
   function starsFor() {
@@ -1003,10 +1007,26 @@
   });
   $('btn-hint').addEventListener('click', () => {
     if (S.busy || S.over || !S.grid) return;
+    S.selected = null;
+    if (S.hint) return; // the pair already shown is not charged again
+    const cost = S.cfg.hintCost;
+    if (S.score < cost) return; // the button is disabled then; guard anyway
     const all = L.allPossibleMoves(S.grid);
     S.hint = all[Math.floor(Math.random() * all.length)] || null;
-    S.selected = null;
+    if (!S.hint || !cost) return;
+    S.score -= cost;
+    updateHUD();
+    scorePenalty(cost);
   });
+  // "−50" floating up from the HUD score
+  function scorePenalty(cost) {
+    const el = document.createElement('span');
+    el.className = 'score-penalty';
+    el.textContent = `−${cost}`;
+    $('hud-score').parentElement.appendChild(el);
+    el.addEventListener('animationend', () => el.remove());
+    tone(330, 0.16, 'triangle', 0.07, 220);
+  }
   function syncSoundBtn() { $('btn-sound').textContent = `Dźwięk: ${progress.sound ? 'wł.' : 'wył.'}`; }
   $('btn-sound').addEventListener('click', () => {
     progress.sound = !progress.sound;
@@ -1068,7 +1088,7 @@
     updateEffects(dt);
     drawSky();
     if (S.screen === 'game') {
-      if (!S.busy && !S.over && !modalOpen() && !S.hint) {
+      if (S.cfg.autoHint && !S.busy && !S.over && !modalOpen() && !S.hint) {
         S.idle += dt;
         if (S.idle > 7000) {
           const all = L.allPossibleMoves(S.grid);
