@@ -16,47 +16,16 @@
   z budżetu poziomu, na poziomach z karłami 3 s). Zegar stoi podczas animacji, przy otwartym oknie i gdy gra jest w tle. W ostatnich 10 sekundach
   licznik jest czerwony, pulsuje i tyka. Cel punktowy zakłada 1 ruch na 3 s, gwiazdki liczą się z pozostałego czasu.
   Na mapie i w oknie startu jest ikona zegara.
+- Bez tasowania od poziomu 21: gdy po ruchu nie ma żadnego możliwego ruchu, okno „Brak ruchów” daje wybór „Przetasuj”
+  (−2 ruchy, na poziomach na czas −10 s; niedostępne poniżej 3 ruchów albo 15 s) albo „Poddaj się”. Do poziomu 20 i w trybie
+  nieskończonym gra nadal tasuje sama za darmo. Symulacja: brak ruchów zdarza się w 10–15% gier na poziomach 21–30
+  i w 25–35% na poziomach z czarnymi karłami (zajmują miejsce). Koszt 2 ruchów obniża zdawalność o kilka punktów
+  procentowych, więc nie trzeba go podnosić.
 - Tryb „∞ Nieskończoność”: jedna plansza, fale z rosnącym celem i czarnymi karłami od fali 3, za zaliczoną falę dodatkowe
   ruchy, rekord zapisany na urządzeniu. W symulacji gracz losowy dochodzi zwykle do fali 4, gracz celujący do fali 8.
 - APK na Androida (Capacitor) i wersja w przeglądarce na GitHub Pages, którą na iPhonie można dodać do ekranu początkowego.
 
-## 1. Bez tasowania od poziomu 21
-
-Do poziomu 20 gra sama tasuje planszę, gdy nie ma żadnego możliwego ruchu. Od poziomu 21 tasowania nie ma i brak ruchów
-oznacza przegraną.
-
-### Zasady
-
-- **Okno „Brak ruchów”:** gdy po ruchu i kaskadach nie ma żadnego możliwego ruchu, gra to wykrywa (gracz nie musi sam szukać)
-  i daje dwie opcje:
-  - **„Przetasuj (−2 ruchy)”:** plansza się tasuje, a gracz traci 2 ruchy (na poziomach na czas −10 s). Opcja jest niedostępna,
-    gdy zostały mniej niż 3 ruchy (albo mniej niż 15 s).
-  - **„Poddaj się”:** poziom przegrany, przycisk „Spróbuj jeszcze raz”.
-
-  Bez tej opcji około 10% gier kończyłoby się przegraną z czystego pecha (niżej). Z nią brak ruchów nadal boli, ale gracz decyduje sam.
-- **Ostrzeżenie zawczasu:** okno startu poziomu i ekran zasad mówią, że od poziomu 21 plansza nie tasuje się sama.
-- **Czarna dziura jako ubezpieczenie:** zamiana czarnej dziury z dowolną gwiazdą zawsze jest ruchem, więc dopóki czarna dziura jest
-  na planszy, brak ruchów nie grozi. Daje to dodatkowy powód, żeby ją zachować na później.
-- **Start poziomu:** plansza na starcie zawsze ma ruch, także po rozstawieniu bonusów z poprzedniego poziomu i przeszkód.
-- **Bonusy z poprzedniego poziomu** czekają dalej, tak jak po każdej przegranej.
-
-### Jak często to się zdarza
-
-Symulacja (5000 gier na poziom, losowe ruchy, 7 klas gwiazd, 16 ruchów): na poziomach 21–30 brak ruchów pojawia się
-w **około 10% gier**. To sporo i zależy od losowych nowych gwiazd, a nie od gracza. Dobry gracz trafi na to rzadziej,
-bo przegra wcześniej albo wygra szybciej, ale nie da się tego całkiem uniknąć.
-
-Dlatego w oknie „Brak ruchów” jest opcja tasowania za 2 ruchy. Jej koszt warto sprawdzić symulacją: jeśli poziomy 21+
-okażą się za łatwe, karę można podnieść do 3 ruchów.
-
-### Do zrobienia
-
-- [ ] `www/logic.js`: w `levelConfig` pole `autoShuffle` (do poziomu 20).
-- [ ] `www/game.js`: okno „Brak ruchów” z opcjami „Przetasuj (−2 ruchy)” i „Poddaj się”, informacja w oknie startu poziomu.
-- [ ] `tools/balance.js`: przy braku ruchów tasować kosztem 2 ruchów i sprawdzić zdawalność poziomów 21+.
-- [ ] `README.md`: opis zasady.
-
-## 2. Planety
+## 1. Planety
 
 Czarne karły są już w grze (poziomy 31–60). Planeta to druga, łatwiejsza przeszkoda.
 

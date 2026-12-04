@@ -679,6 +679,7 @@
       const el = document.createElement('button');
       el.className = `btn ${btn.cls || ''}`;
       el.textContent = btn.label;
+      el.disabled = !!btn.disabled;
       el.addEventListener('click', () => { hideModal(); btn.onClick && btn.onClick(); });
       bb.appendChild(el);
     }
@@ -717,6 +718,8 @@
       (cfg.dwarfs ? `Rozbij wszystkie czarne karły: <b>${cfg.dwarfs}</b>.<br>` +
         '<small>Karzeł pęka od dopasowania tuż obok albo wybuchu gwiazdy neutronowej (2 trafienia). ' +
         'Czarna dziura wsysa sąsiednie karły od razu, a promień pulsara przez nie przechodzi.</small><br>' : '') +
+      (cfg.autoShuffle ? '' : `<small>Bez tasowania: gdy zabraknie ruchów na planszy, przetasowanie kosztuje ` +
+        `${cfg.time ? `${cfg.shuffleCost} s` : `${cfg.shuffleCost} ruchy`}, inaczej poziom przegrany.</small><br>`) +
       (carry && carry.length ? `Bonusy z poprzedniego poziomu:<br><b>${describeSpecials(carry)}</b><br>` : '') +
       (cfg.hintCost ? `Szukasz ruchów sam: podpowiedź kosztuje <b>${cfg.hintCost}</b> pkt<br>(dostępna od ${cfg.hintCost} pkt).<br>` : '') +
       `<small>Klasy gwiazd: ${CLASSES.slice(0, cfg.types).map((c) => c.name).join(' · ')}</small>`,
@@ -901,21 +904,58 @@
       return;
     }
     if (S.cfg.time ? S.timeLeft <= 0 : S.moves <= 0) {
-      S.over = true;
-      await wait(350);
-      sfx.lose();
-      const missing = [];
-      if (S.score < S.cfg.target) missing.push(`Zabrakło <b>${S.cfg.target - S.score}</b> punktów.`);
-      if (dwarfsLeft) missing.push(`Zostały czarne karły: <b>${dwarfsLeft}</b>.`);
-      modal(S.cfg.time ? 'Koniec czasu' : 'Koniec ruchów',
-        `${missing.join('<br>')}<br>Wynik: <b>${S.score}</b> / ${S.cfg.target}`,
-        [
-          { label: 'Mapa', cls: 'ghost', onClick: () => show('map') },
-          { label: 'Spróbuj ponownie', cls: 'primary', onClick: () => startLevel(S.level) },
-        ]);
+      await loseLevel(S.cfg.time ? 'Koniec czasu' : 'Koniec ruchów');
       return;
     }
-    if (!L.findPossibleMove(S.grid)) await reshuffle();
+    if (!L.findPossibleMove(S.grid)) await noMoves();
+  }
+
+  async function loseLevel(title) {
+    S.over = true;
+    await wait(350);
+    sfx.lose();
+    const dwarfsLeft = L.countDwarfs(S.grid);
+    const missing = [];
+    if (S.score < S.cfg.target) missing.push(`Zabrakło <b>${S.cfg.target - S.score}</b> punktów.`);
+    if (dwarfsLeft) missing.push(`Zostały czarne karły: <b>${dwarfsLeft}</b>.`);
+    modal(title,
+      `${missing.join('<br>')}<br>Wynik: <b>${S.score}</b> / ${S.cfg.target}`,
+      [
+        { label: 'Mapa', cls: 'ghost', onClick: () => show('map') },
+        { label: 'Spróbuj ponownie', cls: 'primary', onClick: () => startLevel(S.level) },
+      ]);
+  }
+
+  // No move left on the board. Up to level 20 the game shuffles for free; from 21 the player
+  // shuffles for moves (seconds on timed levels) or gives up. The clock stands while the window is open.
+  async function noMoves() {
+    if (S.cfg.autoShuffle) return reshuffle('Brak ruchów — tasuję!');
+    const timed = !!S.cfg.time;
+    const cost = S.cfg.shuffleCost;
+    const canShuffle = (timed ? S.timeLeft / 1000 : S.moves) >= S.cfg.shuffleMin;
+    const costText = timed ? `−${cost} s` : `−${cost} ruchy`;
+    sfx.bad();
+    vibrate(40);
+    const choice = await new Promise((resolve) => modal('Brak ruchów',
+      'Na planszy nie ma już żadnego ruchu.<br>' +
+      (canShuffle
+        ? `Przetasowanie kosztuje <b>${timed ? `${cost} s` : `${cost} ruchy`}</b>.`
+        : `Za mało ${timed ? 'czasu' : 'ruchów'} na przetasowanie<br>(potrzeba co najmniej ${timed ? `${S.cfg.shuffleMin} s` : `${S.cfg.shuffleMin} ruchów`}).`) +
+      '<br><small>Czarna dziura na planszy zawsze daje ruch, więc warto ją zachować na później.</small>',
+      [
+        { label: 'Poddaj się', cls: 'ghost', onClick: () => resolve('give-up') },
+        { label: `Przetasuj (${costText})`, cls: 'primary', disabled: !canShuffle, onClick: () => resolve('shuffle') },
+      ]));
+    if (choice !== 'shuffle') {
+      await loseLevel('Brak ruchów');
+      return;
+    }
+    if (timed) {
+      S.timeLeft -= cost * 1000;
+      S.tickSec = 0;
+    } else S.moves -= cost;
+    updateHUD();
+    await reshuffle(`Tasuję! ${costText}`);
   }
 
   // ---------- infinity mode ----------
@@ -993,11 +1033,11 @@
     const rec = progress.infinity;
     const el = $('infinity-record');
     el.hidden = !rec.best;
-    el.textContent = `Rekord: ${rec.best} pkt · fala ${rec.wave}`;
+    el.textContent = `Rekord ${rec.best} pkt · fala ${rec.wave}`;
   }
 
-  async function reshuffle() {
-    popup('Brak ruchów — tasuję!', SIZE * S.cs / 2, SIZE * S.cs / 2, '#5fe0ff', 0.4);
+  async function reshuffle(text = 'Brak ruchów — tasuję!') {
+    popup(text, SIZE * S.cs / 2, SIZE * S.cs / 2, '#5fe0ff', 0.4);
     await wait(500);
     if (!L.shuffle(S.grid, Math.random)) {
       const dwarfs = L.countDwarfs(S.grid);

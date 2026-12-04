@@ -24,9 +24,13 @@
     <h1 class="logo">Stars</h1>
     <p class="tagline">Układaj gwiazdy tej samej klasy w konstelacje</p>
     <button class="btn ghost small player" id="btn-name" hidden></button>
-    <button class="btn primary big" id="btn-play">Graj</button>
-    <button class="btn ghost infinity" id="btn-infinity">∞ Nieskończoność</button>
-    <p class="record" id="infinity-record" hidden></p>
+    <div class="menu-buttons">
+      <button class="btn primary big" id="btn-play">Graj</button>
+      <button class="btn ghost infinity" id="btn-infinity">
+        <span class="infinity-title"><span class="infinity-sign">∞</span> Nieskończoność</span>
+        <span class="record" id="infinity-record" hidden></span>
+      </button>
+    </div>
 
     <div class="howto">
       <h2>Jak grać</h2>
@@ -34,6 +38,8 @@
         w rzędzie lub kolumnie co najmniej 3 gwiazdy tej samej klasy widmowej.
         Zdobądź wymagane punkty, zanim skończą się ruchy.</p>
       <p>Od poziomu 16 co drugi poziom jest na czas: ruchy są bez limitu, a zegar stoi, gdy gwiazdy spadają.</p>
+      <p>Od poziomu 21 plansza nie tasuje się sama. Gdy zabraknie możliwych ruchów, wybierasz: przetasowanie za 2 ruchy
+        (10 s na poziomach na czas) albo poddanie poziomu. Czarna dziura na planszy zawsze daje ruch.</p>
       <ul class="legend">
         <li><canvas class="icon" data-icon="pulsar" width="96" height="96"></canvas>
           <div><b>Pulsar</b> — 4 w linii.<br>Jego wiązka czyści cały rząd lub kolumnę.</div></li>
@@ -52,7 +58,7 @@
   <!-- LEVEL MAP -->
   <section id="map" class="screen">
     <header class="bar">
-      <button class="btn ghost" id="btn-map-back">← Menu</button>
+      <button class="btn ghost back-menu" id="btn-map-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Menu</button>
       <h2>Poziomy</h2>
       <span class="total-stars" id="total-stars">★ 0</span>
     </header>
@@ -62,7 +68,7 @@
   <!-- GAME -->
   <section id="game" class="screen">
     <header class="hud">
-      <button class="btn ghost small" id="btn-game-back" title="Mapa poziomów">←</button>
+      <button class="btn ghost icon-btn" id="btn-game-back" title="Wróć" aria-label="Wróć"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <div class="hud-level">
         <div><span id="hud-level-label">Poziom</span> <b id="hud-level">1</b></div>
         <div class="hud-goal" id="hud-goal" hidden title="Czarne karły do rozbicia">

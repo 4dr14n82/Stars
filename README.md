@@ -17,6 +17,10 @@ Od poziomu 16 co drugi poziom jest **na czas**: ruchy są bez limitu, a zegar (6
 gdy otwarte jest okno i gdy gra jest w tle. Gwiazdki zależą wtedy od pozostałego czasu. Gwiazdki (1–3) zależą od liczby
 niewykorzystanych ruchów (≥35% to 3, ≥15% to 2). Postęp i imię gracza zapisują się lokalnie na urządzeniu.
 
+**Bez tasowania** (od poziomu 21): do poziomu 20 plansza bez możliwych ruchów tasuje się sama. Od poziomu 21 gra pyta:
+przetasować za 2 ruchy (10 s na poziomach na czas, tylko gdy zostały co najmniej 3 ruchy albo 15 s) albo poddać poziom.
+Czarna dziura na planszy zawsze daje ruch.
+
 **Czarny karzeł** (od poziomu 31): przeszkoda, która nigdy nie tworzy linii i nie da się jej przesunąć, ale spada
 razem z gwiazdami. Pęka od dopasowania na sąsiednim polu albo od wybuchu gwiazdy neutronowej; po pierwszym trafieniu
 widać pęknięcie, drugie go rozbija. Czarna dziura wsysa sąsiednie karły od razu, a promień pulsara przez nie przechodzi.
@@ -69,7 +73,7 @@ npm run install-phone
 Budowanie APK wymaga Android SDK i JDK 21 (ścieżka do JDK jest ustawiona w skrypcie `apk` w `package.json`).
 
 Po zmianie celów punktowych albo punktacji uruchom `npm run balance`, żeby zobaczyć, jak często przechodzi każdy poziom
-(poziomy na czas liczy jako 1 ruch na 3 s)
+(poziomy na czas liczy jako 1 ruch na 3 s, a przy braku ruchów od poziomu 21 tasuje za 2 ruchy, jeśli może)
 gracz wykonujący losowe ruchy i gracz, który patrzy jeden ruch do przodu i celuje w czarne karły
 (`npm run balance -- 31 60` sprawdza tylko wybrane poziomy, a `npm run balance -- infinity` to, do której fali dochodzą
 gracze w trybie nieskończonym).

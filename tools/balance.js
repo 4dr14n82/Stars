@@ -4,6 +4,9 @@
 //   then the most points (roughly a player who aims, but does not plan two moves ahead).
 // Prints average points per move for 5/6/7 star classes and the pass rate of every level.
 // Timed levels count as cfg.moves = time / SECONDS_PER_MOVE (levelConfig does the conversion).
+// No moves left: free shuffle up to level 20; from 21 the player shuffles for cfg.shuffleCost
+// (seconds converted to moves on timed levels) when allowed, otherwise the level is lost.
+// stuck = games that ran out of moves on the board at least once.
 // Usage: npm run balance            (all levels)
 //        npm run balance -- 31 60   (only levels 31-60)
 //        npm run balance -- infinity (waves reached in infinity mode)
@@ -30,8 +33,10 @@ function playMove(grid, nTypes, rng, mv) {
     L.gravity(grid, nTypes, rng);
     for (const row of grid) for (const g of row) if (!g) throw new Error('hole in grid');
   }
-  if (!L.findPossibleMove(grid)) { if (!L.shuffle(grid, rng)) throw new Error('shuffle failed'); }
   return score;
+}
+function freeShuffle(grid, rng) {
+  if (!L.findPossibleMove(grid) && !L.shuffle(grid, rng)) throw new Error('shuffle failed');
 }
 
 const clone = (grid) => grid.map((row) => row.map((g) => ({ ...g })));
@@ -50,15 +55,27 @@ function pickGreedy(grid, nTypes, rng) {
 }
 
 function passRate(cfg, pick, games, rng) {
-  let pass = 0;
+  const perMove = cfg.time ? L.SECONDS_PER_MOVE : 1; // shuffle cost and minimum in moves
+  const cost = Math.round(cfg.shuffleCost / perMove);
+  const min = Math.ceil(cfg.shuffleMin / perMove);
+  let pass = 0, stuck = 0;
   for (let g = 0; g < games; g++) {
     const grid = L.createBoard(cfg.types, rng);
     if (cfg.dwarfs) L.placeDwarfs(grid, cfg.dwarfs, rng);
-    let s = 0;
-    for (let i = 0; i < cfg.moves && (s < cfg.target || L.countDwarfs(grid)); i++) s += playMove(grid, cfg.types, rng, pick(grid, cfg.types, rng));
+    let s = 0, left = cfg.moves, wasStuck = false;
+    while (left > 0 && (s < cfg.target || L.countDwarfs(grid))) {
+      s += playMove(grid, cfg.types, rng, pick(grid, cfg.types, rng));
+      left--;
+      if (L.findPossibleMove(grid) || (s >= cfg.target && !L.countDwarfs(grid))) continue;
+      wasStuck = true;
+      if (cfg.autoShuffle) freeShuffle(grid, rng);
+      else if (left >= min) { freeShuffle(grid, rng); left -= cost; }
+      else break;
+    }
+    if (wasStuck) stuck++;
     if (s >= cfg.target && !L.countDwarfs(grid)) pass++;
   }
-  return Math.round((pass / games) * 100);
+  return { pass: Math.round((pass / games) * 100), stuck: Math.round((stuck / games) * 100) };
 }
 
 // Infinity mode: waves reached before the moves run out (dwarfs are added to the live board each wave).
@@ -67,6 +84,7 @@ function infinityRun(pick, rng) {
   const grid = L.createBoard(cfg.types, rng);
   while (moves > 0) {
     const pts = playMove(grid, cfg.types, rng, pick(grid, cfg.types, rng));
+    freeShuffle(grid, rng);
     moves--; waveScore += pts; total += pts;
     if (waveScore >= cfg.target && !L.countDwarfs(grid)) {
       moves += cfg.bonusMoves;
@@ -99,7 +117,7 @@ if (from === 1) {
     let total = 0, moves = 0;
     for (let g = 0; g < 300; g++) {
       const grid = L.createBoard(nTypes, rng);
-      for (let i = 0; i < 25; i++) { total += playMove(grid, nTypes, rng, pickRandom(grid, nTypes, rng)); moves++; }
+      for (let i = 0; i < 25; i++) { total += playMove(grid, nTypes, rng, pickRandom(grid, nTypes, rng)); freeShuffle(grid, rng); moves++; }
     }
     console.log(nTypes, 'types: avg/move', (total / moves).toFixed(1));
   }
@@ -108,8 +126,9 @@ for (let n = from; n <= to; n++) {
   const cfg = L.levelConfig(n);
   const random = passRate(cfg, pickRandom, 200, rng);
   const greedy = passRate(cfg, pickGreedy, 100, rng);
-  console.log(`L${n} types=${cfg.types} moves=${cfg.moves} target=${cfg.target}` +
-    (cfg.dwarfs ? ` dwarfs=${cfg.dwarfs}` : '') + ` random=${random}% greedy=${greedy}%`);
+  console.log(`L${n} types=${cfg.types} ${cfg.time ? `time=${cfg.time}s` : `moves=${cfg.moves}`} target=${cfg.target}` +
+    (cfg.dwarfs ? ` dwarfs=${cfg.dwarfs}` : '') + ` random=${random.pass}% greedy=${greedy.pass}%` +
+    ` stuck=${random.stuck}%/${greedy.stuck}%`);
 }
 if (from === 1 && to === L.LEVEL_COUNT) {
   infinityReport('random', pickRandom, 300, rng);

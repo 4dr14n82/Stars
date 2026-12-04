@@ -526,7 +526,12 @@
     // From level 10 the player finds moves alone: no idle hint, and the hint button costs points.
     const autoHint = n <= 9;
     const hintCost = autoHint ? 0 : 50;
-    return { level: n, types, moves, time, target, dwarfs, autoHint, hintCost };
+    // Up to level 20 a board with no moves is shuffled for free. From 21 the player chooses:
+    // shuffle for shuffleCost (moves, or seconds on timed levels; only with at least shuffleMin left) or give up.
+    const autoShuffle = n <= 20;
+    const shuffleCost = time ? 10 : 2;
+    const shuffleMin = time ? 15 : 3;
+    return { level: n, types, moves, time, target, dwarfs, autoHint, hintCost, autoShuffle, shuffleCost, shuffleMin };
   }
 
   // Infinity mode: one board, endless waves. A wave needs `target` points scored during it and every
