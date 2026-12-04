@@ -9,6 +9,11 @@
 - Płatne podpowiedzi od poziomu 10: do poziomu 9 gra sama podświetla ruch po 7 sekundach bezczynności. Od poziomu 10
   nie podpowiada sama, a przycisk „Podpowiedź −50” zabiera 50 punktów i jest nieaktywny poniżej 50 punktów. Ponowne naciśnięcie,
   gdy para jest już podświetlona, nic nie kosztuje. 50 punktów to mniej więcej jeden ruch, czyli około 5% celu na poziomach 10–30.
+- 60 poziomów. Od poziomu 31 czarne karły: przeszkody, których nie da się przesunąć ani dopasować. Pękają od dopasowania obok
+  albo wybuchu gwiazdy neutronowej (2 trafienia), czarna dziura wsysa je od razu, promień pulsara przez nie przechodzi.
+  Poziom wymaga punktów i rozbicia wszystkich karłów (2 na poziomie 31, 6 na poziomach 55–60). Tasowanie zostawia karły w miejscu.
+- Tryb „∞ Nieskończoność”: jedna plansza, fale z rosnącym celem i czarnymi karłami od fali 3, za zaliczoną falę dodatkowe
+  ruchy, rekord zapisany na urządzeniu. W symulacji gracz losowy dochodzi zwykle do fali 4, gracz celujący do fali 8.
 - APK na Androida (Capacitor) i wersja w przeglądarce na GitHub Pages, którą na iPhonie można dodać do ekranu początkowego.
 
 ## 1. Poziomy na czas od poziomu 16
@@ -73,38 +78,29 @@ okażą się za łatwe, karę można podnieść do 3 ruchów.
 - [ ] `tools/balance.js`: przy braku ruchów tasować kosztem 2 ruchów i sprawdzić zdawalność poziomów 21+.
 - [ ] `README.md`: opis zasady.
 
-## 3. Przeszkody od poziomu 31
+## 3. Planety
 
-Przeszkody to pola, których nie da się dopasować zwykłą linią. Zbija je tylko bonus, więc gracz ma powód, żeby świadomie
-budować pulsary i gwiazdy neutronowe.
+Czarne karły są już w grze (poziomy 31–60). Planeta to druga, łatwiejsza przeszkoda.
 
 ### Zasady
 
-| | **Planeta** | **Czarny karzeł** |
-|---|---|---|
-| Od poziomu | 31 | około 38 |
-| Jak zbić | promień pulsara, wybuch gwiazdy neutronowej albo czarna dziura | tylko wybuch: gwiazda neutronowa albo czarna dziura; promień pulsara go nie rusza |
-| Wytrzymałość | 1 trafienie | 2 trafienia; po pierwszym widać pęknięcie |
-| Na planszy | spada razem z gwiazdami, nigdy nie tworzy linii | tak samo |
+- **Planeta:** 1 trafienie, nigdy nie tworzy linii, spada razem z gwiazdami. Zbija ją promień pulsara, wybuch gwiazdy
+  neutronowej, czarna dziura i (jak czarnego karła) dopasowanie na sąsiednim polu.
+- **Cel poziomu:** „zbij N planet”, tak jak teraz „rozbij wszystkie czarne karły”.
+- **Gdzie:** np. nowe poziomy 61+ albo zamiast części karłów na poziomach 31–40, żeby wejście w przeszkody było łagodniejsze.
 
-- **Cel poziomu:** oprócz punktów, np. „zbij 4 planety”. Poziom wygrywasz, gdy spełnisz oba warunki przed końcem ruchów.
-- **Czarna dziura wsysa przeszkody:** kiedy się uaktywnia, zabiera też przeszkody z sąsiednich pól. Dwie czarne dziury czyszczą
-  całą planszę razem z przeszkodami.
-- **Poziom musi dać się przejść:** na planszy jest najwyżej 4–8 przeszkód, a na starcie poziomu zawsze jest możliwy ruch.
-  W trakcie gry obowiązuje zasada z poziomu 21: bez tasowania, brak ruchów to przegrana. Przeszkody zabierają miejsce,
-  więc brak ruchów będzie częstszy. Liczbę przeszkód trzeba dobrać symulacją.
-- **Na następny poziom przechodzą tylko bonusy.** Przeszkody nie przechodzą.
-- **Mapa:** rozszerzona do 50 poziomów.
+### Czego nauczyły czarne karły
+
+Pierwotnie karła miał rozbijać tylko bonus. Symulacja pokazała, że to niegrywalne: nawet gracz, który celuje w karły,
+rozbijał 2 karły w 20 ruchach w 0–1% gier, bo gwiazdy neutronowe powstają za rzadko. Dlatego karzeł pęka też od dopasowania
+obok. Przy planecie trzeba to od razu sprawdzić `npm run balance`.
 
 ### Do zrobienia
 
-- [ ] `www/logic.js`: typy przeszkód (pola, które nigdy się nie dopasowują, z liczbą trafień), trafianie ich przez efekty bonusów,
-      grawitacja i tasowanie z przeszkodami, rozmieszczanie przeszkód na starcie poziomu.
-- [ ] `www/logic.js`: `levelConfig` dla poziomów 31–50, czyli liczba i rodzaj przeszkód oraz cel „zbij N”.
-- [ ] `www/game.js`: rysowanie planety i czarnego karła (oraz pęknięcia), animacja zbicia, licznik celu w HUD,
-      okno startu poziomu z opisem celu, mapa z 50 poziomami.
-- [ ] `tools/balance.js`: symulacja z przeszkodami, żeby sprawdzić, jak często poziomy 31–50 dają się przejść.
-- [ ] `README.md`: opis przeszkód.
+- [ ] `www/logic.js`: drugi rodzaj przeszkody (1 trafienie, pulsar ją zbija), `levelConfig` z planetami.
+- [ ] `www/game.js`: rysowanie planety i animacja zbicia, licznik w HUD.
+- [ ] `tools/balance.js`: zdawalność poziomów z planetami.
+- [ ] `README.md`: opis planety.
 
 ## Pomysły na później
 

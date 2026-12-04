@@ -4,7 +4,7 @@
 
   const L = window.StarsLogic;
   const SIZE = L.SIZE;
-  const LEVEL_COUNT = 30;
+  const LEVEL_COUNT = L.LEVEL_COUNT;
   const SAVE_KEY = 'stars-progress-v1';
 
   // Stylised spectral classes. Order matters: early levels use only the first 5,
@@ -40,6 +40,9 @@
     drag: null,
     hint: null,
     idle: 0,
+    infinity: false, // infinity mode: endless waves on one board
+    wave: 0,
+    base: 0, // score when the current wave started (0 on levels)
     cs: 60, // cell size in CSS px
     dpr: 1,
     time: 0,
@@ -49,10 +52,11 @@
   function loadProgress() {
     try {
       const p = JSON.parse(localStorage.getItem(SAVE_KEY));
-      if (p && p.unlocked) return { sound: true, stars: {}, best: {}, carry: {}, ...p };
+      if (p && p.unlocked) return { sound: true, stars: {}, best: {}, carry: {}, infinity: { best: 0, wave: 0 }, ...p };
     } catch (e) { /* ignore */ }
     // carry: level number -> specials waiting to appear on that level (won on the previous one)
-    return { unlocked: 1, stars: {}, best: {}, carry: {}, sound: true };
+    // infinity: best score and furthest wave in infinity mode (may come from different runs)
+    return { unlocked: 1, stars: {}, best: {}, carry: {}, sound: true, infinity: { best: 0, wave: 0 } };
   }
   const progress = loadProgress();
   function saveProgress() {
@@ -116,6 +120,8 @@
     pulsar: () => tone(1800, 0.35, 'sawtooth', 0.05, 200),
     neutron: () => { noise(0.45, 0.35); tone(110, 0.4, 'sine', 0.2, 40); },
     hole: () => tone(400, 0.7, 'sine', 0.18, 40),
+    crack: () => { noise(0.12, 0.25); tone(140, 0.16, 'square', 0.06, 70); },
+    shatter: () => { noise(0.35, 0.35); tone(220, 0.3, 'triangle', 0.1, 55); tone(90, 0.35, 'sine', 0.16, 40, 0.03); },
     win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, 'triangle', 0.12, null, i * 0.12)),
     lose: () => [392, 330, 262].forEach((f, i) => tone(f, 0.35, 'triangle', 0.1, null, i * 0.16)),
   };
@@ -347,6 +353,54 @@
     }
   }
 
+  // Black dwarf: a burnt-out, matte stellar remnant. Cracked (glowing seams) after the first hit.
+  const DWARF_COLOR = '#8a8fb0';
+  function drawDwarf(c, cx, cy, size, hp) {
+    const R = size * 0.36;
+    c.save();
+    c.translate(cx, cy);
+    const halo = c.createRadialGradient(0, 0, R * 0.8, 0, 0, R * 1.35);
+    halo.addColorStop(0, 'rgba(255,80,60,0.28)');
+    halo.addColorStop(1, 'rgba(255,80,60,0)');
+    c.fillStyle = halo;
+    c.beginPath(); c.arc(0, 0, R * 1.35, 0, Math.PI * 2); c.fill();
+    const body = c.createRadialGradient(-R * 0.35, -R * 0.4, R * 0.05, 0, 0, R);
+    body.addColorStop(0, '#80869f');
+    body.addColorStop(0.45, '#373b52');
+    body.addColorStop(1, '#0f1019');
+    c.fillStyle = body;
+    c.beginPath(); c.arc(0, 0, R, 0, Math.PI * 2); c.fill();
+    // craters
+    c.fillStyle = 'rgba(0,0,0,0.28)';
+    for (const [x, y, rr] of [[0.3, 0.25, 0.2], [-0.35, 0.35, 0.13], [0.15, -0.45, 0.11], [-0.1, 0.05, 0.08]]) {
+      c.beginPath(); c.arc(x * R, y * R, rr * R, 0, Math.PI * 2); c.fill();
+    }
+    c.strokeStyle = 'rgba(255,130,100,0.45)';
+    c.lineWidth = Math.max(1, size * 0.025);
+    c.beginPath(); c.arc(0, 0, R, 0, Math.PI * 2); c.stroke();
+    if (hp < L.DWARF_HP) {
+      c.save();
+      c.beginPath(); c.arc(0, 0, R * 0.97, 0, Math.PI * 2); c.clip();
+      c.strokeStyle = '#ffb36b';
+      c.shadowColor = '#ff6a2a';
+      c.shadowBlur = size * 0.12;
+      c.lineWidth = Math.max(1.2, size * 0.035);
+      c.lineJoin = 'round';
+      for (const path of [
+        [[-0.05, -0.05], [-0.3, -0.35], [-0.42, -0.7], [-0.5, -1]],
+        [[-0.05, -0.05], [0.3, -0.12], [0.55, 0.05], [1, 0.02]],
+        [[-0.05, -0.05], [0.05, 0.35], [-0.2, 0.6], [-0.15, 1]],
+        [[0.3, -0.12], [0.42, -0.45]],
+      ]) {
+        c.beginPath();
+        path.forEach(([x, y], i) => (i ? c.lineTo(x * R, y * R) : c.moveTo(x * R, y * R)));
+        c.stroke();
+      }
+      c.restore();
+    }
+    c.restore();
+  }
+
   function hexA(hex, a) {
     const n = parseInt(hex.slice(1), 16);
     return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
@@ -502,7 +556,8 @@
     let scale = g.s;
     if (S.selected && S.grid[S.selected.r][S.selected.c] === g) scale *= 1 + 0.06 * Math.sin(S.time / 110);
     ctx.globalAlpha = Math.max(0, Math.min(1, g.a));
-    if (g.special) drawSpecial(ctx, g, cx, cy, cs, t + g.id, scale);
+    if (g.obstacle) drawDwarf(ctx, cx + (g.shake ? Math.sin(S.time / 22) * g.shake * cs * 0.07 : 0), cy, cs * scale, g.hp);
+    else if (g.special) drawSpecial(ctx, g, cx, cy, cs, t + g.id, scale);
     else drawSprite(ctx, g.type, cx, cy, cs * scale);
     ctx.globalAlpha = 1;
   }
@@ -645,6 +700,9 @@
     const carry = progress.carry[n];
     modal(`Poziom ${n}`,
       `Zdobądź <b>${cfg.target}</b> punktów<br>w <b>${cfg.moves}</b> ruchach.<br>` +
+      (cfg.dwarfs ? `Rozbij wszystkie czarne karły: <b>${cfg.dwarfs}</b>.<br>` +
+        '<small>Karzeł pęka od dopasowania tuż obok albo wybuchu gwiazdy neutronowej (2 trafienia). ' +
+        'Czarna dziura wsysa sąsiednie karły od razu, a promień pulsara przez nie przechodzi.</small><br>' : '') +
       (carry && carry.length ? `Bonusy z poprzedniego poziomu:<br><b>${describeSpecials(carry)}</b><br>` : '') +
       (cfg.hintCost ? `Szukasz ruchów sam: podpowiedź kosztuje <b>${cfg.hintCost}</b> pkt<br>(dostępna od ${cfg.hintCost} pkt).<br>` : '') +
       `<small>Klasy gwiazd: ${CLASSES.slice(0, cfg.types).map((c) => c.name).join(' · ')}</small>`,
@@ -655,11 +713,41 @@
   }
 
   function startLevel(n) {
+    S.infinity = false;
     S.level = n;
     S.cfg = L.levelConfig(n);
-    S.score = 0;
-    S.displayScore = 0;
     S.moves = S.cfg.moves;
+    // Bonuses won on the previous level land on random cells. They stay saved until this
+    // level is won, so a lost attempt gets them again.
+    beginBoard(progress.carry[n] || []);
+  }
+
+  function openInfinity() {
+    const rec = progress.infinity;
+    modal('∞ Nieskończoność',
+      `Jedna plansza i kolejne fale bez końca.<br>Zdobądź cel punktowy fali, a dostaniesz dodatkowe ruchy.<br>` +
+      `Od fali 3 dochodzą czarne karły.<br>Gra kończy się, gdy skończą się ruchy.<br>` +
+      `<small>Na start: <b>${L.INFINITY_START_MOVES}</b> ruchów. Podpowiedź kosztuje 50 pkt.</small>` +
+      (rec.best ? `<br><br>Rekord: <b>${rec.best}</b> pkt · najdalsza fala: <b>${rec.wave}</b>` : ''),
+      [
+        { label: 'Menu', cls: 'ghost' },
+        { label: 'Start', cls: 'primary', onClick: startInfinity },
+      ]);
+  }
+
+  function startInfinity() {
+    S.infinity = true;
+    S.level = 0;
+    S.wave = 1;
+    S.cfg = L.infinityWave(1);
+    S.moves = L.INFINITY_START_MOVES;
+    beginBoard([]);
+  }
+
+  function beginBoard(carry) {
+    S.score = 0;
+    S.base = 0;
+    S.displayScore = 0;
     S.busy = false;
     S.over = false;
     S.selected = null;
@@ -667,9 +755,7 @@
     S.idle = 0;
     particles.length = rings.length = beams.length = popups.length = 0;
     S.grid = L.createBoard(S.cfg.types, Math.random);
-    // Bonuses won on the previous level land on random cells. They stay saved until this
-    // level is won, so a lost attempt gets them again.
-    const carry = progress.carry[n] || [];
+    if (S.cfg.dwarfs) L.placeDwarfs(S.grid, S.cfg.dwarfs, Math.random);
     const carried = carry.length ? L.placeSpecials(S.grid, carry, S.cfg.types, Math.random) : [];
     show('game');
     updateHUD();
@@ -704,15 +790,25 @@
   }
 
   function updateHUD() {
-    $('hud-level').textContent = S.level;
-    $('hud-score').textContent = S.score;
+    const waveScore = S.score - S.base;
+    $('hud-level-label').textContent = S.infinity ? 'Fala' : 'Poziom';
+    $('hud-level').textContent = S.infinity ? S.wave : S.level;
+    $('hud-score').textContent = Math.max(0, waveScore);
     $('hud-target').textContent = S.cfg.target;
+    $('hud-total').hidden = !S.infinity;
+    $('hud-total').textContent = `Wynik: ${S.score}`;
     $('hud-moves').textContent = S.moves;
     $('hud-moves').parentElement.classList.toggle('low', S.moves <= 3);
-    $('hud-progress').style.width = `${Math.min(100, (S.score / S.cfg.target) * 100)}%`;
+    $('hud-progress').style.width = `${Math.max(0, Math.min(100, (waveScore / S.cfg.target) * 100))}%`;
+    $('hud-goal').hidden = !S.cfg.dwarfs;
+    if (S.cfg.dwarfs) {
+      const left = S.grid ? L.countDwarfs(S.grid) : S.cfg.dwarfs;
+      $('hud-dwarfs').textContent = left;
+      $('hud-goal').classList.toggle('done', left === 0);
+    }
     const hintBtn = $('btn-hint');
     hintBtn.textContent = S.cfg.hintCost ? `Podpowiedź −${S.cfg.hintCost}` : 'Podpowiedź';
-    hintBtn.disabled = S.score < S.cfg.hintCost;
+    hintBtn.disabled = waveScore < S.cfg.hintCost;
   }
 
   function starsFor() {
@@ -721,7 +817,9 @@
   }
 
   async function endTurn() {
-    if (S.score >= S.cfg.target) {
+    if (S.infinity) return endTurnInfinity();
+    const dwarfsLeft = L.countDwarfs(S.grid);
+    if (S.score >= S.cfg.target && dwarfsLeft === 0) {
       S.over = true;
       await wait(350);
       const stars = starsFor();
@@ -753,8 +851,11 @@
       S.over = true;
       await wait(350);
       sfx.lose();
+      const missing = [];
+      if (S.score < S.cfg.target) missing.push(`Zabrakło <b>${S.cfg.target - S.score}</b> punktów.`);
+      if (dwarfsLeft) missing.push(`Zostały czarne karły: <b>${dwarfsLeft}</b>.`);
       modal('Koniec ruchów',
-        `Zabrakło <b>${S.cfg.target - S.score}</b> punktów.<br>Wynik: <b>${S.score}</b> / ${S.cfg.target}`,
+        `${missing.join('<br>')}<br>Wynik: <b>${S.score}</b> / ${S.cfg.target}`,
         [
           { label: 'Mapa', cls: 'ghost', onClick: () => show('map') },
           { label: 'Spróbuj ponownie', cls: 'primary', onClick: () => startLevel(S.level) },
@@ -764,11 +865,91 @@
     if (!L.findPossibleMove(S.grid)) await reshuffle();
   }
 
+  // ---------- infinity mode ----------
+  async function endTurnInfinity() {
+    if (S.score - S.base >= S.cfg.target && L.countDwarfs(S.grid) === 0) await nextWave();
+    if (S.moves <= 0) {
+      S.over = true;
+      await wait(350);
+      const newRecord = recordInfinity();
+      if (newRecord) sfx.win(); else sfx.lose();
+      const rec = progress.infinity;
+      modal(newRecord ? 'Nowy rekord!' : 'Koniec ruchów',
+        (newRecord && progress.name ? `Brawo, <b>${escapeHtml(progress.name)}</b>!<br>` : '') +
+        `Wynik: <b>${S.score}</b><br>Fala: <b>${S.wave}</b><br><br>` +
+        `<small>Rekord: <b>${rec.best}</b> pkt · najdalsza fala: <b>${rec.wave}</b></small>`,
+        [
+          { label: 'Menu', cls: 'ghost', onClick: () => show('menu') },
+          { label: 'Jeszcze raz', cls: 'primary', onClick: startInfinity },
+        ]);
+      return;
+    }
+    if (!L.findPossibleMove(S.grid)) await reshuffle();
+  }
+
+  async function nextWave() {
+    const cs = S.cs;
+    const bonus = S.cfg.bonusMoves;
+    S.wave++;
+    S.cfg = L.infinityWave(S.wave);
+    S.base = S.score;
+    S.moves += bonus;
+    updateHUD();
+    sfx.win();
+    vibrate([30, 60, 30]);
+    popup(`Fala ${S.wave}!`, SIZE * cs / 2, SIZE * cs * 0.42, '#ffd23f', 0.7);
+    popup(`+${bonus} ruchów`, SIZE * cs / 2, SIZE * cs * 0.58, '#5fe0ff', 0.45);
+    await wait(700);
+    if (!S.cfg.dwarfs) return;
+    // new dwarfs replace stars on the live board (a shuffle may follow if no move is left)
+    const before = new Set(S.grid.flat());
+    L.placeDwarfs(S.grid, S.cfg.dwarfs, Math.random);
+    sfx.create();
+    const anims = [];
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const g = S.grid[r][c];
+        if (before.has(g)) {
+          if (g.x !== c || g.y !== r) anims.push(tween(g, { x: c, y: r }, 450, ease.outQuad));
+          continue;
+        }
+        initGemVisual(g, r, c);
+        g.s = 0;
+        const x = (c + 0.5) * cs;
+        const y = (r + 0.5) * cs;
+        rings.push({ x, y, r0: cs * 0.9, r1: cs * 0.1, life: 0, max: 450, color: '#ff8a5a' });
+        spawnParticles(x, y, DWARF_COLOR, 10);
+        anims.push(tween(g, { s: 1 }, 380, ease.outBack));
+      }
+    }
+    await Promise.all(anims);
+    updateHUD();
+  }
+
+  // Saves the run's score and wave if they beat the record. Returns true for a new best score.
+  function recordInfinity() {
+    const rec = progress.infinity;
+    const newRecord = S.score > rec.best;
+    rec.best = Math.max(rec.best, S.score);
+    rec.wave = Math.max(rec.wave, S.wave);
+    saveProgress();
+    syncInfinityRecord();
+    return newRecord;
+  }
+  function syncInfinityRecord() {
+    const rec = progress.infinity;
+    const el = $('infinity-record');
+    el.hidden = !rec.best;
+    el.textContent = `Rekord: ${rec.best} pkt · fala ${rec.wave}`;
+  }
+
   async function reshuffle() {
     popup('Brak ruchów — tasuję!', SIZE * S.cs / 2, SIZE * S.cs / 2, '#5fe0ff', 0.4);
     await wait(500);
     if (!L.shuffle(S.grid, Math.random)) {
+      const dwarfs = L.countDwarfs(S.grid);
       S.grid = L.createBoard(S.cfg.types, Math.random);
+      if (dwarfs) L.placeDwarfs(S.grid, dwarfs, Math.random);
       for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) initGemVisual(S.grid[r][c], r, c);
     }
     const anims = [];
@@ -780,13 +961,17 @@
 
   // ---------- core turn ----------
   async function trySwap(a, b) {
-    S.busy = true;
     S.selected = null;
     S.hint = null;
     S.idle = 0;
     const grid = S.grid;
     const ga = grid[a.r][a.c];
     const gb = grid[b.r][b.c];
+    if (ga.obstacle || gb.obstacle) {
+      refuseObstacle(ga.obstacle ? ga : gb);
+      return;
+    }
+    S.busy = true;
     sfx.swap();
     L.swap(grid, a, b);
     await Promise.all([tween(ga, { x: b.c, y: b.r }, 170), tween(gb, { x: a.c, y: a.r }, 170)]);
@@ -810,6 +995,14 @@
     S.busy = false;
   }
 
+  // Black dwarfs cannot be moved: a short shake says so.
+  function refuseObstacle(g) {
+    sfx.bad();
+    vibrate(25);
+    g.shake = 1;
+    tween(g, { shake: 0 }, 280, ease.outQuad);
+  }
+
   async function resolve(holeClear, swapCells) {
     const cs = S.cs;
     let combo = 0;
@@ -825,7 +1018,7 @@
         if (!m) break;
         creates = m.creates;
         runs = m.runs;
-        exp = L.expandClears(S.grid, m.matched);
+        exp = L.clearMatches(S.grid, m);
       }
       first = false;
       combo++;
@@ -869,12 +1062,14 @@
 
       // animate clearing
       const anims = [];
+      let dwarfBroken = false;
       for (const k of exp.cells) {
         const [r, c] = L.rc(k);
         const g = S.grid[r][c];
         if (!g) continue;
-        const color = g.type >= 0 ? CLASSES[g.type].color : '#ffb050';
-        if (holeFx && (g.type === holeFx.type || holeFx.kind === 'nova') && !(r === holeFx.r && c === holeFx.c)) {
+        const color = g.obstacle ? DWARF_COLOR : g.type >= 0 ? CLASSES[g.type].color : '#ffb050';
+        if (g.obstacle) dwarfBroken = true;
+        if (holeFx && (g.type === holeFx.type || g.obstacle || holeFx.kind === 'nova') && !(r === holeFx.r && c === holeFx.c)) {
           anims.push(tween(g, { x: holeFx.c, y: holeFx.r, s: 0.15 }, 420, ease.inCubic).then(() => { g.a = 0; }));
         } else {
           spawnParticles((c + 0.5) * cs, (r + 0.5) * cs, color, g.special ? 14 : 7);
@@ -882,9 +1077,26 @@
         }
       }
       sfx.match(combo);
+      if (dwarfBroken) {
+        sfx.shatter();
+        vibrate(40);
+      }
       await Promise.all(anims);
 
-      const { created } = L.applyClear(S.grid, exp.cells, creates);
+      const { created, damaged } = L.applyClear(S.grid, exp.cells, creates, exp.damage);
+      if (damaged.length) {
+        sfx.crack();
+        for (const { gem, r, c } of damaged) {
+          const x = (c + 0.5) * cs;
+          const y = (r + 0.5) * cs;
+          spawnParticles(x, y, DWARF_COLOR, 8);
+          spawnParticles(x, y, '#ffb36b', 5);
+          rings.push({ x, y, r0: cs * 0.2, r1: cs * 0.7, life: 0, max: 300, color: '#ff8a5a' });
+          gem.shake = 1;
+          tween(gem, { shake: 0 }, 320, ease.outQuad);
+        }
+      }
+      if (dwarfBroken || damaged.length) updateHUD();
       if (created.length) {
         sfx.create();
         for (const { gem, r, c } of created) {
@@ -928,6 +1140,11 @@
     S.hint = null;
     if (S.selected && adjacent(S.selected, cell)) {
       trySwap(S.selected, cell);
+      return;
+    }
+    if (S.grid[cell.r][cell.c].obstacle) {
+      S.selected = null;
+      refuseObstacle(S.grid[cell.r][cell.c]);
       return;
     }
     const wasSelected = S.selected && S.selected.r === cell.r && S.selected.c === cell.c;
@@ -998,8 +1215,22 @@
     else show('map');
   });
   $('btn-map-back').addEventListener('click', () => show('menu'));
+  $('btn-infinity').addEventListener('click', () => {
+    ac(); sfx.select();
+    if (progress.name === undefined) askName(openInfinity);
+    else openInfinity();
+  });
+  syncInfinityRecord();
   $('btn-game-back').addEventListener('click', () => {
     if (S.busy && !S.over) return;
+    if (S.infinity) {
+      if (S.over) return show('menu');
+      modal('Zakończyć grę?', 'Wynik tej gry trafi do rekordu.', [
+        { label: 'Zostań', cls: 'ghost' },
+        { label: 'Zakończ', cls: 'primary', onClick: () => { S.over = true; recordInfinity(); show('menu'); } },
+      ]);
+      return;
+    }
     modal('Wyjść z poziomu?', 'Postęp na tym poziomie zostanie utracony.', [
       { label: 'Zostań', cls: 'ghost' },
       { label: 'Wyjdź', cls: 'primary', onClick: () => show('map') },
@@ -1010,7 +1241,7 @@
     S.selected = null;
     if (S.hint) return; // the pair already shown is not charged again
     const cost = S.cfg.hintCost;
-    if (S.score < cost) return; // the button is disabled then; guard anyway
+    if (S.score - S.base < cost) return; // the button is disabled then; guard anyway
     const all = L.allPossibleMoves(S.grid);
     S.hint = all[Math.floor(Math.random() * all.length)] || null;
     if (!S.hint || !cost) return;
@@ -1055,6 +1286,10 @@
       S.cs = cv.width; S.dpr = 1;
       buildSprites();
       const kind = cv.dataset.icon;
+      if (kind === 'dwarf') {
+        drawDwarf(c2, cv.width / 2, cv.width / 2, cv.width * 1.15, cv.dataset.hp ? +cv.dataset.hp : L.DWARF_HP);
+        continue;
+      }
       const gem = { id: 0, type: kind === 'pulsar' ? 4 : kind === 'neutron' ? 2 : -1,
         special: kind === 'pulsar' ? L.PULSAR : kind === 'neutron' ? L.NEUTRON : L.HOLE, orient: 'h' };
       drawSpecial(c2, gem, cv.width / 2, cv.width / 2, cv.width, 0.6, 0.95);
@@ -1101,7 +1336,8 @@
   }
 
   // debug hook for automated tests (harmless in production)
-  window.__starsDebug = () => ({ hint: S.hint, score: S.score, moves: S.moves, level: S.level, busy: S.busy, over: S.over, grid: S.grid, L });
+  window.__starsDebug = () => ({ hint: S.hint, score: S.score, moves: S.moves, level: S.level, busy: S.busy, over: S.over,
+    infinity: S.infinity, wave: S.wave, base: S.base, grid: S.grid, L });
 
   window.addEventListener('resize', layout);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', layout);

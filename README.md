@@ -12,8 +12,18 @@ Zamieniasz sąsiednie gwiazdy, układając w linii co najmniej 3 gwiazdy tej sam
 Bonusy, które zostaną na planszy po wygraniu poziomu, przechodzą na następny poziom i pojawiają się
 w losowych miejscach. Czekają tam do wygrania tego poziomu, więc po przegranej próbie dostajesz je ponownie.
 
-30 poziomów: od 5 klas gwiazd przy 26 ruchach do 7 klas przy 16 ruchach. Gwiazdki (1–3) zależą od liczby
+60 poziomów: od 5 klas gwiazd przy 26 ruchach do 7 klas przy 16 ruchach. Od poziomu 31 na planszy są czarne karły. Gwiazdki (1–3) zależą od liczby
 niewykorzystanych ruchów. Postęp i imię gracza zapisują się lokalnie na urządzeniu.
+
+**Czarny karzeł** (od poziomu 31): przeszkoda, która nigdy nie tworzy linii i nie da się jej przesunąć, ale spada
+razem z gwiazdami. Pęka od dopasowania na sąsiednim polu albo od wybuchu gwiazdy neutronowej; po pierwszym trafieniu
+widać pęknięcie, drugie go rozbija. Czarna dziura wsysa sąsiednie karły od razu, a promień pulsara przez nie przechodzi.
+Poziom wygrywasz, gdy zdobędziesz punkty i rozbijesz wszystkie karły (od 2 na poziomie 31 do 6 na poziomach 55–60).
+
+**∞ Nieskończoność:** osobny tryb z menu. Jedna plansza i kolejne fale bez końca: fala ma cel punktowy (500, potem
+co falę +100, najwyżej 1500), a od fali 3 dochodzą czarne karły (1, potem co dwie fale o jeden więcej, najwyżej 6).
+Zaliczona fala dodaje 10 ruchów (plus jeden za każdego karła), niewykorzystane ruchy przechodzą dalej. Na start jest
+20 ruchów, gra kończy się, gdy się skończą. Rekord (wynik i najdalsza fala) zapisuje się na urządzeniu.
 
 **Podpowiedzi:** do poziomu 9 gra sama podświetla możliwy ruch po 7 sekundach bezczynności. Od poziomu 10 ruchów
 trzeba szukać samemu, a przycisk „Podpowiedź” kosztuje 50 punktów i jest nieaktywny, dopóki masz mniej niż 50. Ponowne naciśnięcie,
@@ -56,5 +66,7 @@ npm run install-phone
 
 Budowanie APK wymaga Android SDK i JDK 21 (ścieżka do JDK jest ustawiona w skrypcie `apk` w `package.json`).
 
-Po zmianie celów punktowych albo punktacji uruchom `npm run balance`, żeby zobaczyć, jak często
-gracz wykonujący losowe ruchy przechodzi każdy poziom.
+Po zmianie celów punktowych albo punktacji uruchom `npm run balance`, żeby zobaczyć, jak często przechodzi każdy poziom
+gracz wykonujący losowe ruchy i gracz, który patrzy jeden ruch do przodu i celuje w czarne karły
+(`npm run balance -- 31 60` sprawdza tylko wybrane poziomy, a `npm run balance -- infinity` to, do której fali dochodzą
+gracze w trybie nieskończonym).

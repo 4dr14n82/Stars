@@ -63,6 +63,9 @@ html, body {
 }
 .tagline { color: var(--muted); text-align: center; }
 .player { margin-top: 2px; }
+.infinity { font-size: 1.1rem; padding: 10px 34px; margin-top: -4px; }
+.record { color: var(--accent); font-size: .9rem; margin-top: -10px; }
+.record[hidden] { display: none; }
 .name-input {
   width: 100%; margin: 4px 0 2px; padding: 10px 14px;
   font: inherit; font-size: 1.15rem; text-align: center; color: inherit;
@@ -131,6 +134,11 @@ html, body {
 }
 .hud-level { white-space: nowrap; color: var(--muted); }
 .hud-level b { color: var(--text); font-size: 1.15rem; }
+.hud-goal { display: flex; align-items: center; gap: 4px; margin-top: 2px; }
+.hud-goal[hidden] { display: none; }
+.hud-goal canvas { width: 24px; height: 24px; }
+.hud-goal b { font-size: 1.05rem; color: #ffb36b; }
+.hud-goal.done b { color: #7dffa8; }
 .hud-score { flex: 1; min-width: 0; }
 .hud-score-text { font-size: .9rem; color: var(--muted); margin-bottom: 4px; text-align: center; position: relative; }
 .score-penalty {
@@ -143,6 +151,8 @@ html, body {
   to { transform: translate(-50%, 26px); opacity: 0; }
 }
 .hud-score-text b { color: var(--text); font-size: 1.05rem; }
+.hud-total { font-size: .75rem; color: var(--muted); text-align: center; margin-top: 3px; }
+.hud-total[hidden] { display: none; }
 .progress { height: 10px; border-radius: 999px; background: rgba(0, 0, 0, .45); overflow: hidden; }
 .progress-fill {
   height: 100%; width: 0%; border-radius: 999px;

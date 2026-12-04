@@ -6,6 +6,10 @@
   const PULSAR = 'pulsar'; // 4 in a line: beam clears its row or column
   const NEUTRON = 'neutron'; // L / T shape: 3x3 blast
   const HOLE = 'hole'; // 5 in a line: swallows every star of one class
+  const DWARF = 'dwarf'; // obstacle: never matches, only blasts break it
+  const DWARF_TYPE = -3;
+  const DWARF_HP = 2;
+  const LEVEL_COUNT = 60;
 
   let nextId = 1;
 
@@ -26,12 +30,19 @@
   function makeHole() {
     return makeGem(-1, HOLE);
   }
+  function makeDwarf() {
+    const g = makeGem(DWARF_TYPE);
+    g.obstacle = DWARF;
+    g.hp = DWARF_HP;
+    return g;
+  }
+  const isObstacle = (g) => !!(g && g.obstacle);
 
   const key = (r, c) => r * SIZE + c;
   const rc = (k) => [Math.floor(k / SIZE), k % SIZE];
   const inside = (r, c) => r >= 0 && r < SIZE && c >= 0 && c < SIZE;
 
-  // -2 = empty / out of board, -1 = black hole (never matches by class)
+  // -3 = black dwarf, -2 = empty / out of board, -1 = black hole (none of them match by class)
   function typeAt(grid, r, c) {
     const row = grid[r];
     const g = row && row[c];
@@ -167,17 +178,55 @@
 
   // Chain reactions: pulsars clear a line, neutron stars 3x3,
   // a black hole caught in a blast swallows the most common class.
-  function expandClears(grid, initial, skip) {
+  // Black dwarfs: a match next to one (cells in `matched`) is one hit, each neutron blast is one hit,
+  // a pulsar beam passes them, an active black hole swallows the dwarfs next to it whole.
+  // Returns cells to clear (destroyed dwarfs included) and damage: key -> hits on surviving dwarfs.
+  function expandClears(grid, initial, skip, matched) {
     const cells = new Set(initial);
     const queue = [...cells];
     const done = new Set(skip || []);
     const effects = [];
+    const damage = new Map();
     const add = (k) => {
       if (!cells.has(k)) {
         cells.add(k);
         queue.push(k);
       }
     };
+    const dwarfAt = (k) => {
+      const [r, c] = rc(k);
+      return isObstacle(grid[r][c]) ? grid[r][c] : null;
+    };
+    const hit = (k) => {
+      const d = dwarfAt(k);
+      if (!d) return add(k);
+      if (cells.has(k)) return;
+      const hits = (damage.get(k) || 0) + 1;
+      if (hits >= d.hp) {
+        damage.delete(k);
+        add(k);
+      } else damage.set(k, hits);
+    };
+    const swallowNeighbours = (r, c) => {
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (!inside(r + dr, c + dc)) continue;
+          const k = key(r + dr, c + dc);
+          if (dwarfAt(k)) {
+            damage.delete(k);
+            add(k);
+          }
+        }
+      }
+    };
+    const nextToMatch = new Set();
+    for (const k of matched || []) {
+      const [r, c] = rc(k);
+      for (const [dr, dc] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+        if (inside(r + dr, c + dc) && dwarfAt(key(r + dr, c + dc))) nextToMatch.add(key(r + dr, c + dc));
+      }
+    }
+    for (const k of nextToMatch) hit(k);
     while (queue.length) {
       const k = queue.shift();
       if (done.has(k)) continue;
@@ -187,17 +236,21 @@
       if (!g) continue;
       if (g.special === PULSAR) {
         effects.push({ kind: 'pulsar', r, c, orient: g.orient });
-        for (let i = 0; i < SIZE; i++) add(g.orient === 'v' ? key(i, c) : key(r, i));
+        for (let i = 0; i < SIZE; i++) {
+          const k2 = g.orient === 'v' ? key(i, c) : key(r, i);
+          if (!dwarfAt(k2)) add(k2);
+        }
       } else if (g.special === NEUTRON) {
         effects.push({ kind: 'neutron', r, c });
         for (let dr = -1; dr <= 1; dr++) {
           for (let dc = -1; dc <= 1; dc++) {
-            if (inside(r + dr, c + dc)) add(key(r + dr, c + dc));
+            if (inside(r + dr, c + dc)) hit(key(r + dr, c + dc));
           }
         }
       } else if (g.special === HOLE) {
         const t = mostCommonType(grid, cells);
         effects.push({ kind: 'hole', r, c, type: t });
+        swallowNeighbours(r, c);
         if (t >= 0) {
           for (let rr = 0; rr < SIZE; rr++) {
             for (let cc = 0; cc < SIZE; cc++) {
@@ -207,7 +260,12 @@
         }
       }
     }
-    return { cells, effects };
+    return { cells, effects, damage };
+  }
+
+  // Clears a match found by computeMatches, with bonus chain reactions and hits on dwarfs next to it.
+  function clearMatches(grid, m) {
+    return expandClears(grid, m.matched, null, m.matched);
   }
 
   // Black hole swapped with a star: swallows every star of that class. Hole + hole: whole board.
@@ -233,14 +291,29 @@
         }
       }
       effects.push({ kind: 'hole', r: hole.r, c: hole.c, type: t });
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const r = hole.r + dr;
+          const c = hole.c + dc;
+          if (inside(r, c) && isObstacle(grid[r][c])) initial.add(key(r, c));
+        }
+      }
     }
     const exp = expandClears(grid, initial, skip);
     exp.effects.unshift(...effects);
     return exp;
   }
 
-  function applyClear(grid, cells, creates) {
+  function applyClear(grid, cells, creates, damage) {
     const removed = [];
+    const damaged = [];
+    for (const [k, hits] of damage || []) {
+      const [r, c] = rc(k);
+      const g = grid[r][c];
+      if (!g || cells.has(k)) continue;
+      g.hp -= hits;
+      damaged.push({ gem: g, r, c });
+    }
     for (const k of cells) {
       const [r, c] = rc(k);
       if (grid[r][c]) removed.push({ gem: grid[r][c], r, c });
@@ -252,7 +325,7 @@
       grid[cr.r][cr.c] = g;
       created.push({ gem: g, r: cr.r, c: cr.c });
     }
-    return { removed, created };
+    return { removed, created, damaged };
   }
 
   function gravity(grid, nTypes, rng) {
@@ -308,6 +381,7 @@
           if (!inside(r2, c2)) continue;
           const a = { r, c };
           const b = { r: r2, c: c2 };
+          if (isObstacle(grid[r][c]) || isObstacle(grid[r2][c2])) continue;
           if (grid[r][c].special === HOLE || grid[r2][c2].special === HOLE) {
             moves.push([a, b]);
             continue;
@@ -327,17 +401,46 @@
     return all.length ? all[0] : null;
   }
 
+  // Obstacles stay where they are; only the stars move.
   function shuffle(grid, rng) {
-    const gems = grid.flat();
+    const cells = [];
+    for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) if (!isObstacle(grid[r][c])) cells.push([r, c]);
+    const gems = cells.map(([r, c]) => grid[r][c]);
     for (let attempt = 0; attempt < 300; attempt++) {
       for (let i = gems.length - 1; i > 0; i--) {
         const j = Math.floor(rng() * (i + 1));
         [gems[i], gems[j]] = [gems[j], gems[i]];
       }
-      for (let i = 0; i < gems.length; i++) grid[Math.floor(i / SIZE)][i % SIZE] = gems[i];
+      cells.forEach(([r, c], i) => { grid[r][c] = gems[i]; });
       if (!findRuns(grid).length && findPossibleMove(grid)) return true;
     }
     return false;
+  }
+
+  // Puts n black dwarfs on random cells, never two side by side, then makes sure a move exists.
+  function placeDwarfs(grid, n, rng) {
+    const cells = [];
+    for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) if (!isObstacle(grid[r][c]) && !grid[r][c].special) cells.push({ r, c });
+    for (let i = cells.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [cells[i], cells[j]] = [cells[j], cells[i]];
+    }
+    let placed = 0;
+    for (const { r, c } of cells) {
+      if (placed >= n) break;
+      const nearDwarf = [[0, 1], [1, 0], [0, -1], [-1, 0]].some(([dr, dc]) => inside(r + dr, c + dc) && isObstacle(grid[r + dr][c + dc]));
+      if (nearDwarf) continue;
+      grid[r][c] = makeDwarf();
+      placed++;
+    }
+    if (!findPossibleMove(grid)) shuffle(grid, rng);
+    return placed;
+  }
+
+  function countDwarfs(grid) {
+    let n = 0;
+    for (const row of grid) for (const g of row) if (isObstacle(g)) n++;
+    return n;
   }
 
   // Specials left on the board when a level is won travel to the next level.
@@ -356,7 +459,7 @@
   // otherwise it takes the class of the cell it lands on. Returns the cells holding specials.
   function placeSpecials(grid, specials, nTypes, rng) {
     const free = [];
-    for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) free.push({ r, c });
+    for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) if (!isObstacle(grid[r][c])) free.push({ r, c });
     for (let i = free.length - 1; i > 0; i--) {
       const j = Math.floor(rng() * (i + 1));
       [free[i], free[j]] = [free[j], free[i]];
@@ -396,26 +499,45 @@
   }
 
   // Level design: more star classes = fewer cascades = harder.
-  // Targets calibrated with sim.js (a random-move player clears early levels easily,
+  // Targets calibrated with tools/balance.js (a random-move player clears early levels easily,
   // later levels need the player to aim for pulsars, neutron stars and black holes).
+  // From level 31 black dwarfs join the board (2, rising to 6): the level needs the points
+  // and every dwarf broken, so these levels get extra moves and a lower points target.
   function levelConfig(n) {
     const types = n <= 3 ? 5 : n <= 8 ? 6 : 7;
-    const moves = Math.max(16, 26 - Math.floor((n - 1) / 2));
+    const dwarfs = n <= 30 ? 0 : Math.min(6, 2 + Math.floor((n - 31) / 6));
+    let moves = Math.max(16, 26 - Math.floor((n - 1) / 2));
     const perMove = types === 5 ? 153 : types === 6 ? 86 : 63; // avg random-move score
-    const difficulty = Math.min(1.1, 0.45 + (n - 1) * 0.03);
+    let difficulty = Math.min(1.1, 0.45 + (n - 1) * 0.03);
+    if (dwarfs) {
+      moves = 16 + dwarfs; // 18-22
+      difficulty = 0.8; // calibrated with tools/balance.js
+    }
     const target = Math.round((perMove * moves * difficulty) / 50) * 50;
     // From level 10 the player finds moves alone: no idle hint, and the hint button costs points.
     const autoHint = n <= 9;
     const hintCost = autoHint ? 0 : 50;
-    return { level: n, types, moves, target, autoHint, hintCost };
+    return { level: n, types, moves, target, dwarfs, autoHint, hintCost };
+  }
+
+  // Infinity mode: one board, endless waves. A wave needs `target` points scored during it and every
+  // black dwarf broken; clearing it adds `bonusMoves` to the moves left. The run ends when moves run out.
+  const INFINITY_START_MOVES = 20;
+  function infinityWave(w) {
+    const types = w <= 2 ? 6 : 7;
+    const dwarfs = w < 3 ? 0 : Math.min(6, 1 + Math.floor((w - 3) / 2));
+    const target = Math.min(1500, 500 + (w - 1) * 100);
+    const bonusMoves = 10 + dwarfs;
+    return { wave: w, types, target, dwarfs, bonusMoves, autoHint: false, hintCost: 50 };
   }
 
   const api = {
-    SIZE, PULSAR, NEUTRON, HOLE,
-    mulberry32, makeGem, key, rc, inside,
-    createBoard, findRuns, computeMatches, expandClears, holeActivation,
+    SIZE, LEVEL_COUNT, PULSAR, NEUTRON, HOLE, DWARF, DWARF_TYPE, DWARF_HP,
+    mulberry32, makeGem, makeDwarf, isObstacle, key, rc, inside,
+    createBoard, findRuns, computeMatches, expandClears, clearMatches, holeActivation,
     applyClear, gravity, allPossibleMoves, findPossibleMove, shuffle, swap,
-    collectSpecials, placeSpecials, scoreFor, levelConfig,
+    collectSpecials, placeSpecials, placeDwarfs, countDwarfs, scoreFor, levelConfig,
+    INFINITY_START_MOVES, infinityWave,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
