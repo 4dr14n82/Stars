@@ -1,0 +1,83 @@
+# Wnioski
+
+Co wyszło z symulacji i testów przy kolejnych zmianach. Przydaje się przed strojeniem trudności albo dodawaniem nowych zasad.
+Historia zmian jest w [CHANGELOG.md](CHANGELOG.md).
+
+Liczby pochodzą z `npm run balance` (200 gier na poziom dla gracza losowego, 100 dla celującego, 7 klas gwiazd), chyba że
+napisano inaczej. Gracz losowy wykonuje dowolny poprawny ruch. Gracz celujący sprawdza każdy ruch jeden krok do przodu
+i wybiera ten, który najbardziej rani czarne karły, a potem daje najwięcej punktów.
+
+## Balans
+
+### Gracz losowy nie wystarcza do oceny poziomów z przeszkodami
+
+Na poziomach 1–30 gracz losowy dobrze pokazywał trudność. Przy czarnych karłach przechodzi prawie nigdy, bo nie celuje
+w karły, więc jego wynik nic nie mówi. Dlatego `tools/balance.js` ma drugiego, celującego gracza. Człowiek gra zwykle gdzieś
+między nimi, bliżej celującego.
+
+Obecna krzywa (gracz losowy / celujący):
+
+| Poziomy | Zdawalność |
+|---|---|
+| 1–9 | 85–98% / ~100% |
+| 10–20 | 30–85% / 90–99% |
+| 21–30 | 25–35% / 80–90% |
+| 31–36 (2 karły) | ~30% / ~75% |
+| 43–48 (4 karły) | ~15% / ~57% |
+| 55–60 (6 karłów) | ~7% / ~38% |
+
+### Czarny karzeł rozbijany tylko bonusami był niegrywalny
+
+Pierwotny plan (roadmapa): karzeł pęka tylko od wybuchu gwiazdy neutronowej (2 trafienia), promień pulsara go nie rusza.
+Symulacja, 150 gier na ustawienie, gracz celujący (losowy w nawiasie):
+
+| Zasada | 2 karły, 20 ruchów | 4 karły | 6 karłów |
+|---|---|---|---|
+| tylko gwiazda neutronowa (plan) | 0–1% | 0% | 0% |
+| + promień pulsara też trafia | 1% | 0% | 0% |
+| 1 trafienie zamiast 2 | 1% | 0% | 0% |
+| **+ dopasowanie obok trafia** (wybrane) | **80%** (47%) | 55% (19%) | 43% (9%) |
+
+Gwiazdy neutronowe (układ L lub T) powstają za rzadko, a do tego muszą wybuchnąć tuż obok karła. Nawet 1 karzeł w 28 ruchach
+gracz losowy rozbijał w ~1% gier. Tylko dopasowanie obok robi z karła grywalną przeszkodę. Wniosek dla planet i kolejnych
+przeszkód: każdą nową zasadę „tylko bonus” najpierw sprawdzić symulacją.
+
+### Poziomy na czas z karłami były za łatwe przy 4 s na ruch
+
+Czas poziomu to budżet ruchów razy 4 s (60–90 s), a cel punktowy zakłada 1 ruch na 3 s. Na poziomach bez przeszkód cel rośnie
+razem z czasem, więc zdawalność zgadza się z poziomami na ruchy. Na poziomach z karłami liczba karłów zostaje, a ruchów
+przybywa: gracz celujący przechodził poziomy 44–60 na czas w ~70%, a sąsiednie na ruchy w ~50%. Po zmianie na 3 s na ruch
+dla poziomów z karłami (60–65 s) obie grupy są równe.
+
+Do sprawdzenia na ludziach: założenie 1 ruch na 3 s (sam czas myślenia, animacje nie liczą się do zegara). Jeśli poziomy
+na czas okażą się za trudne, główne pokrętło to `SECONDS_PER_MOVE` w `www/logic.js`.
+
+### Brak ruchów zdarza się często, a z karłami bardzo często
+
+Gry, w których przynajmniej raz zabrakło możliwego ruchu (losowy / celujący): poziomy 21–30 ok. 10–15%, poziomy 31–48
+15–25%, poziomy 49–60 25–37%. Karły zajmują pola, na których mogłyby powstać ruchy.
+
+Płatne tasowanie (−2 ruchy, od poziomu 21) obniża zdawalność tylko o kilka punktów procentowych, np. poziomy 55–60 u gracza
+celującego z ~42% do ~38%. Roadmapa przewidywała podniesienie kosztu do 3 ruchów, gdyby poziomy były za łatwe; nie są.
+Okno „Brak ruchów” będzie się jednak pokazywać w co trzeciej grze na końcowych poziomach. Warto sprawdzić, czy to nie irytuje.
+
+### Podpowiedź za darmo przy zerowym wyniku
+
+Zasada „wynik nie spada poniżej zera” sprawiała, że na początku poziomu (0 punktów) podpowiedź była darmowa.
+Teraz przycisk jest nieaktywny poniżej 50 punktów (w trybie nieskończonym: poniżej 50 punktów w bieżącej fali).
+
+### Tryb nieskończony
+
+300 gier losowych i 100 celujących: gracz losowy dochodzi zwykle do fali 4 (10% do 3, 10% do 6), celujący do fali 7–8
+(10% do 4, 10% do 11, najlepiej 13–14). Rekord jest więc do pobicia, ale nie rośnie bez końca, bo od fali 3 dochodzą karły.
+
+## Testy i narzędzia
+
+- **Stan planszy na żądanie:** `window.__starsDebug().L` to ten sam obiekt logiki, którego używa gra. Podmiana np.
+  `L.findPossibleMove` na jedno wywołanie pozwala wymusić „brak ruchów” bez kodu testowego w grze. Funkcje wewnątrz
+  `logic.js` (np. `shuffle`) wołają swoje lokalne wersje, więc dalej działają.
+- **Przeglądarka:** testy w Chromium bez okna (Playwright w Pythonie) na ekranie 390×844, ze zrzutami. Stary zapis bez nowych
+  pól (`infinity`) wczytuje się poprawnie, bo `loadProgress` uzupełnia brakujące pola wartościami domyślnymi.
+- **Telefon:** `adb` nie jest w `PATH` (`~/Android/Sdk/platform-tools/adb`). Po podłączeniu telefon bywa `unauthorized`,
+  dopóki ktoś nie zaakceptuje na nim debugowania USB. Gradle buduje APK w niecałą sekundę; zawartość warto sprawdzić
+  (`unzip -p stars-debug.apk assets/public/game.js | grep …`), czy na pewno ma nowy kod.

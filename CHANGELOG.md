@@ -1,0 +1,65 @@
+# Changelog
+
+Zmiany w grze Stars, od najnowszych. Wnioski z symulacji i testów są w [FINDINGS.md](FINDINGS.md), plany w [ROADMAP.md](ROADMAP.md).
+W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
+
+## 2026-12-04
+
+### Bez tasowania od poziomu 21, poprawki menu (`stars-v8`, commit `5c24619`)
+
+- Od poziomu 21 plansza bez możliwych ruchów nie tasuje się sama. Okno „Brak ruchów” daje wybór: „Przetasuj (−2 ruchy)”
+  (na poziomach na czas −10 s; niedostępne poniżej 3 ruchów albo 15 s) albo „Poddaj się”. Zegar stoi, gdy okno jest otwarte.
+- Do poziomu 20 i w trybie nieskończonym tasowanie zostaje darmowe.
+- Okno startu poziomu i „Jak grać” ostrzegają o tej zasadzie.
+- Menu: „Graj” i „∞ Nieskończoność” mają tę samą szerokość, rekord jest drugą linią w przycisku trybu nieskończonego.
+- Przycisk powrotu w grze to okrąg z rysowaną strzałką (wcześniej znak „←”, różny na różnych telefonach). „‹ Menu” na mapie
+  ma tę samą strzałkę.
+- `tools/balance.js`: płatne tasowanie i kolumna `stuck` (jak często brakuje ruchów).
+
+### Poziomy na czas od poziomu 16 (`stars-v7`, commit `5af4d9c`)
+
+- Co drugi poziom od 16 (16, 18, … 60) ma zegar zamiast limitu ruchów: 65–75 s na poziomach 16–30, 60–65 s na poziomach
+  z czarnymi karłami.
+- Zegar stoi podczas animacji, przy otwartym oknie i gdy gra jest w tle. W ostatnich 10 s licznik jest czerwony, pulsuje i tyka.
+- Cel punktowy zakłada 1 ruch na 3 s (`SECONDS_PER_MOVE` w `www/logic.js`). Gwiazdki liczą się z pozostałego czasu.
+- Ikona zegara na mapie i w oknie startu poziomu. Wygrana pokazuje pozostały czas, przegrana „Koniec czasu”.
+- Cele punktowe parzystych poziomów 16–60 się zmieniły. Postęp graczy (gwiazdki, odblokowane poziomy) zostaje.
+
+### 60 poziomów, czarne karły i tryb nieskończony (`stars-v6`, commit `06c9f56`)
+
+- Mapa ma 60 poziomów zamiast 30.
+- Czarny karzeł (od poziomu 31): przeszkoda, której nie da się przesunąć ani dopasować, spada razem z gwiazdami.
+  Pęka od dopasowania na sąsiednim polu albo wybuchu gwiazdy neutronowej (2 trafienia, po pierwszym widać pęknięcia).
+  Czarna dziura wsysa sąsiednie karły od razu, promień pulsara przez nie przechodzi, dwie czarne dziury czyszczą wszystko.
+- Poziomy 31–60 wymagają punktów i rozbicia wszystkich karłów: 2 na poziomie 31, do 6 na poziomach 55–60.
+  Mają więcej ruchów (18–22) i niższy cel punktowy.
+- Licznik karłów w HUD, opis w oknie startu poziomu i w „Jak grać”. Tasowanie zostawia karły w miejscu.
+- Tryb „∞ Nieskończoność”: jedna plansza, kolejne fale z rosnącym celem (500, +100 na falę, najwyżej 1500), czarne karły
+  od fali 3, za zaliczoną falę 10 ruchów plus jeden na karła. Na start 20 ruchów. Rekord (wynik i najdalsza fala) w menu.
+- `tools/balance.js`: drugi symulowany gracz (patrzy jeden ruch do przodu i celuje w karły), wybór zakresu poziomów
+  (`npm run balance -- 31 60`) i symulacja trybu nieskończonego (`npm run balance -- infinity`).
+
+### Płatne podpowiedzi od poziomu 10 (`stars-v5`, commit `f3a44c1`)
+
+- Do poziomu 9 gra sama podświetla ruch po 7 s bezczynności.
+- Od poziomu 10 nie podpowiada sama, a przycisk „Podpowiedź −50” zabiera 50 punktów. Przy mniej niż 50 punktach przycisk
+  jest nieaktywny. Ponowne naciśnięcie, gdy para jest już podświetlona, nic nie kosztuje.
+- Wyskakujące „−50” przy wyniku, informacja o koszcie w oknie startu poziomu.
+
+## 2026-12-03
+
+### Imię gracza, roadmapa, instrukcje dla agentów (commit `46b9379`)
+
+- Gra pyta o imię przy pierwszym „Graj” (można pominąć), wita w menu i gratuluje po wygranej. Imię zostaje na urządzeniu.
+- `ROADMAP.md` i `AGENTS.md`.
+
+### Wersja na iPhone'a i GitHub Pages (commit `4f9086d`)
+
+- PWA: manifest, ikony, service worker z grą offline. Na iPhonie można ją dodać do ekranu początkowego.
+- Push na `main` publikuje grę na GitHub Pages.
+
+### MVP na Androida (commit `d9ec753`)
+
+- 30 poziomów match-3 z 7 klasami widmowymi gwiazd, bonusy (pulsar, gwiazda neutronowa, czarna dziura).
+- Bonusy, które zostały na planszy, przechodzą na następny poziom.
+- APK przez Capacitor, `tools/balance.js` do strojenia celów punktowych.

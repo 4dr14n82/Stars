@@ -1,6 +1,7 @@
 # AGENTS.md
 
-Instrukcje dla agentów AI pracujących nad tym repo. Opis gry jest w [README.md](README.md), plany w [ROADMAP.md](ROADMAP.md).
+Instrukcje dla agentów AI pracujących nad tym repo. Opis gry jest w [README.md](README.md), plany w [ROADMAP.md](ROADMAP.md),
+historia zmian w [CHANGELOG.md](CHANGELOG.md), a wnioski z symulacji i testów w [FINDINGS.md](FINDINGS.md).
 
 ## Projekt
 
@@ -16,7 +17,7 @@ Ten sam katalog `www/` trafia do APK na Androida (Capacitor 9) i na GitHub Pages
 
 ## Język
 
-Interfejs gry, README, ROADMAP i komunikaty commitów są po polsku. Komentarze w kodzie i identyfikatory są po angielsku.
+Interfejs gry, README, ROADMAP, CHANGELOG, FINDINGS i komunikaty commitów są po polsku. Komentarze w kodzie i identyfikatory są po angielsku.
 
 ## Polecenia
 
@@ -35,6 +36,8 @@ na wąskim, pionowym ekranie, bo to gra na telefon.
 - **Service worker:** po każdej zmianie plików w `www/` podbij `VERSION` w `www/sw.js`. Nowy plik, który ma działać offline,
   dopisz do listy `FILES`.
 - **Balans:** po zmianie punktacji, `levelConfig` albo liczby ruchów uruchom `npm run balance` i podaj wyniki.
+- **Changelog i wnioski:** każdą zmianę widoczną dla gracza dopisz do `CHANGELOG.md`. To, czego nauczyła symulacja albo test
+  (zasada, która nie działała, liczby z balansu), dopisz do `FINDINGS.md`.
 - **Dotyk:** `#board` i `#game` mają `touch-action: none`. Bez tego przeciąganie na Androidzie nie zamienia gwiazd.
 - **Android:** po zmianie w `www/` uruchom `npm run sync` przed budowaniem. Nie edytuj
   `android/app/src/main/assets/public/`, bo to kopia generowana z `www/`.
