@@ -23,6 +23,7 @@
   procentowych, więc nie trzeba go podnosić.
 - Tryb „∞ Nieskończoność”: jedna plansza, fale z rosnącym celem i czarnymi karłami od fali 3, za zaliczoną falę dodatkowe
   ruchy, rekord zapisany na urządzeniu. W symulacji gracz losowy dochodzi zwykle do fali 4, gracz celujący do fali 8.
+- Tryb „⟳ Twist”: stuknięcie obraca blok 2×2 zamiast zamiany, fale jak w Nieskończoności, osobny rekord.
 - APK na Androida (Capacitor) i wersja w przeglądarce na GitHub Pages, którą na iPhonie można dodać do ekranu początkowego.
 
 ## 1. Planety

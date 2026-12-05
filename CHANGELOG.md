@@ -3,6 +3,26 @@
 Zmiany w grze Stars, od najnowszych. Wnioski z symulacji i testów są w [FINDINGS.md](FINDINGS.md), plany w [ROADMAP.md](ROADMAP.md).
 W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
+## 2026-12-05
+
+### Menu: przyciski trybów w jednym kolorze, „Jak grać” w osobnym oknie (`stars-v11`)
+
+- „∞ Nieskończoność” i „⟳ Twist” mają ten sam błękitny kolor.
+- Opis zasad nie wisi już pod przyciskami w menu. Przycisk „Jak grać” otwiera go w osobnym, przewijanym oknie.
+  Zamyka je „Zamknij”, stuknięcie obok okna albo przycisk wstecz na Androidzie.
+- Przycisk „Jak grać” ma szerokość przycisków trybów, a całe menu jest wyśrodkowane w pionie.
+
+### Tryb Twist (`stars-v9`)
+
+- Nowy przycisk „⟳ Twist” w menu. Stuknięcie punktu, w którym stykają się cztery gwiazdy, obraca blok 2×2 zgodnie
+  z ruchem wskazówek zegara. Obrót bez linii wraca na miejsce i nie zabiera ruchu.
+- Kropki w narożnikach pól pokazują punkty obrotu, obracany blok ma fioletową ramkę.
+- Blok z czarnym karłem się nie obraca. Czarna dziura w bloku pochłania klasę gwiazdy, która zajmie jej miejsce.
+- Fale, ruchy na start (20), cele i karły jak w Nieskończoności. Rekord Twist zapisuje się osobno (pole `twist` w zapisie,
+  stare zapisy dostają je z wartością domyślną) i jest widoczny w przycisku w menu.
+- Podpowiedź (−50 pkt) podświetla cały blok.
+- `tools/balance.js`: `npm run balance -- twist`.
+
 ## 2026-12-04
 
 ### Bez tasowania od poziomu 21, poprawki menu (`stars-v8`, commit `5c24619`)

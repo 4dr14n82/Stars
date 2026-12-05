@@ -10,18 +10,26 @@
 // Usage: npm run balance            (all levels)
 //        npm run balance -- 31 60   (only levels 31-60)
 //        npm run balance -- infinity (waves reached in infinity mode)
+//        npm run balance -- twist    (waves reached in twist mode: 2x2 blocks turn instead of swaps)
 const L = require('../www/logic.js');
 
+// mv: a swap [a, b], or a twist (the 4 cells of a 2x2 block, top-left first).
 function playMove(grid, nTypes, rng, mv) {
-  const [a, b] = mv;
-  L.swap(grid, a, b);
-  let score = 0, combo = 0, first = true, holeClear = null;
-  if (grid[a.r][a.c].special === L.HOLE || grid[b.r][b.c].special === L.HOLE) holeClear = L.holeActivation(grid, a, b);
+  let holeClear = null;
+  if (mv.length === 4) {
+    L.twist(grid, mv[0].r, mv[0].c, 1);
+    holeClear = L.twistHole(grid, mv[0].r, mv[0].c);
+  } else {
+    const [a, b] = mv;
+    L.swap(grid, a, b);
+    if (grid[a.r][a.c].special === L.HOLE || grid[b.r][b.c].special === L.HOLE) holeClear = L.holeActivation(grid, a, b);
+  }
+  let score = 0, combo = 0, first = true;
   for (;;) {
     let exp, creates = [], runs = [];
     if (first && holeClear) exp = holeClear;
     else {
-      const m = L.computeMatches(grid, first ? [a, b] : null);
+      const m = L.computeMatches(grid, first ? mv : null);
       if (!m) break;
       creates = m.creates; runs = m.runs;
       exp = L.clearMatches(grid, m);
@@ -35,17 +43,20 @@ function playMove(grid, nTypes, rng, mv) {
   }
   return score;
 }
+let twistMode = false;
+const hasMove = (grid) => (twistMode ? L.findPossibleTwist(grid) : L.findPossibleMove(grid));
+const allMoves = (grid) => (twistMode ? L.allPossibleTwists(grid) : L.allPossibleMoves(grid));
 function freeShuffle(grid, rng) {
-  if (!L.findPossibleMove(grid) && !L.shuffle(grid, rng)) throw new Error('shuffle failed');
+  if (!hasMove(grid) && !L.shuffle(grid, rng, hasMove)) throw new Error('shuffle failed');
 }
 
 const clone = (grid) => grid.map((row) => row.map((g) => ({ ...g })));
 const dwarfHp = (grid) => { let n = 0; for (const row of grid) for (const g of row) if (g.obstacle) n += g.hp; return n; };
-const pickRandom = (grid, nTypes, rng) => { const all = L.allPossibleMoves(grid); return all[Math.floor(rng() * all.length)]; };
+const pickRandom = (grid, nTypes, rng) => { const all = allMoves(grid); return all[Math.floor(rng() * all.length)]; };
 function pickGreedy(grid, nTypes, rng) {
   const hp = dwarfHp(grid);
   let best = null, bestValue = -1;
-  for (const mv of L.allPossibleMoves(grid)) {
+  for (const mv of allMoves(grid)) {
     const g2 = clone(grid);
     const pts = playMove(g2, nTypes, L.mulberry32(5), mv); // fixed refill: the player cannot see new stars
     const value = (hp - dwarfHp(g2)) * 10000 + pts + rng();
@@ -79,18 +90,20 @@ function passRate(cfg, pick, games, rng) {
 }
 
 // Infinity mode: waves reached before the moves run out (dwarfs are added to the live board each wave).
+// Twist mode runs the same way with its own waves.
 function infinityRun(pick, rng) {
-  let w = 1, cfg = L.infinityWave(1), moves = L.INFINITY_START_MOVES, waveScore = 0, total = 0;
-  const grid = L.createBoard(cfg.types, rng);
+  const waveCfg = twistMode ? L.twistWave : L.infinityWave;
+  let w = 1, cfg = waveCfg(1), moves = twistMode ? L.TWIST_START_MOVES : L.INFINITY_START_MOVES, waveScore = 0, total = 0;
+  const grid = L.createBoard(cfg.types, rng, hasMove);
   while (moves > 0) {
     const pts = playMove(grid, cfg.types, rng, pick(grid, cfg.types, rng));
     freeShuffle(grid, rng);
     moves--; waveScore += pts; total += pts;
     if (waveScore >= cfg.target && !L.countDwarfs(grid)) {
       moves += cfg.bonusMoves;
-      cfg = L.infinityWave(++w);
+      cfg = waveCfg(++w);
       waveScore = 0;
-      if (cfg.dwarfs) L.placeDwarfs(grid, cfg.dwarfs, rng);
+      if (cfg.dwarfs) L.placeDwarfs(grid, cfg.dwarfs, rng, hasMove);
     }
     if (w > 200) break;
   }
@@ -100,12 +113,24 @@ function infinityReport(name, pick, games, rng) {
   const runs = Array.from({ length: games }, () => infinityRun(pick, rng));
   const waves = runs.map((r) => r.wave).sort((a, b) => a - b);
   const avg = (runs.reduce((a, r) => a + r.total, 0) / games).toFixed(0);
-  console.log(`infinity ${name}: wave median=${waves[games >> 1]} p10=${waves[Math.floor(games * 0.1)]} ` +
+  console.log(`${twistMode ? 'twist' : 'infinity'} ${name}: wave median=${waves[games >> 1]} p10=${waves[Math.floor(games * 0.1)]} ` +
     `p90=${waves[Math.floor(games * 0.9)]} max=${waves[games - 1]} avg score=${avg}`);
 }
 
 const rng = L.mulberry32(42);
 if (process.argv[2] === 'infinity') {
+  infinityReport('random', pickRandom, 300, rng);
+  infinityReport('greedy', pickGreedy, 100, rng);
+  process.exit(0);
+}
+if (process.argv[2] === 'twist') {
+  twistMode = true;
+  let total = 0, moves = 0;
+  for (let g = 0; g < 200; g++) {
+    const grid = L.createBoard(7, rng, hasMove);
+    for (let i = 0; i < 25; i++) { total += playMove(grid, 7, rng, pickRandom(grid, 7, rng)); freeShuffle(grid, rng); moves++; }
+  }
+  console.log('twist 7 types: avg/move', (total / moves).toFixed(1));
   infinityReport('random', pickRandom, 300, rng);
   infinityReport('greedy', pickGreedy, 100, rng);
   process.exit(0);

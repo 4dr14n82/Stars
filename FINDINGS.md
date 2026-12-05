@@ -71,6 +71,14 @@ Teraz przycisk jest nieaktywny poniżej 50 punktów (w trybie nieskończonym: po
 300 gier losowych i 100 celujących: gracz losowy dochodzi zwykle do fali 4 (10% do 3, 10% do 6), celujący do fali 7–8
 (10% do 4, 10% do 11, najlepiej 13–14). Rekord jest więc do pobicia, ale nie rośnie bez końca, bo od fali 3 dochodzą karły.
 
+### Tryb Twist: obrót bloku 2×2 punktuje jak zamiana
+
+Pierwsza wersja zakładała, że obrót czterech gwiazd łatwiej daje linie, więc fale miały wyższy cel (700, +150 na falę).
+Symulacja pokazała, że losowy obrót daje średnio ~65 pkt na ruch, a losowa zamiana ~63 (7 klas). Przy wyższych celach
+gracz losowy dochodził do fali 3, celujący do 6, czyli wyraźnie gorzej niż w Nieskończoności. Z tymi samymi celami
+co Nieskończoność (300 gier losowych, 100 celujących): losowy fala 4 (10% do 3, 10% do 6), celujący fala 7
+(10% do 4, 10% do 11, najlepiej 13), prawie tak samo jak w Nieskończoności (4 i 8).
+
 ## Testy i narzędzia
 
 - **Stan planszy na żądanie:** `window.__starsDebug().L` to ten sam obiekt logiki, którego używa gra. Podmiana np.

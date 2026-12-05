@@ -62,7 +62,10 @@ html, body {
 .btn.back-menu svg { width: 18px; height: 18px; }
 
 /* ---------- menu ---------- */
-#menu { justify-content: flex-start; gap: 18px; padding-top: 6vh; }
+/* auto margins centre the menu vertically and, unlike justify-content: center, never clip it when it overflows */
+#menu { justify-content: flex-start; gap: 18px; }
+#menu > :first-child { margin-top: auto; }
+#menu > :last-child { margin-bottom: auto; }
 .logo {
   font-size: clamp(4rem, 14vw, 7rem); font-weight: 900; letter-spacing: .04em;
   background: linear-gradient(180deg, #ffffff 10%, #ffe27a 45%, #ff9a3c 75%, #ff5a4e);
@@ -88,12 +91,13 @@ html, body {
   background: rgba(10, 14, 40, .7); border: 1px solid rgba(140, 160, 255, .45); border-radius: 12px; outline: none;
 }
 .name-input:focus { border-color: rgba(255, 210, 90, .9); box-shadow: 0 0 14px rgba(255, 200, 60, .35); }
-.howto {
-  max-width: 560px; width: 100%; margin-top: 10px;
-  background: var(--panel); border: 1px solid var(--panel-border);
-  border-radius: 18px; padding: 18px 20px; backdrop-filter: blur(4px);
+#btn-howto { padding: 12px 0; font-size: 1.05rem; }
+.modal-card.howto {
+  width: min(92vw, 560px); max-height: 88vh; overflow-y: auto; overscroll-behavior: contain;
+  text-align: left; padding: 20px 22px;
 }
-.howto h2 { font-size: 1.1rem; margin-bottom: 8px; }
+.modal-card.howto h2 { font-size: 1.4rem; text-align: center; }
+.howto .modal-buttons { margin-top: 16px; }
 .howto p { color: var(--muted); font-size: .95rem; line-height: 1.45; }
 .legend { list-style: none; margin-top: 14px; display: grid; gap: 10px; }
 .legend li { display: flex; align-items: center; gap: 12px; font-size: .92rem; line-height: 1.35; }

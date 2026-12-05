@@ -42,7 +42,9 @@
     idle: 0,
     timeLeft: 0, // ms of thinking time left on a timed level
     tickSec: 0, // last whole second shown, for the clock and its tick
-    infinity: false, // infinity mode: endless waves on one board
+    infinity: false, // infinity mode: endless waves on one board (also true in twist mode)
+    twist: false, // twist mode: waves like infinity, the player turns 2x2 blocks instead of swapping
+    twistBlock: null, // {r, c} top-left of the block being turned, for its outline
     wave: 0,
     base: 0, // score when the current wave started (0 on levels)
     cs: 60, // cell size in CSS px
@@ -54,11 +56,11 @@
   function loadProgress() {
     try {
       const p = JSON.parse(localStorage.getItem(SAVE_KEY));
-      if (p && p.unlocked) return { sound: true, stars: {}, best: {}, carry: {}, infinity: { best: 0, wave: 0 }, ...p };
+      if (p && p.unlocked) return { sound: true, stars: {}, best: {}, carry: {}, infinity: { best: 0, wave: 0 }, twist: { best: 0, wave: 0 }, ...p };
     } catch (e) { /* ignore */ }
     // carry: level number -> specials waiting to appear on that level (won on the previous one)
-    // infinity: best score and furthest wave in infinity mode (may come from different runs)
-    return { unlocked: 1, stars: {}, best: {}, carry: {}, sound: true, infinity: { best: 0, wave: 0 } };
+    // infinity / twist: best score and furthest wave in that mode (may come from different runs)
+    return { unlocked: 1, stars: {}, best: {}, carry: {}, sound: true, infinity: { best: 0, wave: 0 }, twist: { best: 0, wave: 0 } };
   }
   const progress = loadProgress();
   function saveProgress() {
@@ -112,6 +114,7 @@
   const sfx = {
     select: () => tone(880, 0.06, 'sine', 0.06),
     swap: () => tone(520, 0.09, 'triangle', 0.08, 700),
+    twist: () => { tone(440, 0.14, 'triangle', 0.07, 660); tone(660, 0.1, 'sine', 0.04, 990, 0.06); },
     bad: () => { tone(180, 0.18, 'square', 0.05, 120); },
     match: (combo) => {
       const base = 523.25 * Math.pow(2, Math.min(combo - 1, 10) * 2 / 12);
@@ -147,9 +150,10 @@
       return 1 - Math.sin(u * Math.PI) * 0.06;
     },
   };
-  function tween(obj, to, dur, easing = ease.outQuad, delay = 0) {
+  // onUpdate(obj) runs after every step, for motion that is not a straight line (the twist arc).
+  function tween(obj, to, dur, easing = ease.outQuad, delay = 0, onUpdate = null) {
     return new Promise((resolve) => {
-      tweens.push({ obj, to, dur, t: -delay, easing, from: null, resolve });
+      tweens.push({ obj, to, dur, t: -delay, easing, from: null, resolve, onUpdate });
     });
   }
   function updateTweens(dt) {
@@ -164,6 +168,7 @@
       const p = Math.min(1, tw.t / tw.dur);
       const e = tw.easing(p);
       for (const k in tw.to) tw.obj[k] = tw.from[k] + (tw.to[k] - tw.from[k]) * e;
+      if (tw.onUpdate) tw.onUpdate(tw.obj);
       if (p >= 1) {
         tweens.splice(i, 1);
         tw.resolve();
@@ -537,6 +542,29 @@
       ctx.stroke();
     }
 
+    // twist mode: faint dots on the corners a block turns around
+    if (S.twist) {
+      ctx.fillStyle = 'rgba(196,162,255,0.35)';
+      for (let r = 1; r < SIZE; r++) {
+        for (let c = 1; c < SIZE; c++) {
+          ctx.beginPath(); ctx.arc(c * cs, r * cs, Math.max(1.5, cs * 0.04), 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+
+    // block being turned in twist mode
+    if (S.twistBlock) {
+      const { r, c } = S.twistBlock;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(190,140,255,0.95)';
+      ctx.shadowColor = '#b48cff';
+      ctx.shadowBlur = cs * 0.25;
+      ctx.lineWidth = Math.max(2, cs * 0.05);
+      roundRect(c * cs + 2, r * cs + 2, cs * 2 - 4, cs * 2 - 4, cs * 0.3);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     if (S.grid) {
       const t = S.time / 1000;
       for (let r = 0; r < SIZE; r++) {
@@ -689,6 +717,13 @@
   const escapeHtml = (t) => t.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const modalOpen = () => !$('modal').classList.contains('hidden');
 
+  // How to play: its own window, opened from the menu. A tap outside the card closes it too.
+  const howtoOpen = () => !$('howto').classList.contains('hidden');
+  function showHowto(open) {
+    $('howto').classList.toggle('hidden', !open);
+    if (open) $('howto').querySelector('.modal-card').scrollTop = 0;
+  }
+
   // ---------- level flow ----------
   const SPECIAL_NAMES = { pulsar: 'pulsar', neutron: 'gwiazda neutronowa', hole: 'czarna dziura' };
   function describeSpecials(list) {
@@ -731,6 +766,7 @@
 
   function startLevel(n) {
     S.infinity = false;
+    S.twist = false;
     S.level = n;
     S.cfg = L.levelConfig(n);
     S.moves = S.cfg.moves;
@@ -755,6 +791,7 @@
 
   function startInfinity() {
     S.infinity = true;
+    S.twist = false;
     S.level = 0;
     S.wave = 1;
     S.cfg = L.infinityWave(1);
@@ -763,6 +800,37 @@
     beginBoard([]);
   }
 
+  function openTwist() {
+    const rec = progress.twist;
+    modal('⟳ Twist',
+      `Stuknij punkt, w którym stykają się 4 gwiazdy, a blok 2×2 obróci się w prawo.<br>` +
+      `Obrót musi ułożyć linię, inaczej wraca na miejsce.<br><br>` +
+      `Fale jak w Nieskończoności: cel punktowy daje dodatkowe ruchy. Od fali 3 dochodzą czarne karły, ` +
+      `a blok z karłem się nie obraca.<br>` +
+      `<small>Czarna dziura w obracanym bloku pochłania klasę gwiazdy, która zajmie jej miejsce. ` +
+      `Na start: <b>${L.TWIST_START_MOVES}</b> ruchów. Podpowiedź kosztuje 50 pkt.</small>` +
+      (rec.best ? `<br><br>Rekord: <b>${rec.best}</b> pkt · najdalsza fala: <b>${rec.wave}</b>` : ''),
+      [
+        { label: 'Menu', cls: 'ghost' },
+        { label: 'Start', cls: 'primary', onClick: startTwist },
+      ]);
+  }
+
+  function startTwist() {
+    S.infinity = true;
+    S.twist = true;
+    S.level = 0;
+    S.wave = 1;
+    S.cfg = L.twistWave(1);
+    S.moves = L.TWIST_START_MOVES;
+    S.timeLeft = 0;
+    beginBoard([]);
+  }
+
+  // Is there a move on the grid / all of them, for the current mode (twist: blocks of 4 cells).
+  const hasMove = (grid) => (S.twist ? L.findPossibleTwist(grid) : L.findPossibleMove(grid));
+  const allMoves = (grid) => (S.twist ? L.allPossibleTwists(grid) : L.allPossibleMoves(grid));
+
   function beginBoard(carry) {
     S.score = 0;
     S.base = 0;
@@ -770,11 +838,12 @@
     S.busy = false;
     S.over = false;
     S.selected = null;
+    S.twistBlock = null;
     S.hint = null;
     S.idle = 0;
     particles.length = rings.length = beams.length = popups.length = 0;
-    S.grid = L.createBoard(S.cfg.types, Math.random);
-    if (S.cfg.dwarfs) L.placeDwarfs(S.grid, S.cfg.dwarfs, Math.random);
+    S.grid = L.createBoard(S.cfg.types, Math.random, hasMove);
+    if (S.cfg.dwarfs) L.placeDwarfs(S.grid, S.cfg.dwarfs, Math.random, hasMove);
     const carried = carry.length ? L.placeSpecials(S.grid, carry, S.cfg.types, Math.random) : [];
     show('game');
     updateHUD();
@@ -966,25 +1035,25 @@
       await wait(350);
       const newRecord = recordInfinity();
       if (newRecord) sfx.win(); else sfx.lose();
-      const rec = progress.infinity;
+      const rec = S.twist ? progress.twist : progress.infinity;
       modal(newRecord ? 'Nowy rekord!' : 'Koniec ruchów',
         (newRecord && progress.name ? `Brawo, <b>${escapeHtml(progress.name)}</b>!<br>` : '') +
         `Wynik: <b>${S.score}</b><br>Fala: <b>${S.wave}</b><br><br>` +
         `<small>Rekord: <b>${rec.best}</b> pkt · najdalsza fala: <b>${rec.wave}</b></small>`,
         [
           { label: 'Menu', cls: 'ghost', onClick: () => show('menu') },
-          { label: 'Jeszcze raz', cls: 'primary', onClick: startInfinity },
+          { label: 'Jeszcze raz', cls: 'primary', onClick: S.twist ? startTwist : startInfinity },
         ]);
       return;
     }
-    if (!L.findPossibleMove(S.grid)) await reshuffle();
+    if (!hasMove(S.grid)) await reshuffle();
   }
 
   async function nextWave() {
     const cs = S.cs;
     const bonus = S.cfg.bonusMoves;
     S.wave++;
-    S.cfg = L.infinityWave(S.wave);
+    S.cfg = S.twist ? L.twistWave(S.wave) : L.infinityWave(S.wave);
     S.base = S.score;
     S.moves += bonus;
     updateHUD();
@@ -996,7 +1065,7 @@
     if (!S.cfg.dwarfs) return;
     // new dwarfs replace stars on the live board (a shuffle may follow if no move is left)
     const before = new Set(S.grid.flat());
-    L.placeDwarfs(S.grid, S.cfg.dwarfs, Math.random);
+    L.placeDwarfs(S.grid, S.cfg.dwarfs, Math.random, hasMove);
     sfx.create();
     const anims = [];
     for (let r = 0; r < SIZE; r++) {
@@ -1021,7 +1090,7 @@
 
   // Saves the run's score and wave if they beat the record. Returns true for a new best score.
   function recordInfinity() {
-    const rec = progress.infinity;
+    const rec = S.twist ? progress.twist : progress.infinity;
     const newRecord = S.score > rec.best;
     rec.best = Math.max(rec.best, S.score);
     rec.wave = Math.max(rec.wave, S.wave);
@@ -1030,19 +1099,21 @@
     return newRecord;
   }
   function syncInfinityRecord() {
-    const rec = progress.infinity;
-    const el = $('infinity-record');
-    el.hidden = !rec.best;
-    el.textContent = `Rekord ${rec.best} pkt · fala ${rec.wave}`;
+    for (const [mode, id] of [['infinity', 'infinity-record'], ['twist', 'twist-record']]) {
+      const rec = progress[mode];
+      const el = $(id);
+      el.hidden = !rec.best;
+      el.textContent = `Rekord ${rec.best} pkt · fala ${rec.wave}`;
+    }
   }
 
   async function reshuffle(text = 'Brak ruchów — tasuję!') {
     popup(text, SIZE * S.cs / 2, SIZE * S.cs / 2, '#5fe0ff', 0.4);
     await wait(500);
-    if (!L.shuffle(S.grid, Math.random)) {
+    if (!L.shuffle(S.grid, Math.random, hasMove)) {
       const dwarfs = L.countDwarfs(S.grid);
-      S.grid = L.createBoard(S.cfg.types, Math.random);
-      if (dwarfs) L.placeDwarfs(S.grid, dwarfs, Math.random);
+      S.grid = L.createBoard(S.cfg.types, Math.random, hasMove);
+      if (dwarfs) L.placeDwarfs(S.grid, dwarfs, Math.random, hasMove);
       for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) initGemVisual(S.grid[r][c], r, c);
     }
     const anims = [];
@@ -1086,6 +1157,63 @@
     await resolve(holeClear, [a, b]);
     await endTurn();
     S.busy = false;
+  }
+
+  // Twist mode: turns the 2x2 block with top-left (r, c) clockwise. Without a match it turns back.
+  async function tryTwist(r, c) {
+    S.selected = null;
+    S.hint = null;
+    S.idle = 0;
+    const grid = S.grid;
+    const cells = L.twistCells(r, c);
+    const dwarf = cells.map((p) => grid[p.r][p.c]).find((g) => g.obstacle);
+    if (dwarf) {
+      refuseObstacle(dwarf);
+      return;
+    }
+    S.busy = true;
+    S.twistBlock = { r, c };
+    sfx.twist();
+    L.twist(grid, r, c, 1);
+    await turnBlock(r, c, 1);
+
+    const holeClear = L.twistHole(grid, r, c);
+    if (!holeClear && !L.computeMatches(grid, cells)) {
+      sfx.bad();
+      vibrate(25);
+      L.twist(grid, r, c, -1);
+      await turnBlock(r, c, -1);
+      S.twistBlock = null;
+      S.busy = false;
+      return;
+    }
+    S.twistBlock = null;
+    S.moves--;
+    updateHUD();
+    await resolve(holeClear, cells);
+    await endTurn();
+    S.busy = false;
+  }
+
+  // Moves the four stars of a block along a quarter circle around its centre. The grid already
+  // holds the turned block; dir 1 = clockwise, -1 = back.
+  function turnBlock(r, c, dir) {
+    const cy = r + 0.5;
+    const cx = c + 0.5;
+    const gems = L.twistCells(r, c).map((p) => {
+      const g = S.grid[p.r][p.c];
+      return { g, a1: Math.atan2(p.r - cy, p.c - cx) };
+    });
+    const R = Math.SQRT1_2;
+    return tween({ p: 0 }, { p: 1 }, 230, ease.outQuad, 0, ({ p }) => {
+      for (const { g, a1 } of gems) {
+        const a = a1 - dir * (Math.PI / 2) * (1 - p);
+        g.x = cx + Math.cos(a) * R;
+        g.y = cy + Math.sin(a) * R;
+      }
+    }).then(() => {
+      L.twistCells(r, c).forEach((p) => { S.grid[p.r][p.c].x = p.c; S.grid[p.r][p.c].y = p.r; });
+    });
   }
 
   // Black dwarfs cannot be moved: a short shake says so.
@@ -1231,6 +1359,13 @@
     if (!cell) return;
     S.idle = 0;
     S.hint = null;
+    if (S.twist) {
+      // the corner nearest to the touch: the block of four cells around it turns
+      const cr = Math.min(SIZE - 1, Math.max(1, Math.round(cell.y / S.cs)));
+      const cc = Math.min(SIZE - 1, Math.max(1, Math.round(cell.x / S.cs)));
+      tryTwist(cr - 1, cc - 1);
+      return;
+    }
     if (S.selected && adjacent(S.selected, cell)) {
       trySwap(S.selected, cell);
       return;
@@ -1313,7 +1448,15 @@
     if (progress.name === undefined) askName(openInfinity);
     else openInfinity();
   });
+  $('btn-twist').addEventListener('click', () => {
+    ac(); sfx.select();
+    if (progress.name === undefined) askName(openTwist);
+    else openTwist();
+  });
   syncInfinityRecord();
+  $('btn-howto').addEventListener('click', () => { sfx.select(); showHowto(true); });
+  $('btn-howto-close').addEventListener('click', () => showHowto(false));
+  $('howto').addEventListener('click', (e) => { if (e.target.id === 'howto') showHowto(false); });
   $('btn-game-back').addEventListener('click', () => {
     if (S.busy && !S.over) return;
     if (S.infinity) {
@@ -1335,7 +1478,7 @@
     if (S.hint) return; // the pair already shown is not charged again
     const cost = S.cfg.hintCost;
     if (S.score - S.base < cost) return; // the button is disabled then; guard anyway
-    const all = L.allPossibleMoves(S.grid);
+    const all = allMoves(S.grid);
     S.hint = all[Math.floor(Math.random() * all.length)] || null;
     if (!S.hint || !cost) return;
     S.score -= cost;
@@ -1365,6 +1508,7 @@
   history.pushState({ s: 'app' }, '');
   window.addEventListener('popstate', () => {
     history.pushState({ s: 'app' }, '');
+    if (howtoOpen()) return showHowto(false);
     if (modalOpen()) return;
     if (S.screen === 'game') $('btn-game-back').click();
     else if (S.screen === 'map') show('menu');
@@ -1420,7 +1564,7 @@
       if (S.cfg.autoHint && !S.busy && !S.over && !modalOpen() && !S.hint) {
         S.idle += dt;
         if (S.idle > 7000) {
-          const all = L.allPossibleMoves(S.grid);
+          const all = allMoves(S.grid);
           S.hint = all[Math.floor(Math.random() * all.length)] || null;
         }
       }
@@ -1431,7 +1575,7 @@
 
   // debug hook for automated tests (harmless in production)
   window.__starsDebug = () => ({ hint: S.hint, score: S.score, moves: S.moves, level: S.level, busy: S.busy, over: S.over,
-    timeLeft: S.timeLeft, infinity: S.infinity, wave: S.wave, base: S.base, grid: S.grid, L });
+    timeLeft: S.timeLeft, infinity: S.infinity, twist: S.twist, wave: S.wave, base: S.base, grid: S.grid, L });
 
   window.addEventListener('resize', layout);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', layout);

@@ -30,14 +30,24 @@
         <span class="infinity-title"><span class="infinity-sign">∞</span> Nieskończoność</span>
         <span class="record" id="infinity-record" hidden></span>
       </button>
+      <button class="btn ghost infinity" id="btn-twist">
+        <span class="infinity-title"><span class="infinity-sign">⟳</span> Twist</span>
+        <span class="record" id="twist-record" hidden></span>
+      </button>
+      <button class="btn ghost small" id="btn-howto">Jak grać</button>
     </div>
+  </section>
 
-    <div class="howto">
+  <!-- HOW TO PLAY (its own window: the icons are canvases drawn once at start, so it is not built by modal()) -->
+  <div id="howto" class="modal hidden">
+    <div class="modal-card howto">
       <h2>Jak grać</h2>
       <p>Zamieniaj sąsiednie gwiazdy (klik&nbsp;+&nbsp;klik albo przeciągnięcie), aby ułożyć
         w rzędzie lub kolumnie co najmniej 3 gwiazdy tej samej klasy widmowej.
         Zdobądź wymagane punkty, zanim skończą się ruchy.</p>
       <p>Od poziomu 16 co drugi poziom jest na czas: ruchy są bez limitu, a zegar stoi, gdy gwiazdy spadają.</p>
+      <p>Tryb <b>⟳ Twist</b>: zamiast zamieniać gwiazdy, stukasz miejsce, gdzie stykają się cztery, a blok 2×2
+        obraca się w prawo. Obrót musi ułożyć linię. Fale i rekord jak w Nieskończoności.</p>
       <p>Od poziomu 21 plansza nie tasuje się sama. Gdy zabraknie możliwych ruchów, wybierasz: przetasowanie za 2 ruchy
         (10 s na poziomach na czas) albo poddanie poziomu. Czarna dziura na planszy zawsze daje ruch.</p>
       <ul class="legend">
@@ -52,8 +62,9 @@
             neutronowej (2 trafienia). Czarna dziura wsysa go od razu.</div></li>
       </ul>
       <div class="classes" id="classes"></div>
+      <div class="modal-buttons"><button class="btn primary" id="btn-howto-close">Zamknij</button></div>
     </div>
-  </section>
+  </div>
 
   <!-- LEVEL MAP -->
   <section id="map" class="screen">

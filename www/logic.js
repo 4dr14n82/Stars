@@ -50,7 +50,9 @@
     return g ? g.type : -2;
   }
 
-  function createBoard(nTypes, rng) {
+  // hasMove: findPossibleMove for swaps, findPossibleTwist in twist mode.
+  function createBoard(nTypes, rng, hasMove) {
+    hasMove = hasMove || findPossibleMove;
     for (;;) {
       const grid = [];
       for (let r = 0; r < SIZE; r++) {
@@ -66,7 +68,7 @@
           grid[r].push(makeGem(t));
         }
       }
-      if (findPossibleMove(grid)) return grid;
+      if (hasMove(grid)) return grid;
     }
   }
 
@@ -402,8 +404,60 @@
     return all.length ? all[0] : null;
   }
 
+  // ---------- twist mode: a 2x2 block (top-left r, c) turns clockwise ----------
+  // Cells of the block in clockwise order: top-left, top-right, bottom-right, bottom-left.
+  function twistCells(r, c) {
+    return [{ r, c }, { r, c: c + 1 }, { r: r + 1, c: c + 1 }, { r: r + 1, c }];
+  }
+  // A block with a black dwarf in it does not turn.
+  function canTwist(grid, r, c) {
+    if (!inside(r, c) || !inside(r + 1, c + 1)) return false;
+    return twistCells(r, c).every((p) => grid[p.r][p.c] && !isObstacle(grid[p.r][p.c]));
+  }
+  // dir 1 = clockwise (each star moves to the next cell), -1 = back.
+  function twist(grid, r, c, dir) {
+    const cells = twistCells(r, c);
+    const gems = cells.map((p) => grid[p.r][p.c]);
+    const shift = dir === -1 ? 1 : 3;
+    cells.forEach((p, i) => { grid[p.r][p.c] = gems[(i + shift) % 4]; });
+  }
+  // After a twist: a black hole in the block swallows the class of the star that took its old cell
+  // (another black hole there: the whole board). Returns the clear, or null without a black hole.
+  function twistHole(grid, r, c) {
+    const cells = twistCells(r, c);
+    for (let i = 0; i < 4; i++) {
+      const p = cells[i];
+      if (grid[p.r][p.c].special === HOLE) return holeActivation(grid, p, cells[(i + 3) % 4]);
+    }
+    return null;
+  }
+  // Every block whose twist makes a match (or holds a black hole), as its 4 cells in clockwise order.
+  function allPossibleTwists(grid) {
+    const out = [];
+    for (let r = 0; r < SIZE - 1; r++) {
+      for (let c = 0; c < SIZE - 1; c++) {
+        if (!canTwist(grid, r, c)) continue;
+        const cells = twistCells(r, c);
+        if (cells.some((p) => grid[p.r][p.c].special === HOLE)) {
+          out.push(cells);
+          continue;
+        }
+        twist(grid, r, c, 1);
+        const ok = cells.some((p) => createsMatchAt(grid, p.r, p.c));
+        twist(grid, r, c, -1);
+        if (ok) out.push(cells);
+      }
+    }
+    return out;
+  }
+  function findPossibleTwist(grid) {
+    const all = allPossibleTwists(grid);
+    return all.length ? all[0] : null;
+  }
+
   // Obstacles stay where they are; only the stars move.
-  function shuffle(grid, rng) {
+  function shuffle(grid, rng, hasMove) {
+    hasMove = hasMove || findPossibleMove;
     const cells = [];
     for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) if (!isObstacle(grid[r][c])) cells.push([r, c]);
     const gems = cells.map(([r, c]) => grid[r][c]);
@@ -413,13 +467,14 @@
         [gems[i], gems[j]] = [gems[j], gems[i]];
       }
       cells.forEach(([r, c], i) => { grid[r][c] = gems[i]; });
-      if (!findRuns(grid).length && findPossibleMove(grid)) return true;
+      if (!findRuns(grid).length && hasMove(grid)) return true;
     }
     return false;
   }
 
   // Puts n black dwarfs on random cells, never two side by side, then makes sure a move exists.
-  function placeDwarfs(grid, n, rng) {
+  function placeDwarfs(grid, n, rng, hasMove) {
+    hasMove = hasMove || findPossibleMove;
     const cells = [];
     for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) if (!isObstacle(grid[r][c]) && !grid[r][c].special) cells.push({ r, c });
     for (let i = cells.length - 1; i > 0; i--) {
@@ -434,7 +489,7 @@
       grid[r][c] = makeDwarf();
       placed++;
     }
-    if (!findPossibleMove(grid)) shuffle(grid, rng);
+    if (!hasMove(grid)) shuffle(grid, rng, hasMove);
     return placed;
   }
 
@@ -545,6 +600,14 @@
     return { wave: w, types, target, dwarfs, bonusMoves, autoHint: false, hintCost: 50 };
   }
 
+  // Twist mode: the same endless waves on one board, but the player turns 2x2 blocks instead of swapping.
+  // tools/balance.js: a random twist scores about as much as a random swap (~65 vs ~63 points with
+  // 7 classes), so the waves keep the infinity targets.
+  const TWIST_START_MOVES = 20;
+  function twistWave(w) {
+    return infinityWave(w);
+  }
+
   const api = {
     SIZE, LEVEL_COUNT, SECONDS_PER_MOVE, PULSAR, NEUTRON, HOLE, DWARF, DWARF_TYPE, DWARF_HP,
     mulberry32, makeGem, makeDwarf, isObstacle, key, rc, inside,
@@ -552,6 +615,7 @@
     applyClear, gravity, allPossibleMoves, findPossibleMove, shuffle, swap,
     collectSpecials, placeSpecials, placeDwarfs, countDwarfs, scoreFor, levelConfig,
     INFINITY_START_MOVES, infinityWave,
+    twistCells, canTwist, twist, twistHole, allPossibleTwists, findPossibleTwist, TWIST_START_MOVES, twistWave,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

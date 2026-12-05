@@ -31,6 +31,12 @@ co falę +100, najwyżej 1500), a od fali 3 dochodzą czarne karły (1, potem co
 Zaliczona fala dodaje 10 ruchów (plus jeden za każdego karła), niewykorzystane ruchy przechodzą dalej. Na start jest
 20 ruchów, gra kończy się, gdy się skończą. Rekord (wynik i najdalsza fala) zapisuje się na urządzeniu.
 
+**⟳ Twist:** osobny tryb z menu. Zamiast zamieniać gwiazdy, stukasz punkt, w którym stykają się cztery (na planszy
+są tam kropki), a cały blok 2×2 obraca się zgodnie z ruchem wskazówek zegara. Obrót musi ułożyć linię, inaczej wraca
+na miejsce i nie zabiera ruchu. Blok z czarnym karłem się nie obraca. Czarna dziura w obracanym bloku pochłania klasę
+gwiazdy, która zajmie jej miejsce (dwie czarne dziury czyszczą planszę). Fale, ruchy i karły jak w Nieskończoności,
+rekord jest osobny.
+
 **Podpowiedzi:** do poziomu 9 gra sama podświetla możliwy ruch po 7 sekundach bezczynności. Od poziomu 10 ruchów
 trzeba szukać samemu, a przycisk „Podpowiedź” kosztuje 50 punktów i jest nieaktywny, dopóki masz mniej niż 50. Ponowne naciśnięcie,
 gdy podpowiedź jest już widoczna, nic nie kosztuje.
@@ -75,5 +81,5 @@ Budowanie APK wymaga Android SDK i JDK 21 (ścieżka do JDK jest ustawiona w skr
 Po zmianie celów punktowych albo punktacji uruchom `npm run balance`, żeby zobaczyć, jak często przechodzi każdy poziom
 (poziomy na czas liczy jako 1 ruch na 3 s, a przy braku ruchów od poziomu 21 tasuje za 2 ruchy, jeśli może)
 gracz wykonujący losowe ruchy i gracz, który patrzy jeden ruch do przodu i celuje w czarne karły
-(`npm run balance -- 31 60` sprawdza tylko wybrane poziomy, a `npm run balance -- infinity` to, do której fali dochodzą
-gracze w trybie nieskończonym).
+(`npm run balance -- 31 60` sprawdza tylko wybrane poziomy, `npm run balance -- infinity` to, do której fali dochodzą
+gracze w trybie nieskończonym, a `npm run balance -- twist` to samo dla trybu Twist).
