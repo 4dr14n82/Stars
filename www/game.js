@@ -667,6 +667,25 @@
     }
 
     drawEffects();
+    if (clockPaused()) drawPause();
+  }
+
+  // Timed levels: the clock stands while a window is open or the app is in the background. The board is
+  // covered then, so a pause (e.g. the exit question, then "Zostań") gives no extra time to look for moves.
+  const clockPaused = () => !!(S.cfg && S.cfg.time && !S.over && S.screen === 'game' && (modalOpen() || document.hidden));
+  function drawPause() {
+    const cs = S.cs;
+    const W = SIZE * cs;
+    ctx.fillStyle = '#070a1e';
+    ctx.fillRect(0, 0, W, W);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(95,224,255,0.9)';
+    ctx.font = `800 ${Math.round(cs * 0.7)}px system-ui, sans-serif`;
+    ctx.fillText('Pauza', W / 2, W / 2 - cs * 0.35);
+    ctx.fillStyle = 'rgba(180,190,230,0.8)';
+    ctx.font = `600 ${Math.round(cs * 0.28)}px system-ui, sans-serif`;
+    ctx.fillText('Zegar stoi, plansza jest zasłonięta', W / 2, W / 2 + cs * 0.4);
   }
 
   function drawGem(g, t) {
@@ -2079,6 +2098,9 @@
   window.__starsDebug = () => ({ hint: S.hint, score: S.score, moves: S.moves, level: S.level, busy: S.busy, over: S.over,
     timeLeft: S.timeLeft, infinity: S.infinity, spin: S.spin, campaign: S.campaign,
     comet: S.comet, cb: S.cb, cur: S.cur, next: S.next, shots: S.shots, par: S.par, sinceDrop: S.sinceDrop, wave: S.wave, base: S.base, grid: S.grid, L });
+
+  // the frame loop stops in the background: draw the pause cover now, before the app switcher takes its snapshot
+  document.addEventListener('visibilitychange', () => { if (document.hidden && S.screen === 'game' && !S.comet) render(); });
 
   window.addEventListener('resize', layout);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', layout);

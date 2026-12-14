@@ -5,6 +5,12 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-14
 
+### Pauza zasłania planszę na poziomach na czas (`stars-v15`)
+
+- Na poziomach na czas zegar stoi, gdy otwarte jest okno albo gra jest w tle. Dotąd plansza była wtedy widoczna
+  (pod lekko rozmytym tłem okna), więc „Wróć” → „Zostań” dawało dowolnie dużo czasu na szukanie ruchu. Teraz plansza
+  jest wtedy zasłonięta napisem „Pauza”. Na poziomach z limitem ruchów i w innych trybach nic się nie zmienia.
+
 ### Tryb Comet (`stars-v14`)
 
 - Nowy przycisk „☄ Comet” w menu otwiera mapę 30 poziomów w stylu „bubble shooter”. Celujesz palcem i puszczasz:

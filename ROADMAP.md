@@ -53,5 +53,10 @@ w `npm run balance -- spin`.
   (cel liczony z 1 ruchu na 3 s) nie jest za krótki dla zwykłego gracza.
 
 - Ranking graczy online. Imię już jest, ale ranking wymaga serwera (np. darmowy plan Firebase lub Supabase) i ochrony
-  przed oszukiwaniem wyników.
+  przed oszukiwaniem wyników. Postęp i rekordy są w `localStorage`, więc każdy może je zmienić (tak działa też
+  `tools/phone-save.py`). Serwer nie może ufać wynikowi przysłanemu z telefonu: gra powinna wysyłać ziarno losowania
+  planszy i listę ruchów, a serwer odtwarzać partię logiką z `www/logic.js` (działa w Node) i dopiero wtedy przyjmować
+  wynik. Wymaga to losowania z ziarna (`mulberry32`) zamiast `Math.random` w rozgrywce, a na poziomach na czas
+  także czasów ruchów. Sama pauza nie da przewagi, bo plansza jest wtedy zasłonięta. Restart poziomu w kółko
+  (szukanie łatwej planszy) przy rankingu trzeba ograniczyć, np. stałym ziarnem dnia albo poziomu.
 - Wydanie w Google Play (jednorazowo 25 USD) albo w App Store (99 USD rocznie i Mac do budowania).

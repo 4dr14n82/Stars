@@ -126,6 +126,16 @@ Losowy obrót bloku daje ~65 pkt na ruch, losowa zamiana ~63, więc poziomy Spin
 (zwykłe 21–30: 23–37% i 84–95%). Brak ruchów w Spin od 7 klas (poziom 9) zdarza się w 20–30% gier, a na poziomach
 na czas w 30–39%, czyli częściej niż przy zamianie, bo obrotów jest mniej niż zamian. Do 20 tasowanie jest darmowe.
 
+### Oszukiwanie przez wyjście z planszy
+
+Przegląd, co daje wyjście albo pauza (2026-12-14):
+- Poziomy na czas: zegar stoi przy otwartym oknie, a plansza była widoczna pod rozmytym tłem (`blur(3px)` wystarcza,
+  żeby rozpoznać gwiazdy). „Wróć” → „Zostań” dawało nieograniczony czas. Poprawione zasłonięciem planszy.
+- Restart poziomu nic nie kosztuje, ale przegrana też nie (nie ma żyć, przeniesione bonusy wracają), więc wyjście
+  nie daje więcej niż przegrana. Bez rankingu nie warto tego ograniczać.
+- Infinity / Spin bez końca: wyjście zapisuje wynik jak koniec gry, nic nie daje.
+- Zapis w `localStorage` jest edytowalny. Bez znaczenia, dopóki nie ma rankingu online (plan w ROADMAP).
+
 ## Testy i narzędzia
 
 - **Stan planszy na żądanie:** `window.__starsDebug().L` to ten sam obiekt logiki, którego używa gra. Podmiana np.

@@ -17,7 +17,8 @@ od poziomu 61 planety (od 71 razem z karłami). Poziomy 100–199 to rozdziały 
 same planety (6–9), same karły (3–5), bez przeszkód z wysokim celem albo planety z karłami. Rozdział zaczyna się
 łatwiej, niż kończy poprzedni, i trudnieje z każdym poziomem, a kolejne rozdziały są nieco trudniejsze.
 Od poziomu 16 co drugi poziom jest **na czas**: ruchy są bez limitu, a zegar (60–90 s) stoi, gdy trwają animacje,
-gdy otwarte jest okno i gdy gra jest w tle. Gwiazdki zależą wtedy od pozostałego czasu. Gwiazdki (1–3) zależą od liczby
+gdy otwarte jest okno i gdy gra jest w tle. Gdy zegar stoi przez okno albo tło, plansza jest zasłonięta napisem „Pauza”,
+więc pauza nie daje dodatkowego czasu na szukanie ruchu. Gwiazdki zależą wtedy od pozostałego czasu. Gwiazdki (1–3) zależą od liczby
 niewykorzystanych ruchów (≥35% to 3, ≥15% to 2). Postęp i imię gracza zapisują się lokalnie na urządzeniu.
 
 **Bez tasowania** (od poziomu 21): do poziomu 20 plansza bez możliwych ruchów tasuje się sama. Od poziomu 21 gra pyta:
