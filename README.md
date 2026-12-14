@@ -69,6 +69,7 @@ gdy podpowiedź jest już widoczna, nic nie kosztuje.
 | `www/manifest.webmanifest`, `www/sw.js` | PWA: instalacja z przeglądarki, gra offline |
 | `android/` | projekt Androida (Capacitor) |
 | `tools/balance.js` | symulacja do strojenia trudności poziomów |
+| `tools/phone-save.py` | zapis gry na telefonie przez adb (APK debug): `backup PLIK`, `unlock` (wszystkie poziomy), `restore PLIK` |
 
 ## Zagraj
 
