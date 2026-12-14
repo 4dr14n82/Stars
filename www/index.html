@@ -30,9 +30,9 @@
         <span class="infinity-title"><span class="infinity-sign">∞</span> Nieskończoność</span>
         <span class="record" id="infinity-record" hidden></span>
       </button>
-      <button class="btn ghost infinity" id="btn-twist">
-        <span class="infinity-title"><span class="infinity-sign">⟳</span> Twist</span>
-        <span class="record" id="twist-record" hidden></span>
+      <button class="btn ghost infinity" id="btn-spin">
+        <span class="infinity-title"><span class="infinity-sign">⟳</span> Spin</span>
+        <span class="record" id="spin-record" hidden></span>
       </button>
       <button class="btn ghost small" id="btn-howto">Jak grać</button>
     </div>
@@ -46,8 +46,8 @@
         w rzędzie lub kolumnie co najmniej 3 gwiazdy tej samej klasy widmowej.
         Zdobądź wymagane punkty, zanim skończą się ruchy.</p>
       <p>Od poziomu 16 co drugi poziom jest na czas: ruchy są bez limitu, a zegar stoi, gdy gwiazdy spadają.</p>
-      <p>Tryb <b>⟳ Twist</b>: zamiast zamieniać gwiazdy, stukasz miejsce, gdzie stykają się cztery, a blok 2×2
-        obraca się w prawo. Obrót musi ułożyć linię. Fale i rekord jak w Nieskończoności.</p>
+      <p>Tryb <b>⟳ Spin</b>: zamiast zamieniać gwiazdy, stukasz miejsce, gdzie stykają się cztery, a blok 2×2
+        obraca się w prawo. Obrót musi ułożyć linię. Spin ma własne 30 poziomów i grę bez końca z falami jak w Nieskończoności.</p>
       <p>Od poziomu 21 plansza nie tasuje się sama. Gdy zabraknie możliwych ruchów, wybierasz: przetasowanie za 2 ruchy
         (10 s na poziomach na czas) albo poddanie poziomu. Czarna dziura na planszy zawsze daje ruch.</p>
       <ul class="legend">
@@ -60,6 +60,9 @@
         <li><canvas class="icon" data-icon="dwarf" data-hp="1" width="96" height="96"></canvas>
           <div><b>Czarny karzeł</b> — przeszkoda od poziomu 31.<br>Pęka od dopasowania tuż obok albo wybuchu gwiazdy
             neutronowej (2 trafienia). Czarna dziura wsysa go od razu.</div></li>
+        <li><canvas class="icon" data-icon="planet" data-look="0" width="96" height="96"></canvas>
+          <div><b>Planeta</b> — przeszkoda od poziomu 61.<br>Pęka od jednego trafienia: dopasowania tuż obok,
+            promienia pulsara, wybuchu gwiazdy neutronowej albo czarnej dziury.</div></li>
       </ul>
       <div class="classes" id="classes"></div>
       <div class="modal-buttons"><button class="btn primary" id="btn-howto-close">Zamknij</button></div>
@@ -70,9 +73,13 @@
   <section id="map" class="screen">
     <header class="bar">
       <button class="btn ghost back-menu" id="btn-map-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Menu</button>
-      <h2>Poziomy</h2>
+      <h2 id="map-title">Poziomy</h2>
       <span class="total-stars" id="total-stars">★ 0</span>
     </header>
+    <button class="btn ghost infinity map-endless" id="btn-spin-endless" hidden>
+      <span class="infinity-title"><span class="infinity-sign">∞</span> Spin bez końca</span>
+      <span class="record" id="spin-endless-record" hidden></span>
+    </button>
     <div class="levels" id="levels"></div>
   </section>
 
@@ -82,8 +89,13 @@
       <button class="btn ghost icon-btn" id="btn-game-back" title="Wróć" aria-label="Wróć"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <div class="hud-level">
         <div><span id="hud-level-label">Poziom</span> <b id="hud-level">1</b></div>
-        <div class="hud-goal" id="hud-goal" hidden title="Czarne karły do rozbicia">
-          <canvas class="icon" data-icon="dwarf" width="48" height="48"></canvas><b id="hud-dwarfs">0</b>
+        <div class="hud-goals">
+          <div class="hud-goal" id="hud-goal-planets" hidden title="Planety do zbicia">
+            <canvas class="icon" data-icon="planet" data-look="1" width="48" height="48"></canvas><b id="hud-planets">0</b>
+          </div>
+          <div class="hud-goal" id="hud-goal-dwarfs" hidden title="Czarne karły do rozbicia">
+            <canvas class="icon" data-icon="dwarf" width="48" height="48"></canvas><b id="hud-dwarfs">0</b>
+          </div>
         </div>
       </div>
       <div class="hud-score">

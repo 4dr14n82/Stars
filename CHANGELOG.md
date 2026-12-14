@@ -3,6 +3,23 @@
 Zmiany w grze Stars, od najnowszych. Wnioski z symulacji i testów są w [FINDINGS.md](FINDINGS.md), plany w [ROADMAP.md](ROADMAP.md).
 W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
+## 2026-12-14
+
+### 99 poziomów i planety, Twist zmienia nazwę na Spin i dostaje poziomy (`stars-v12`)
+
+- Mapa ma 99 poziomów zamiast 60. Kto ukończył poziom 60, ma od razu odblokowany 61.
+- Planeta (od poziomu 61): przeszkoda, której nie da się przesunąć ani dopasować, spada razem z gwiazdami. Pęka od jednego
+  trafienia: dopasowania na sąsiednim polu, promienia pulsara, wybuchu gwiazdy neutronowej albo czarnej dziury obok.
+  Trzy wyglądy: oceaniczna, pustynna, gazowy olbrzym.
+- Poziomy 61–70: 4–5 planet. Od 71 dochodzą czarne karły (1 na 71–80, 2 na 81–90, 3 na 91–99), planet jest do 8.
+  Cel punktowy rośnie z każdym poziomem. Co drugi poziom jest nadal na czas.
+- HUD pokazuje osobne liczniki planet i karłów. Okno startu, przegranej i „Jak grać” opisują planety.
+- Tryb „⟳ Twist” nazywa się teraz „⟳ Spin”. Przycisk w menu otwiera mapę Spin z 30 poziomami (zasady poziomów 1–30:
+  poziomy na czas od 16, płatne tasowanie od 21, przenoszenie bonusów) i przyciskiem „∞ Spin bez końca”, czyli dawnym
+  trybem Twist. Rekord Twist przechodzi do Spin (pole `spin` w zapisie, postęp poziomów Spin w `spinLevels`).
+- Gra bez końca w Spin kończy się powrotem na mapę Spin.
+- `tools/balance.js`: planety, `npm run balance -- spin` (poziomy Spin i gra bez końca).
+
 ## 2026-12-05
 
 ### Menu: przyciski trybów w jednym kolorze, „Jak grać” w osobnym oknie (`stars-v11`)

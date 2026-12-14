@@ -79,6 +79,24 @@ gracz losowy dochodził do fali 3, celujący do 6, czyli wyraźnie gorzej niż w
 co Nieskończoność (300 gier losowych, 100 celujących): losowy fala 4 (10% do 3, 10% do 6), celujący fala 7
 (10% do 4, 10% do 11, najlepiej 13), prawie tak samo jak w Nieskończoności (4 i 8).
 
+### Planety: dużo łatwiejsze od karłów, więc mniej ruchów i rosnący cel
+
+Planeta pęka od 1 trafienia, a pulsar ją zbija, więc poziom z 4 planetami (18 ruchów, cel jak na karłach,
+trudność 0,8) gracz celujący przechodzi w ~80% gier, losowy w ~40%. Dla porównania poziomy 55–60 z 6 karłami:
+~38% i ~7%. Pierwsza wersja (do 10 planet i 4 karłów, 2 dodatkowe ruchy za karła) zostawała łatwa do końca
+(~45–50% na poziomie 99), a brak ruchów zdarzał się w 50–60% gier, bo 14 przeszkód zajmuje dużo pól.
+
+Obecnie: do 8 planet i 3 karłów, ruchy = 16 + pół ruchu na planetę + 1 na karła, trudność 0,8 + 0,008 na poziom.
+Gracz celujący (100 gier): 61–70 ~75–83%, 71–80 ~55–75%, 81–90 ~45–65%, 91–99 ~37–53%; losowy 30–45% →
+3–13%. Brak ruchów: 61–70 10–24%, 91–99 35–47%, czyli nieco częściej niż na 49–60 (25–37%).
+
+### Spin: te same cele co poziomy 1–30
+
+Losowy obrót bloku daje ~65 pkt na ruch, losowa zamiana ~63, więc poziomy Spin używają celów z `levelConfig`
+(`SPIN_TARGET = 1`). Zdawalność prawie taka sama jak na poziomach 1–30: Spin 21–30 losowy 27–40%, celujący 77–89%
+(zwykłe 21–30: 23–37% i 84–95%). Brak ruchów w Spin od 7 klas (poziom 9) zdarza się w 20–30% gier, a na poziomach
+na czas w 30–39%, czyli częściej niż przy zamianie, bo obrotów jest mniej niż zamian. Do 20 tasowanie jest darmowe.
+
 ## Testy i narzędzia
 
 - **Stan planszy na żądanie:** `window.__starsDebug().L` to ten sam obiekt logiki, którego używa gra. Podmiana np.

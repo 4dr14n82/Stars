@@ -12,7 +12,8 @@ Zamieniasz sąsiednie gwiazdy, układając w linii co najmniej 3 gwiazdy tej sam
 Bonusy, które zostaną na planszy po wygraniu poziomu, przechodzą na następny poziom i pojawiają się
 w losowych miejscach. Czekają tam do wygrania tego poziomu, więc po przegranej próbie dostajesz je ponownie.
 
-60 poziomów: od 5 klas gwiazd przy 26 ruchach do 7 klas przy 16 ruchach. Od poziomu 31 na planszy są czarne karły.
+99 poziomów: od 5 klas gwiazd przy 26 ruchach do 7 klas przy 16 ruchach. Od poziomu 31 na planszy są czarne karły,
+od poziomu 61 planety (od 71 razem z karłami).
 Od poziomu 16 co drugi poziom jest **na czas**: ruchy są bez limitu, a zegar (60–90 s) stoi, gdy trwają animacje,
 gdy otwarte jest okno i gdy gra jest w tle. Gwiazdki zależą wtedy od pozostałego czasu. Gwiazdki (1–3) zależą od liczby
 niewykorzystanych ruchów (≥35% to 3, ≥15% to 2). Postęp i imię gracza zapisują się lokalnie na urządzeniu.
@@ -26,16 +27,22 @@ razem z gwiazdami. Pęka od dopasowania na sąsiednim polu albo od wybuchu gwiaz
 widać pęknięcie, drugie go rozbija. Czarna dziura wsysa sąsiednie karły od razu, a promień pulsara przez nie przechodzi.
 Poziom wygrywasz, gdy zdobędziesz punkty i rozbijesz wszystkie karły (od 2 na poziomie 31 do 6 na poziomach 55–60).
 
+**Planeta** (od poziomu 61): łatwiejsza przeszkoda. Też nie tworzy linii, nie da się jej przesunąć i spada razem
+z gwiazdami, ale pęka od jednego trafienia: dopasowania na sąsiednim polu, promienia pulsara, wybuchu gwiazdy neutronowej
+albo czarnej dziury obok. Poziom wymaga zbicia wszystkich planet (od 4 na poziomie 61 do 8 na poziomach 93–99),
+a od poziomu 71 także rozbicia czarnych karłów (1 do 3).
+
 **∞ Nieskończoność:** osobny tryb z menu. Jedna plansza i kolejne fale bez końca: fala ma cel punktowy (500, potem
 co falę +100, najwyżej 1500), a od fali 3 dochodzą czarne karły (1, potem co dwie fale o jeden więcej, najwyżej 6).
 Zaliczona fala dodaje 10 ruchów (plus jeden za każdego karła), niewykorzystane ruchy przechodzą dalej. Na start jest
 20 ruchów, gra kończy się, gdy się skończą. Rekord (wynik i najdalsza fala) zapisuje się na urządzeniu.
 
-**⟳ Twist:** osobny tryb z menu. Zamiast zamieniać gwiazdy, stukasz punkt, w którym stykają się cztery (na planszy
+**⟳ Spin:** osobny tryb z menu, z własną mapą 30 poziomów i grą bez końca. Zamiast zamieniać gwiazdy, stukasz punkt, w którym stykają się cztery (na planszy
 są tam kropki), a cały blok 2×2 obraca się zgodnie z ruchem wskazówek zegara. Obrót musi ułożyć linię, inaczej wraca
 na miejsce i nie zabiera ruchu. Blok z czarnym karłem się nie obraca. Czarna dziura w obracanym bloku pochłania klasę
-gwiazdy, która zajmie jej miejsce (dwie czarne dziury czyszczą planszę). Fale, ruchy i karły jak w Nieskończoności,
-rekord jest osobny.
+gwiazdy, która zajmie jej miejsce (dwie czarne dziury czyszczą planszę). Poziomy Spin mają te same zasady co poziomy
+1–30 (cele, ruchy, poziomy na czas, płatne tasowanie od 21), osobne gwiazdki i osobne przenoszenie bonusów.
+„∞ Spin bez końca” (przycisk na mapie Spin) ma fale, ruchy i karły jak Nieskończoność, a rekord jest osobny.
 
 **Podpowiedzi:** do poziomu 9 gra sama podświetla możliwy ruch po 7 sekundach bezczynności. Od poziomu 10 ruchów
 trzeba szukać samemu, a przycisk „Podpowiedź” kosztuje 50 punktów i jest nieaktywny, dopóki masz mniej niż 50. Ponowne naciśnięcie,
@@ -82,4 +89,4 @@ Po zmianie celów punktowych albo punktacji uruchom `npm run balance`, żeby zob
 (poziomy na czas liczy jako 1 ruch na 3 s, a przy braku ruchów od poziomu 21 tasuje za 2 ruchy, jeśli może)
 gracz wykonujący losowe ruchy i gracz, który patrzy jeden ruch do przodu i celuje w czarne karły
 (`npm run balance -- 31 60` sprawdza tylko wybrane poziomy, `npm run balance -- infinity` to, do której fali dochodzą
-gracze w trybie nieskończonym, a `npm run balance -- twist` to samo dla trybu Twist).
+gracze w trybie nieskończonym, a `npm run balance -- spin` poziomy Spin i grę bez końca w trybie Spin).

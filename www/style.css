@@ -112,6 +112,8 @@ html, body {
   justify-content: space-between; margin-bottom: 18px;
 }
 .total-stars { color: var(--accent); font-weight: 700; min-width: 80px; text-align: right; }
+.btn.map-endless { width: min(78vw, 300px); margin-bottom: 18px; flex: none; }
+.btn.map-endless[hidden] { display: none; }
 .levels {
   width: 100%; max-width: 640px;
   display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px;
@@ -161,6 +163,7 @@ html, body {
 }
 .hud-level { white-space: nowrap; color: var(--muted); }
 .hud-level b { color: var(--text); font-size: 1.15rem; }
+.hud-goals { display: flex; gap: 8px; }
 .hud-goal { display: flex; align-items: center; gap: 4px; margin-top: 2px; }
 .hud-goal[hidden] { display: none; }
 .hud-goal canvas { width: 24px; height: 24px; }

@@ -23,34 +23,23 @@
   procentowych, więc nie trzeba go podnosić.
 - Tryb „∞ Nieskończoność”: jedna plansza, fale z rosnącym celem i czarnymi karłami od fali 3, za zaliczoną falę dodatkowe
   ruchy, rekord zapisany na urządzeniu. W symulacji gracz losowy dochodzi zwykle do fali 4, gracz celujący do fali 8.
-- Tryb „⟳ Twist”: stuknięcie obraca blok 2×2 zamiast zamiany, fale jak w Nieskończoności, osobny rekord.
+- 99 poziomów. Od poziomu 61 planety: przeszkoda na 1 trafienie, którą zbija też promień pulsara (4 planety na poziomie 61,
+  do 8 na 93–99), od poziomu 71 razem z czarnymi karłami (1–3). Gracz celujący przechodzi ok. 80% gier na poziomie 61
+  i ok. 40% na końcowych, czyli tyle, co na poziomach 55–60.
+- Tryb „⟳ Spin” (wcześniej Twist): stuknięcie obraca blok 2×2 zamiast zamiany. Własna mapa 30 poziomów z zasadami
+  poziomów 1–30 i „∞ Spin bez końca” z falami jak w Nieskończoności i osobnym rekordem.
 - APK na Androida (Capacitor) i wersja w przeglądarce na GitHub Pages, którą na iPhonie można dodać do ekranu początkowego.
 
-## 1. Planety
+## 1. Spin: poziomy 31+
 
-Czarne karły są już w grze (poziomy 31–60). Planeta to druga, łatwiejsza przeszkoda.
-
-### Zasady
-
-- **Planeta:** 1 trafienie, nigdy nie tworzy linii, spada razem z gwiazdami. Zbija ją promień pulsara, wybuch gwiazdy
-  neutronowej, czarna dziura i (jak czarnego karła) dopasowanie na sąsiednim polu.
-- **Cel poziomu:** „zbij N planet”, tak jak teraz „rozbij wszystkie czarne karły”.
-- **Gdzie:** np. nowe poziomy 61+ albo zamiast części karłów na poziomach 31–40, żeby wejście w przeszkody było łagodniejsze.
-
-### Czego nauczyły czarne karły
-
-Pierwotnie karła miał rozbijać tylko bonus. Symulacja pokazała, że to niegrywalne: nawet gracz, który celuje w karły,
-rozbijał 2 karły w 20 ruchach w 0–1% gier, bo gwiazdy neutronowe powstają za rzadko. Dlatego karzeł pęka też od dopasowania
-obok. Przy planecie trzeba to od razu sprawdzić `npm run balance`.
-
-### Do zrobienia
-
-- [ ] `www/logic.js`: drugi rodzaj przeszkody (1 trafienie, pulsar ją zbija), `levelConfig` z planetami.
-- [ ] `www/game.js`: rysowanie planety i animacja zbicia, licznik w HUD.
-- [ ] `tools/balance.js`: zdawalność poziomów z planetami.
-- [ ] `README.md`: opis planety.
+Spin ma na razie 30 poziomów bez przeszkód. Dalsze poziomy mogą wprowadzić planety i karły. Blok z przeszkodą się
+nie obraca, więc przeszkody w Spin blokują więcej niż przy zamianie. Przed ustaleniem liczb trzeba to sprawdzić
+w `npm run balance -- spin`.
 
 ## Pomysły na później
+
+- Okno „Brak ruchów” pokazuje się w 35–45% gier na poziomach 91–99 (11 przeszkód). Jeśli w praktyce irytuje,
+  mniej przeszkód albo plansza, która po ruchu sama dba o istnienie ruchu.
 
 - Na poziomach na czas kaskada albo bonus mogłyby dodawać 1–2 sekundy. Najpierw warto zobaczyć, czy obecny czas
   (cel liczony z 1 ruchu na 3 s) nie jest za krótki dla zwykłego gracza.

@@ -42,8 +42,9 @@
     idle: 0,
     timeLeft: 0, // ms of thinking time left on a timed level
     tickSec: 0, // last whole second shown, for the clock and its tick
-    infinity: false, // infinity mode: endless waves on one board (also true in twist mode)
-    twist: false, // twist mode: waves like infinity, the player turns 2x2 blocks instead of swapping
+    campaign: 'stars', // level map in use: 'stars' (main levels) or 'spin' (spin levels)
+    infinity: false, // endless waves on one board (infinity mode and endless spin)
+    spin: false, // spin rules (spin levels, endless spin): the player turns 2x2 blocks instead of swapping
     twistBlock: null, // {r, c} top-left of the block being turned, for its outline
     wave: 0,
     base: 0, // score when the current wave started (0 on levels)
@@ -53,14 +54,24 @@
   };
 
   // ---------- persistence ----------
+  // A level map's progress: unlocked = highest playable level, stars / best per level,
+  // carry: level number -> specials waiting to appear on that level (won on the previous one).
+  const freshMap = () => ({ unlocked: 1, stars: {}, best: {}, carry: {} });
   function loadProgress() {
-    try {
-      const p = JSON.parse(localStorage.getItem(SAVE_KEY));
-      if (p && p.unlocked) return { sound: true, stars: {}, best: {}, carry: {}, infinity: { best: 0, wave: 0 }, twist: { best: 0, wave: 0 }, ...p };
-    } catch (e) { /* ignore */ }
-    // carry: level number -> specials waiting to appear on that level (won on the previous one)
-    // infinity / twist: best score and furthest wave in that mode (may come from different runs)
-    return { unlocked: 1, stars: {}, best: {}, carry: {}, sound: true, infinity: { best: 0, wave: 0 }, twist: { best: 0, wave: 0 } };
+    let p = null;
+    try { p = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { /* ignore */ }
+    if (!p || !p.unlocked) p = {};
+    // infinity / spin: best score and furthest wave in that endless mode (may come from different runs).
+    // Older saves: the main map's fields sit at the top level; `twist` was the endless spin record.
+    p = { ...freshMap(), sound: true, infinity: { best: 0, wave: 0 }, ...p };
+    if (!p.spin) p.spin = p.twist || { best: 0, wave: 0 };
+    delete p.twist;
+    if (!p.spinLevels) p.spinLevels = freshMap();
+    // a won last level of a shorter, older map unlocks the first new level (60 -> 61)
+    for (const [m, count] of [[p, LEVEL_COUNT], [p.spinLevels, L.SPIN_LEVEL_COUNT]]) {
+      if (m.unlocked < count && m.stars[m.unlocked]) m.unlocked++;
+    }
+    return p;
   }
   const progress = loadProgress();
   function saveProgress() {
@@ -126,6 +137,7 @@
     neutron: () => { noise(0.45, 0.35); tone(110, 0.4, 'sine', 0.2, 40); },
     hole: () => tone(400, 0.7, 'sine', 0.18, 40),
     tick: () => tone(1400, 0.035, 'square', 0.025),
+    planet: () => { noise(0.25, 0.22); tone(320, 0.22, 'triangle', 0.09, 110); tone(640, 0.12, 'sine', 0.05, 1280, 0.02); },
     crack: () => { noise(0.12, 0.25); tone(140, 0.16, 'square', 0.06, 70); },
     shatter: () => { noise(0.35, 0.35); tone(220, 0.3, 'triangle', 0.1, 55); tone(90, 0.35, 'sine', 0.16, 40, 0.03); },
     win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, 'triangle', 0.12, null, i * 0.12)),
@@ -409,6 +421,70 @@
     c.restore();
   }
 
+  // Planet: a matte sphere lit from the top left (no glow and no class letter, unlike the stars).
+  // look: 0 ocean world, 1 rusty desert, 2 banded gas giant.
+  const PLANET_PALETTES = [
+    { light: '#9fe3ff', mid: '#2f8fc4', dark: '#0d2f5a', detail: '#4fbf7a', rim: '#8fe6ff' },
+    { light: '#ffc79a', mid: '#c86a3c', dark: '#4a1a10', detail: '#8a3a22', rim: '#ffb07a' },
+    { light: '#f3e2c0', mid: '#c49a6c', dark: '#4e3420', detail: '#8f5f3a', rim: '#ffe0a8' },
+  ];
+  const obstacleColor = (g) => (g.obstacle === L.PLANET ? PLANET_PALETTES[g.look || 0].mid : DWARF_COLOR);
+  function drawPlanet(c, cx, cy, size, look) {
+    const pal = PLANET_PALETTES[look || 0];
+    const R = size * 0.34;
+    c.save();
+    c.translate(cx, cy);
+    const body = c.createRadialGradient(-R * 0.4, -R * 0.45, R * 0.05, 0, 0, R);
+    body.addColorStop(0, pal.light);
+    body.addColorStop(0.5, pal.mid);
+    body.addColorStop(1, pal.dark);
+    c.fillStyle = body;
+    c.beginPath(); c.arc(0, 0, R, 0, Math.PI * 2); c.fill();
+    c.save();
+    c.beginPath(); c.arc(0, 0, R, 0, Math.PI * 2); c.clip();
+    c.fillStyle = pal.detail;
+    if (look === 2) {
+      c.globalAlpha = 0.55;
+      for (const [y, h] of [[-0.62, 0.14], [-0.3, 0.2], [0.08, 0.12], [0.36, 0.22], [0.7, 0.12]]) c.fillRect(-R, y * R, R * 2, h * R);
+      c.globalAlpha = 0.7;
+      c.fillStyle = '#b5552e';
+      c.beginPath(); c.ellipse(R * 0.3, R * 0.47, R * 0.2, R * 0.1, 0, 0, Math.PI * 2); c.fill();
+    } else if (look === 1) {
+      c.globalAlpha = 0.55;
+      for (const [x, y, rr] of [[0.35, 0.2, 0.22], [-0.4, 0.4, 0.15], [0.05, -0.45, 0.13], [-0.2, -0.05, 0.1]]) {
+        c.beginPath(); c.arc(x * R, y * R, rr * R, 0, Math.PI * 2); c.fill();
+      }
+      c.globalAlpha = 0.85;
+      c.fillStyle = '#fff4ea';
+      c.beginPath(); c.ellipse(0, -R * 0.93, R * 0.42, R * 0.16, 0, 0, Math.PI * 2); c.fill();
+    } else {
+      c.globalAlpha = 0.9;
+      for (const blob of [
+        [[-0.7, -0.2], [-0.3, -0.55], [0.05, -0.35], [-0.1, 0.05], [-0.5, 0.15]],
+        [[0.2, 0.15], [0.65, 0.05], [0.75, 0.45], [0.35, 0.7], [0.1, 0.45]],
+      ]) {
+        c.beginPath();
+        blob.forEach(([x, y], i) => (i ? c.lineTo(x * R, y * R) : c.moveTo(x * R, y * R)));
+        c.closePath();
+        c.fill();
+      }
+    }
+    c.globalAlpha = 1;
+    // night side
+    const shade = c.createLinearGradient(-R * 0.6, -R * 0.6, R, R);
+    shade.addColorStop(0, 'rgba(0,0,12,0)');
+    shade.addColorStop(0.55, 'rgba(0,0,12,0.15)');
+    shade.addColorStop(1, 'rgba(0,0,12,0.75)');
+    c.fillStyle = shade;
+    c.fillRect(-R, -R, R * 2, R * 2);
+    c.restore();
+    // thin atmosphere on the lit edge
+    c.strokeStyle = hexA(pal.rim, 0.7);
+    c.lineWidth = Math.max(1, size * 0.03);
+    c.beginPath(); c.arc(0, 0, R, Math.PI * 0.75, Math.PI * 1.85); c.stroke();
+    c.restore();
+  }
+
   function hexA(hex, a) {
     const n = parseInt(hex.slice(1), 16);
     return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
@@ -542,8 +618,8 @@
       ctx.stroke();
     }
 
-    // twist mode: faint dots on the corners a block turns around
-    if (S.twist) {
+    // spin rules: faint dots on the corners a block turns around
+    if (S.spin) {
       ctx.fillStyle = 'rgba(196,162,255,0.35)';
       for (let r = 1; r < SIZE; r++) {
         for (let c = 1; c < SIZE; c++) {
@@ -552,7 +628,7 @@
       }
     }
 
-    // block being turned in twist mode
+    // block being turned (spin rules)
     if (S.twistBlock) {
       const { r, c } = S.twistBlock;
       ctx.save();
@@ -587,7 +663,9 @@
     let scale = g.s;
     if (S.selected && S.grid[S.selected.r][S.selected.c] === g) scale *= 1 + 0.06 * Math.sin(S.time / 110);
     ctx.globalAlpha = Math.max(0, Math.min(1, g.a));
-    if (g.obstacle) drawDwarf(ctx, cx + (g.shake ? Math.sin(S.time / 22) * g.shake * cs * 0.07 : 0), cy, cs * scale, g.hp);
+    const shakeX = g.shake ? Math.sin(S.time / 22) * g.shake * cs * 0.07 : 0;
+    if (g.obstacle === L.PLANET) drawPlanet(ctx, cx + shakeX, cy, cs * scale, g.look);
+    else if (g.obstacle) drawDwarf(ctx, cx + shakeX, cy, cs * scale, g.hp);
     else if (g.special) drawSpecial(ctx, g, cx, cy, cs, t + g.id, scale);
     else drawSprite(ctx, g.type, cx, cy, cs * scale);
     ctx.globalAlpha = 1;
@@ -669,6 +747,18 @@
     buildSky();
   }
 
+  // ---------- level maps ----------
+  const CAMPAIGNS = {
+    stars: { count: LEVEL_COUNT, config: L.levelConfig, spin: false, title: 'Poziomy', data: () => progress },
+    spin: { count: L.SPIN_LEVEL_COUNT, config: L.spinLevelConfig, spin: true, title: '⟳ Spin', data: () => progress.spinLevels },
+  };
+  const camp = () => CAMPAIGNS[S.campaign];
+  const starsOf = (m) => Object.values(m.stars).reduce((a, n) => a + n, 0);
+  function openMap(name) {
+    S.campaign = name;
+    show('map');
+  }
+
   // ---------- screens ----------
   function show(screen) {
     S.screen = screen;
@@ -680,20 +770,25 @@
   function renderMap() {
     const box = $('levels');
     box.innerHTML = '';
+    const { count, config, title } = camp();
+    const data = camp().data();
+    $('map-title').textContent = title;
+    $('btn-spin-endless').hidden = S.campaign !== 'spin';
+    box.classList.toggle('spin', S.campaign === 'spin');
     let total = 0;
-    for (let n = 1; n <= LEVEL_COUNT; n++) {
-      const stars = progress.stars[n] || 0;
+    for (let n = 1; n <= count; n++) {
+      const stars = data.stars[n] || 0;
       total += stars;
       const b = document.createElement('button');
       b.className = 'level-btn';
-      b.disabled = n > progress.unlocked;
-      if (n === progress.unlocked) b.classList.add('current');
-      if (L.levelConfig(n).time) b.classList.add('timed');
+      b.disabled = n > data.unlocked;
+      if (n === data.unlocked) b.classList.add('current');
+      if (config(n).time) b.classList.add('timed');
       b.innerHTML = `${b.classList.contains('timed') ? `<span class="lv-clock">${CLOCK_SVG}</span>` : ''}${n}<span class="lv-stars">${[1, 2, 3].map((i) => `<span class="${i <= stars ? 'on' : ''}">★</span>`).join('')}</span>`;
       b.addEventListener('click', () => { sfx.select(); openLevel(n); });
       box.appendChild(b);
     }
-    $('total-stars').textContent = `★ ${total} / ${LEVEL_COUNT * 3}`;
+    $('total-stars').textContent = `★ ${total} / ${count * 3}`;
     const cur = box.querySelector('.current');
     if (cur) cur.scrollIntoView({ block: 'center' });
   }
@@ -742,17 +837,25 @@
     return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
   };
 
+  const OBSTACLE_TEXT = {
+    dwarfs: (n) => `Rozbij wszystkie czarne karły: <b>${n}</b>.<br>` +
+      '<small>Karzeł pęka od dopasowania tuż obok albo wybuchu gwiazdy neutronowej (2 trafienia). ' +
+      'Czarna dziura wsysa sąsiednie karły od razu, a promień pulsara przez nie przechodzi.</small><br>',
+    planets: (n) => `Zbij wszystkie planety: <b>${n}</b>.<br>` +
+      '<small>Planeta pęka od jednego trafienia: dopasowania tuż obok, promienia pulsara, wybuchu gwiazdy ' +
+      'neutronowej albo czarnej dziury obok.</small><br>',
+  };
   function openLevel(n) {
-    const cfg = L.levelConfig(n);
-    const carry = progress.carry[n];
-    modal(`Poziom ${n}`,
+    const cfg = camp().config(n);
+    const carry = camp().data().carry[n];
+    modal(`${S.campaign === 'spin' ? 'Spin · poziom' : 'Poziom'} ${n}`,
+      (cfg.spin ? '<small>Stuknij punkt, w którym stykają się 4 gwiazdy: blok 2×2 obróci się w prawo.</small><br>' : '') +
       (cfg.time
         ? `Zdobądź <b>${cfg.target}</b> punktów<br>w czasie <b>${fmtTime(cfg.time * 1000)}</b> ${CLOCK_SVG}<br>` +
           '<small>Poziom na czas: ruchy bez limitu. Zegar stoi, gdy gwiazdy spadają i gdy otwarte jest okno.</small><br>'
         : `Zdobądź <b>${cfg.target}</b> punktów<br>w <b>${cfg.moves}</b> ruchach.<br>`) +
-      (cfg.dwarfs ? `Rozbij wszystkie czarne karły: <b>${cfg.dwarfs}</b>.<br>` +
-        '<small>Karzeł pęka od dopasowania tuż obok albo wybuchu gwiazdy neutronowej (2 trafienia). ' +
-        'Czarna dziura wsysa sąsiednie karły od razu, a promień pulsara przez nie przechodzi.</small><br>' : '') +
+      (cfg.planets ? OBSTACLE_TEXT.planets(cfg.planets) : '') +
+      (cfg.dwarfs ? OBSTACLE_TEXT.dwarfs(cfg.dwarfs) : '') +
       (cfg.autoShuffle ? '' : `<small>Bez tasowania: gdy zabraknie ruchów na planszy, przetasowanie kosztuje ` +
         `${cfg.time ? `${cfg.shuffleCost} s` : `${cfg.shuffleCost} ruchy`}, inaczej poziom przegrany.</small><br>`) +
       (carry && carry.length ? `Bonusy z poprzedniego poziomu:<br><b>${describeSpecials(carry)}</b><br>` : '') +
@@ -766,14 +869,14 @@
 
   function startLevel(n) {
     S.infinity = false;
-    S.twist = false;
+    S.spin = camp().spin;
     S.level = n;
-    S.cfg = L.levelConfig(n);
+    S.cfg = camp().config(n);
     S.moves = S.cfg.moves;
     S.timeLeft = S.cfg.time * 1000;
     // Bonuses won on the previous level land on random cells. They stay saved until this
     // level is won, so a lost attempt gets them again.
-    beginBoard(progress.carry[n] || []);
+    beginBoard(camp().data().carry[n] || []);
   }
 
   function openInfinity() {
@@ -791,7 +894,7 @@
 
   function startInfinity() {
     S.infinity = true;
-    S.twist = false;
+    S.spin = false;
     S.level = 0;
     S.wave = 1;
     S.cfg = L.infinityWave(1);
@@ -800,36 +903,36 @@
     beginBoard([]);
   }
 
-  function openTwist() {
-    const rec = progress.twist;
-    modal('⟳ Twist',
+  function openSpinEndless() {
+    const rec = progress.spin;
+    modal('∞ Spin bez końca',
       `Stuknij punkt, w którym stykają się 4 gwiazdy, a blok 2×2 obróci się w prawo.<br>` +
       `Obrót musi ułożyć linię, inaczej wraca na miejsce.<br><br>` +
       `Fale jak w Nieskończoności: cel punktowy daje dodatkowe ruchy. Od fali 3 dochodzą czarne karły, ` +
       `a blok z karłem się nie obraca.<br>` +
       `<small>Czarna dziura w obracanym bloku pochłania klasę gwiazdy, która zajmie jej miejsce. ` +
-      `Na start: <b>${L.TWIST_START_MOVES}</b> ruchów. Podpowiedź kosztuje 50 pkt.</small>` +
+      `Na start: <b>${L.SPIN_START_MOVES}</b> ruchów. Podpowiedź kosztuje 50 pkt.</small>` +
       (rec.best ? `<br><br>Rekord: <b>${rec.best}</b> pkt · najdalsza fala: <b>${rec.wave}</b>` : ''),
       [
-        { label: 'Menu', cls: 'ghost' },
-        { label: 'Start', cls: 'primary', onClick: startTwist },
+        { label: 'Wróć', cls: 'ghost' },
+        { label: 'Start', cls: 'primary', onClick: startSpinEndless },
       ]);
   }
 
-  function startTwist() {
+  function startSpinEndless() {
     S.infinity = true;
-    S.twist = true;
+    S.spin = true;
     S.level = 0;
     S.wave = 1;
-    S.cfg = L.twistWave(1);
-    S.moves = L.TWIST_START_MOVES;
+    S.cfg = L.spinWave(1);
+    S.moves = L.SPIN_START_MOVES;
     S.timeLeft = 0;
     beginBoard([]);
   }
 
-  // Is there a move on the grid / all of them, for the current mode (twist: blocks of 4 cells).
-  const hasMove = (grid) => (S.twist ? L.findPossibleTwist(grid) : L.findPossibleMove(grid));
-  const allMoves = (grid) => (S.twist ? L.allPossibleTwists(grid) : L.allPossibleMoves(grid));
+  // Is there a move on the grid / all of them, for the current rules (spin: blocks of 4 cells).
+  const hasMove = (grid) => (S.spin ? L.findPossibleTwist(grid) : L.findPossibleMove(grid));
+  const allMoves = (grid) => (S.spin ? L.allPossibleTwists(grid) : L.allPossibleMoves(grid));
 
   function beginBoard(carry) {
     S.score = 0;
@@ -843,7 +946,7 @@
     S.idle = 0;
     particles.length = rings.length = beams.length = popups.length = 0;
     S.grid = L.createBoard(S.cfg.types, Math.random, hasMove);
-    if (S.cfg.dwarfs) L.placeDwarfs(S.grid, S.cfg.dwarfs, Math.random, hasMove);
+    if (S.cfg.dwarfs || S.cfg.planets) L.placeObstacles(S.grid, S.cfg, Math.random, hasMove);
     const carried = carry.length ? L.placeSpecials(S.grid, carry, S.cfg.types, Math.random) : [];
     show('game');
     updateHUD();
@@ -894,11 +997,13 @@
       box.classList.toggle('low', S.moves <= 3);
     }
     $('hud-progress').style.width = `${Math.max(0, Math.min(100, (waveScore / S.cfg.target) * 100))}%`;
-    $('hud-goal').hidden = !S.cfg.dwarfs;
-    if (S.cfg.dwarfs) {
-      const left = S.grid ? L.countDwarfs(S.grid) : S.cfg.dwarfs;
-      $('hud-dwarfs').textContent = left;
-      $('hud-goal').classList.toggle('done', left === 0);
+    for (const [kind, id, count] of [['dwarfs', 'dwarfs', L.countDwarfs], ['planets', 'planets', L.countPlanets]]) {
+      const goal = $(`hud-goal-${id}`);
+      goal.hidden = !S.cfg[kind];
+      if (!S.cfg[kind]) continue;
+      const left = S.grid ? count(S.grid) : S.cfg[kind];
+      $(`hud-${id}`).textContent = left;
+      goal.classList.toggle('done', left === 0);
     }
     const hintBtn = $('btn-hint');
     hintBtn.textContent = S.cfg.hintCost ? `Podpowiedź −${S.cfg.hintCost}` : 'Podpowiedź';
@@ -942,24 +1047,26 @@
 
   async function endTurn() {
     if (S.infinity) return endTurnInfinity();
-    const dwarfsLeft = L.countDwarfs(S.grid);
-    if (S.score >= S.cfg.target && dwarfsLeft === 0) {
+    if (S.score >= S.cfg.target && L.countObstacles(S.grid) === 0) {
       S.over = true;
       await wait(350);
       const stars = starsFor();
-      progress.stars[S.level] = Math.max(progress.stars[S.level] || 0, stars);
-      progress.best[S.level] = Math.max(progress.best[S.level] || 0, S.score);
-      if (S.level >= progress.unlocked) progress.unlocked = Math.min(LEVEL_COUNT, S.level + 1);
-      const last = S.level >= LEVEL_COUNT;
+      const data = camp().data();
+      const count = camp().count;
+      data.stars[S.level] = Math.max(data.stars[S.level] || 0, stars);
+      data.best[S.level] = Math.max(data.best[S.level] || 0, S.score);
+      if (S.level >= data.unlocked) data.unlocked = Math.min(count, S.level + 1);
+      const last = S.level >= count;
       // specials still on the board travel to the next level (latest win of this level counts)
       const leftover = last ? [] : L.collectSpecials(S.grid);
-      delete progress.carry[S.level];
-      if (leftover.length) progress.carry[S.level + 1] = leftover;
-      else delete progress.carry[S.level + 1];
+      delete data.carry[S.level];
+      if (leftover.length) data.carry[S.level + 1] = leftover;
+      else delete data.carry[S.level + 1];
       saveProgress();
       sfx.win();
       vibrate([30, 60, 30]);
-      modal(last ? 'Galaktyka ukończona!' : 'Poziom ukończony!',
+      syncMenuRecords();
+      modal(last ? (S.campaign === 'spin' ? 'Spin ukończony!' : 'Galaktyka ukończona!') : 'Poziom ukończony!',
         `<div class="modal-stars">${[1, 2, 3].map((i) => `<span class="${i <= stars ? 'on' : ''}">★</span>`).join('')}</div>` +
         (progress.name ? `Brawo, <b>${escapeHtml(progress.name)}</b>!<br>` : '') +
         `Wynik: <b>${S.score}</b><br>` +
@@ -976,7 +1083,7 @@
       await loseLevel(S.cfg.time ? 'Koniec czasu' : 'Koniec ruchów');
       return;
     }
-    if (!L.findPossibleMove(S.grid)) await noMoves();
+    if (!hasMove(S.grid)) await noMoves();
   }
 
   async function loseLevel(title) {
@@ -984,8 +1091,10 @@
     await wait(350);
     sfx.lose();
     const dwarfsLeft = L.countDwarfs(S.grid);
+    const planetsLeft = L.countPlanets(S.grid);
     const missing = [];
     if (S.score < S.cfg.target) missing.push(`Zabrakło <b>${S.cfg.target - S.score}</b> punktów.`);
+    if (planetsLeft) missing.push(`Zostały planety: <b>${planetsLeft}</b>.`);
     if (dwarfsLeft) missing.push(`Zostały czarne karły: <b>${dwarfsLeft}</b>.`);
     modal(title,
       `${missing.join('<br>')}<br>Wynik: <b>${S.score}</b> / ${S.cfg.target}`,
@@ -1029,20 +1138,20 @@
 
   // ---------- infinity mode ----------
   async function endTurnInfinity() {
-    if (S.score - S.base >= S.cfg.target && L.countDwarfs(S.grid) === 0) await nextWave();
+    if (S.score - S.base >= S.cfg.target && L.countObstacles(S.grid) === 0) await nextWave();
     if (S.moves <= 0) {
       S.over = true;
       await wait(350);
       const newRecord = recordInfinity();
       if (newRecord) sfx.win(); else sfx.lose();
-      const rec = S.twist ? progress.twist : progress.infinity;
+      const rec = S.spin ? progress.spin : progress.infinity;
       modal(newRecord ? 'Nowy rekord!' : 'Koniec ruchów',
         (newRecord && progress.name ? `Brawo, <b>${escapeHtml(progress.name)}</b>!<br>` : '') +
         `Wynik: <b>${S.score}</b><br>Fala: <b>${S.wave}</b><br><br>` +
         `<small>Rekord: <b>${rec.best}</b> pkt · najdalsza fala: <b>${rec.wave}</b></small>`,
         [
-          { label: 'Menu', cls: 'ghost', onClick: () => show('menu') },
-          { label: 'Jeszcze raz', cls: 'primary', onClick: S.twist ? startTwist : startInfinity },
+          { label: S.spin ? 'Spin' : 'Menu', cls: 'ghost', onClick: leaveEndless },
+          { label: 'Jeszcze raz', cls: 'primary', onClick: S.spin ? startSpinEndless : startInfinity },
         ]);
       return;
     }
@@ -1053,7 +1162,7 @@
     const cs = S.cs;
     const bonus = S.cfg.bonusMoves;
     S.wave++;
-    S.cfg = S.twist ? L.twistWave(S.wave) : L.infinityWave(S.wave);
+    S.cfg = S.spin ? L.spinWave(S.wave) : L.infinityWave(S.wave);
     S.base = S.score;
     S.moves += bonus;
     updateHUD();
@@ -1090,30 +1199,42 @@
 
   // Saves the run's score and wave if they beat the record. Returns true for a new best score.
   function recordInfinity() {
-    const rec = S.twist ? progress.twist : progress.infinity;
+    const rec = S.spin ? progress.spin : progress.infinity;
     const newRecord = S.score > rec.best;
     rec.best = Math.max(rec.best, S.score);
     rec.wave = Math.max(rec.wave, S.wave);
     saveProgress();
-    syncInfinityRecord();
+    syncMenuRecords();
     return newRecord;
   }
-  function syncInfinityRecord() {
-    for (const [mode, id] of [['infinity', 'infinity-record'], ['twist', 'twist-record']]) {
-      const rec = progress[mode];
-      const el = $(id);
-      el.hidden = !rec.best;
-      el.textContent = `Rekord ${rec.best} pkt · fala ${rec.wave}`;
-    }
+  // Endless spin starts from the spin map, so it ends there too; infinity ends in the menu.
+  function leaveEndless() {
+    if (S.spin) openMap('spin');
+    else show('menu');
+  }
+  // Second line of the menu's mode buttons and of the endless spin button on the spin map.
+  function syncMenuRecords() {
+    const recText = (rec) => `Rekord ${rec.best} pkt · fala ${rec.wave}`;
+    const inf = $('infinity-record');
+    inf.hidden = !progress.infinity.best;
+    inf.textContent = recText(progress.infinity);
+    const spinStars = starsOf(progress.spinLevels);
+    const spin = $('spin-record');
+    spin.hidden = !spinStars && !progress.spin.best;
+    spin.textContent = [spinStars ? `★ ${spinStars} / ${L.SPIN_LEVEL_COUNT * 3}` : '', progress.spin.best ? `rekord ${progress.spin.best} pkt` : '']
+      .filter(Boolean).join(' · ');
+    const endless = $('spin-endless-record');
+    endless.hidden = !progress.spin.best;
+    endless.textContent = recText(progress.spin);
   }
 
   async function reshuffle(text = 'Brak ruchów — tasuję!') {
     popup(text, SIZE * S.cs / 2, SIZE * S.cs / 2, '#5fe0ff', 0.4);
     await wait(500);
     if (!L.shuffle(S.grid, Math.random, hasMove)) {
-      const dwarfs = L.countDwarfs(S.grid);
+      const left = { dwarfs: L.countDwarfs(S.grid), planets: L.countPlanets(S.grid) };
       S.grid = L.createBoard(S.cfg.types, Math.random, hasMove);
-      if (dwarfs) L.placeDwarfs(S.grid, dwarfs, Math.random, hasMove);
+      if (left.dwarfs || left.planets) L.placeObstacles(S.grid, left, Math.random, hasMove);
       for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) initGemVisual(S.grid[r][c], r, c);
     }
     const anims = [];
@@ -1159,7 +1280,7 @@
     S.busy = false;
   }
 
-  // Twist mode: turns the 2x2 block with top-left (r, c) clockwise. Without a match it turns back.
+  // Spin rules: turns the 2x2 block with top-left (r, c) clockwise. Without a match it turns back.
   async function tryTwist(r, c) {
     S.selected = null;
     S.hint = null;
@@ -1216,7 +1337,7 @@
     });
   }
 
-  // Black dwarfs cannot be moved: a short shake says so.
+  // Obstacles (black dwarfs, planets) cannot be moved: a short shake says so.
   function refuseObstacle(g) {
     sfx.bad();
     vibrate(25);
@@ -1284,12 +1405,14 @@
       // animate clearing
       const anims = [];
       let dwarfBroken = false;
+      let planetBroken = false;
       for (const k of exp.cells) {
         const [r, c] = L.rc(k);
         const g = S.grid[r][c];
         if (!g) continue;
-        const color = g.obstacle ? DWARF_COLOR : g.type >= 0 ? CLASSES[g.type].color : '#ffb050';
-        if (g.obstacle) dwarfBroken = true;
+        const color = g.obstacle ? obstacleColor(g) : g.type >= 0 ? CLASSES[g.type].color : '#ffb050';
+        if (g.obstacle === L.DWARF) dwarfBroken = true;
+        if (g.obstacle === L.PLANET) planetBroken = true;
         if (holeFx && (g.type === holeFx.type || g.obstacle || holeFx.kind === 'nova') && !(r === holeFx.r && c === holeFx.c)) {
           anims.push(tween(g, { x: holeFx.c, y: holeFx.r, s: 0.15 }, 420, ease.inCubic).then(() => { g.a = 0; }));
         } else {
@@ -1301,6 +1424,10 @@
       if (dwarfBroken) {
         sfx.shatter();
         vibrate(40);
+      }
+      if (planetBroken) {
+        sfx.planet();
+        if (!dwarfBroken) vibrate(30);
       }
       await Promise.all(anims);
 
@@ -1317,7 +1444,7 @@
           tween(gem, { shake: 0 }, 320, ease.outQuad);
         }
       }
-      if (dwarfBroken || damaged.length) updateHUD();
+      if (dwarfBroken || planetBroken || damaged.length) updateHUD();
       if (created.length) {
         sfx.create();
         for (const { gem, r, c } of created) {
@@ -1359,7 +1486,7 @@
     if (!cell) return;
     S.idle = 0;
     S.hint = null;
-    if (S.twist) {
+    if (S.spin) {
       // the corner nearest to the touch: the block of four cells around it turns
       const cr = Math.min(SIZE - 1, Math.max(1, Math.round(cell.y / S.cs)));
       const cc = Math.min(SIZE - 1, Math.max(1, Math.round(cell.x / S.cs)));
@@ -1439,8 +1566,8 @@
   // ---------- buttons ----------
   $('btn-play').addEventListener('click', () => {
     ac(); sfx.select();
-    if (progress.name === undefined) askName(() => show('map'));
-    else show('map');
+    if (progress.name === undefined) askName(() => openMap('stars'));
+    else openMap('stars');
   });
   $('btn-map-back').addEventListener('click', () => show('menu'));
   $('btn-infinity').addEventListener('click', () => {
@@ -1448,22 +1575,23 @@
     if (progress.name === undefined) askName(openInfinity);
     else openInfinity();
   });
-  $('btn-twist').addEventListener('click', () => {
+  $('btn-spin').addEventListener('click', () => {
     ac(); sfx.select();
-    if (progress.name === undefined) askName(openTwist);
-    else openTwist();
+    if (progress.name === undefined) askName(() => openMap('spin'));
+    else openMap('spin');
   });
-  syncInfinityRecord();
+  $('btn-spin-endless').addEventListener('click', () => { sfx.select(); openSpinEndless(); });
+  syncMenuRecords();
   $('btn-howto').addEventListener('click', () => { sfx.select(); showHowto(true); });
   $('btn-howto-close').addEventListener('click', () => showHowto(false));
   $('howto').addEventListener('click', (e) => { if (e.target.id === 'howto') showHowto(false); });
   $('btn-game-back').addEventListener('click', () => {
     if (S.busy && !S.over) return;
     if (S.infinity) {
-      if (S.over) return show('menu');
+      if (S.over) return leaveEndless();
       modal('Zakończyć grę?', 'Wynik tej gry trafi do rekordu.', [
         { label: 'Zostań', cls: 'ghost' },
-        { label: 'Zakończ', cls: 'primary', onClick: () => { S.over = true; recordInfinity(); show('menu'); } },
+        { label: 'Zakończ', cls: 'primary', onClick: () => { S.over = true; recordInfinity(); leaveEndless(); } },
       ]);
       return;
     }
@@ -1523,6 +1651,10 @@
       S.cs = cv.width; S.dpr = 1;
       buildSprites();
       const kind = cv.dataset.icon;
+      if (kind === 'planet') {
+        drawPlanet(c2, cv.width / 2, cv.width / 2, cv.width * 1.15, +(cv.dataset.look || 0));
+        continue;
+      }
       if (kind === 'dwarf') {
         drawDwarf(c2, cv.width / 2, cv.width / 2, cv.width * 1.15, cv.dataset.hp ? +cv.dataset.hp : L.DWARF_HP);
         continue;
@@ -1575,7 +1707,7 @@
 
   // debug hook for automated tests (harmless in production)
   window.__starsDebug = () => ({ hint: S.hint, score: S.score, moves: S.moves, level: S.level, busy: S.busy, over: S.over,
-    timeLeft: S.timeLeft, infinity: S.infinity, twist: S.twist, wave: S.wave, base: S.base, grid: S.grid, L });
+    timeLeft: S.timeLeft, infinity: S.infinity, spin: S.spin, campaign: S.campaign, wave: S.wave, base: S.base, grid: S.grid, L });
 
   window.addEventListener('resize', layout);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', layout);
