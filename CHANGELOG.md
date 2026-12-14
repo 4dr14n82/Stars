@@ -5,6 +5,17 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-14
 
+### Tryb Comet (`stars-v14`)
+
+- Nowy przycisk „☄ Comet” w menu otwiera mapę 30 poziomów w stylu „bubble shooter”. Celujesz palcem i puszczasz:
+  gwiazda leci z wyrzutni, odbija się od ścian i przykleja do innych. 3+ połączone gwiazdy tej samej klasy znikają,
+  a odcięte od sufitu spadają za podwójne punkty.
+- Linia celownika pokazuje tor do drugiego odbicia. Stuknięcie wyrzutni albo podglądu „następna” zamienia gwiazdy.
+- Sufit opada co 10–6 strzałów (licznik „do sufitu” w HUD). Gwiazda za czerwoną linią kończy poziom.
+- Od poziomu 16 czarne karły: nie znikają od dopasowania, spadają po odcięciu.
+- Gwiazdki za liczbę strzałów, postęp w zapisie w polu `cometLevels`.
+- `tools/balance.js`: `npm run balance -- comet`.
+
 ### 199 poziomów (`stars-v13`)
 
 - Mapa ma 199 poziomów. Kto ukończył poziom 99, ma od razu odblokowany 100.

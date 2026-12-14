@@ -106,6 +106,19 @@ Gracz celujący (100 gier na poziom), od pierwszego do ostatniego poziomu rozdzi
 mieszane 130–139 66→49%, 170–179 48→28%, 190–199 47→36%. Brak ruchów: 6–18% w rozdziałach bez przeszkód,
 17–38% w pozostałych.
 
+### Comet: gracz losowy nie mówi nic, gracz celujący bez błędu za dużo
+
+W bubble shooterze losowy kąt prawie nigdy nie czyści planszy (0–34% na poziomach 1–10, 0% od 15), a gracz, który
+sprawdza 61 kątów i obie gwiazdy w wyrzutni i trafia idealnie, przechodzi prawie wszystko (60–100%). Dlatego miarą
+jest „celujący z błędem”: ten sam wybór, ale kąt odchylony losowo o ~2° (odchylenie standardowe 0,035 rad), jak przy
+celowaniu palcem. Jego zdawalność: poziomy 1–10 100%, 11–19 82–100%, 20–30 23–92% (60 gier na poziom).
+Poziomy mają stały, losowany z ziarna układ, więc trudność skacze (np. 29: 23%, 30: 62%); słabsze ziarno
+można podmienić w `cometLevelConfig`.
+
+Próg trzech gwiazdek 0,62 strzału na gwiazdę na starcie dawał 3★ w ~90% gier na początku, więc jest 0,5
+(celujący z błędem potrzebuje na początku ~0,4, przy 6 klasach ~0,6–0,7). Z progiem 0,5 trzy gwiazdki ma
+57–97% jego wygranych gier na poziomach 1–10 i 2–78% na 11–30, czyli są nagrodą za dobre strzały, a nie standardem.
+
 ### Spin: te same cele co poziomy 1–30
 
 Losowy obrót bloku daje ~65 pkt na ruch, losowa zamiana ~63, więc poziomy Spin używają celów z `levelConfig`

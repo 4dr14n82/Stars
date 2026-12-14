@@ -227,6 +227,8 @@ svg.clock {
   box-shadow: 0 0 40px rgba(70, 110, 255, .25), inset 0 0 30px rgba(0, 0, 0, .6);
 }
 .game-footer { display: flex; gap: 10px; }
+.game-footer .btn[hidden] { display: none; }
+.hud.comet .hud-target-wrap { display: none; }
 
 /* ---------- modal ---------- */
 .modal {

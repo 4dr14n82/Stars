@@ -685,6 +685,187 @@
     return infinityWave(w);
   }
 
+  // ---------- comet mode: a bubble-shooter on a hex grid ----------
+  // Rows alternate 8 and 7 cells; odd rows sit half a cell to the right. Units: 1 = star diameter.
+  // The ceiling sits `top` rows down (it lowers every cfg.dropEvery shots); row r is drawn at screen row top + r.
+  // A star at screen row COMET_DEATH or lower loses the level. The launcher sits below that line.
+  const COMET_COLS = 8;
+  const COMET_ROWS = 14; // storage; only screen rows < COMET_DEATH are safe
+  const COMET_DEATH = 11;
+  const COMET_ROW_H = Math.sqrt(3) / 2;
+  const COMET_LAUNCH = { x: COMET_COLS / 2, y: COMET_DEATH * COMET_ROW_H + 1.1 };
+  const COMET_HEIGHT = COMET_LAUNCH.y + 0.9; // field height in star diameters
+  const COMET_LEVEL_COUNT = 30;
+  const COMET_HIT = 0.8; // a flying star sticks when it comes this close to a star (slightly forgiving)
+  const COMET_PAR = 0.5; // shots per starting star for 3 stars (tools/balance.js comet)
+
+  const cometRowLen = (r) => (r % 2 ? COMET_COLS - 1 : COMET_COLS);
+  const cometInside = (r, c) => r >= 0 && r < COMET_ROWS && c >= 0 && c < cometRowLen(r);
+  function cometCenter(b, r, c) {
+    return { x: c + 0.5 + (r % 2) * 0.5, y: (b.top + r) * COMET_ROW_H + 0.5 };
+  }
+  function cometNeighbours(r, c) {
+    const d = r % 2 ? [0, 1] : [-1, 0]; // columns of the touching cells in the rows above and below
+    const out = [[r, c - 1], [r, c + 1]];
+    for (const dr of [-1, 1]) for (const dc of d) out.push([r + dr, c + dc]);
+    return out.filter(([rr, cc]) => cometInside(rr, cc));
+  }
+
+  // Levels: more classes, more rows, a faster ceiling; black dwarfs (never match, fall only when cut off) from 16.
+  function cometLevelConfig(n) {
+    const types = n <= 4 ? 4 : n <= 14 ? 5 : 6;
+    const rows = Math.min(8, 4 + Math.floor((n - 1) / 5));
+    const dropEvery = Math.max(6, 10 - Math.floor((n - 1) / 6));
+    const dwarfs = n < 16 ? 0 : Math.min(5, 1 + Math.floor((n - 16) / 4));
+    return { level: n, comet: true, types, rows, dropEvery, dwarfs, seed: n * 7919 + 13 };
+  }
+
+  // The same level always has the same layout (seeded). Stars come in small clumps of one class.
+  function createCometBoard(cfg, rng) {
+    rng = rng || mulberry32(cfg.seed);
+    const rows = [];
+    for (let r = 0; r < COMET_ROWS; r++) rows.push(new Array(cometRowLen(r)).fill(null));
+    const b = { rows, top: 0 };
+    for (let r = 0; r < cfg.rows; r++) {
+      for (let c = 0; c < cometRowLen(r); c++) {
+        const near = cometNeighbours(r, c).map(([rr, cc]) => rows[rr][cc]).filter((g) => g && g.type >= 0);
+        const t = near.length && rng() < 0.45 ? near[Math.floor(rng() * near.length)].type : Math.floor(rng() * cfg.types);
+        rows[r][c] = makeGem(t);
+      }
+    }
+    // dwarfs in the lower half of the layout, so cutting them loose is possible
+    const spots = [];
+    for (let r = Math.floor(cfg.rows / 2); r < cfg.rows; r++) for (let c = 0; c < cometRowLen(r); c++) spots.push([r, c]);
+    for (let i = 0; i < (cfg.dwarfs || 0) && spots.length; i++) {
+      const [r, c] = spots.splice(Math.floor(rng() * spots.length), 1)[0];
+      rows[r][c] = makeDwarf();
+    }
+    return b;
+  }
+
+  function cometCells(b) {
+    const out = [];
+    b.rows.forEach((row, r) => row.forEach((g, c) => { if (g) out.push({ r, c, gem: g }); }));
+    return out;
+  }
+  // Star classes still on the board: the launcher only loads these.
+  function cometTypesLeft(b) {
+    const set = new Set();
+    for (const { gem } of cometCells(b)) if (gem.type >= 0) set.add(gem.type);
+    return [...set].sort((a, c) => a - c);
+  }
+  // Lowest screen row in use (-1 when empty).
+  function cometLowest(b) {
+    let low = -1;
+    for (const { r } of cometCells(b)) low = Math.max(low, b.top + r);
+    return low;
+  }
+
+  // Flight of a star shot at `angle` (radians, 0 = right, PI/2 = straight up) from the launcher.
+  // Bounces off the side walls. Returns the turning points and the cell where the star sticks.
+  function cometTrace(b, angle) {
+    let x = COMET_LAUNCH.x;
+    let y = COMET_LAUNCH.y;
+    let dx = Math.cos(angle);
+    const dy = -Math.sin(angle);
+    const points = [{ x, y }];
+    const step = 0.05;
+    const ceil = b.top * COMET_ROW_H + 0.5;
+    for (let i = 0; i < 4000; i++) {
+      x += dx * step;
+      y += dy * step;
+      if (x < 0.5) { x = 1 - x; dx = -dx; points.push({ x: 0.5, y }); }
+      if (x > COMET_COLS - 0.5) { x = 2 * (COMET_COLS - 0.5) - x; dx = -dx; points.push({ x: COMET_COLS - 0.5, y }); }
+      let hit = y <= ceil;
+      if (!hit) {
+        const rr = Math.round((y - 0.5) / COMET_ROW_H) - b.top;
+        for (let r = rr - 1; r <= rr + 1 && !hit; r++) {
+          if (r < 0 || r >= COMET_ROWS) continue;
+          for (let c = 0; c < cometRowLen(r) && !hit; c++) {
+            if (!b.rows[r][c]) continue;
+            const p = cometCenter(b, r, c);
+            if ((p.x - x) ** 2 + (p.y - y) ** 2 < COMET_HIT * COMET_HIT) hit = true;
+          }
+        }
+      }
+      if (hit) {
+        const cell = cometSnap(b, x, y);
+        if (cell) points.push(cometCenter(b, cell.r, cell.c));
+        return { points, cell };
+      }
+    }
+    return { points, cell: null };
+  }
+  // Nearest empty cell to (x, y) that touches the ceiling or another star.
+  function cometSnap(b, x, y) {
+    let best = null;
+    let bestD = Infinity;
+    for (let r = 0; r < COMET_ROWS; r++) {
+      for (let c = 0; c < cometRowLen(r); c++) {
+        if (b.rows[r][c]) continue;
+        if (r > 0 && !cometNeighbours(r, c).some(([rr, cc]) => b.rows[rr][cc])) continue;
+        const p = cometCenter(b, r, c);
+        const d = (p.x - x) ** 2 + (p.y - y) ** 2;
+        if (d < bestD) { bestD = d; best = { r, c }; }
+      }
+    }
+    return best;
+  }
+
+  // Puts `gem` on (r, c). 3+ connected stars of its class pop; then every star no longer hanging from the
+  // ceiling falls (black dwarfs too). Mutates the board. Returns the popped and the fallen cells.
+  function cometPlace(b, r, c, gem) {
+    b.rows[r][c] = gem;
+    const popped = [];
+    if (gem.type >= 0) {
+      const seen = new Set([key(r, c)]);
+      const queue = [[r, c]];
+      const group = [];
+      while (queue.length) {
+        const [qr, qc] = queue.pop();
+        group.push([qr, qc]);
+        for (const [nr, nc] of cometNeighbours(qr, qc)) {
+          const g = b.rows[nr][nc];
+          if (g && g.type === gem.type && !seen.has(key(nr, nc))) { seen.add(key(nr, nc)); queue.push([nr, nc]); }
+        }
+      }
+      if (group.length >= 3) {
+        for (const [gr, gc] of group) {
+          popped.push({ r: gr, c: gc, gem: b.rows[gr][gc] });
+          b.rows[gr][gc] = null;
+        }
+      }
+    }
+    const held = new Set();
+    const queue = [];
+    b.rows[0].forEach((g, cc) => { if (g) { held.add(key(0, cc)); queue.push([0, cc]); } });
+    while (queue.length) {
+      const [qr, qc] = queue.pop();
+      for (const [nr, nc] of cometNeighbours(qr, qc)) {
+        if (b.rows[nr][nc] && !held.has(key(nr, nc))) { held.add(key(nr, nc)); queue.push([nr, nc]); }
+      }
+    }
+    const fallen = [];
+    for (const cell of cometCells(b)) {
+      if (held.has(key(cell.r, cell.c))) continue;
+      fallen.push(cell);
+      b.rows[cell.r][cell.c] = null;
+    }
+    // no star class left: the remaining black dwarfs fall as well
+    if (!cometTypesLeft(b).length) {
+      for (const cell of cometCells(b)) { fallen.push(cell); b.rows[cell.r][cell.c] = null; }
+    }
+    return { popped, fallen };
+  }
+  // 10 points per popped star; fallen stars double with every 4 of them.
+  function cometScore(popped, fallen) {
+    return popped * 10 + fallen * 20 * (1 + Math.floor(fallen / 4));
+  }
+  // Stars: 3 at most par shots (COMET_PAR per starting star), 2 at most 1.4 x par.
+  function cometPar(b) {
+    return Math.ceil(cometCells(b).filter((x) => x.gem.type >= 0).length * COMET_PAR);
+  }
+
   const api = {
     SIZE, LEVEL_COUNT, SPIN_LEVEL_COUNT, SECONDS_PER_MOVE, PULSAR, NEUTRON, HOLE, DWARF, DWARF_TYPE, DWARF_HP,
     PLANET, PLANET_TYPE, PLANET_LOOKS,
@@ -695,6 +876,9 @@
     scoreFor, levelConfig, spinLevelConfig,
     INFINITY_START_MOVES, infinityWave,
     twistCells, canTwist, twist, twistHole, allPossibleTwists, findPossibleTwist, SPIN_START_MOVES, spinWave,
+    COMET_COLS, COMET_ROWS, COMET_DEATH, COMET_ROW_H, COMET_LAUNCH, COMET_HEIGHT, COMET_LEVEL_COUNT,
+    cometRowLen, cometCenter, cometNeighbours, cometLevelConfig, createCometBoard, cometCells, cometTypesLeft,
+    cometLowest, cometTrace, cometSnap, cometPlace, cometScore, cometPar,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

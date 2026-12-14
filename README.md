@@ -46,6 +46,15 @@ gwiazdy, która zajmie jej miejsce (dwie czarne dziury czyszczą planszę). Pozi
 1–30 (cele, ruchy, poziomy na czas, płatne tasowanie od 21), osobne gwiazdki i osobne przenoszenie bonusów.
 „∞ Spin bez końca” (przycisk na mapie Spin) ma fale, ruchy i karły jak Infinity, a rekord jest osobny.
 
+**☄ Comet:** osobny tryb z menu, 30 poziomów w stylu „bubble shooter”. Na dole jest wyrzutnia: przykładasz palec,
+celujesz (linia pokazuje tor do drugiego odbicia) i puszczasz. Gwiazda leci, odbija się od bocznych ścian i przykleja
+do innych gwiazd albo sufitu. 3 lub więcej połączonych gwiazd tej samej klasy znika, a gwiazdy, które przestały wisieć
+u sufitu, spadają za podwójne punkty (więcej za każde 4 naraz). Stuknięcie wyrzutni zamienia gwiazdę na następną.
+Co kilka strzałów (10 na początku, 6 na końcu) sufit opada o rząd. Poziom przegrywasz, gdy gwiazda przekroczy czerwoną
+linię, wygrywasz po wyczyszczeniu planszy. Wyrzutnia ładuje tylko klasy, które są jeszcze na planszy. Od poziomu 16 są
+czarne karły, które nie znikają od dopasowania, tylko spadają po odcięciu od sufitu. Układ każdego poziomu jest stały.
+Gwiazdki zależą od liczby strzałów (3 za co najwyżej pół strzału na gwiazdę na starcie, 2 za 1,4 raza tyle).
+
 **Podpowiedzi:** do poziomu 9 gra sama podświetla możliwy ruch po 7 sekundach bezczynności. Od poziomu 10 ruchów
 trzeba szukać samemu, a przycisk „Podpowiedź” kosztuje 50 punktów i jest nieaktywny, dopóki masz mniej niż 50. Ponowne naciśnięcie,
 gdy podpowiedź jest już widoczna, nic nie kosztuje.
@@ -91,4 +100,5 @@ Po zmianie celów punktowych albo punktacji uruchom `npm run balance`, żeby zob
 (poziomy na czas liczy jako 1 ruch na 3 s, a przy braku ruchów od poziomu 21 tasuje za 2 ruchy, jeśli może)
 gracz wykonujący losowe ruchy i gracz, który patrzy jeden ruch do przodu i celuje w czarne karły
 (`npm run balance -- 31 60` sprawdza tylko wybrane poziomy, `npm run balance -- infinity` to, do której fali dochodzą
-gracze w trybie nieskończonym, a `npm run balance -- spin` poziomy Spin i grę bez końca w trybie Spin).
+gracze w trybie nieskończonym, a `npm run balance -- spin` poziomy Spin i grę bez końca w trybie Spin, a `npm run balance -- comet` poziomy Comet).
+

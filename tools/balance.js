@@ -12,6 +12,7 @@
 //        npm run balance -- infinity (waves reached in infinity mode)
 //        npm run balance -- spin     (spin levels 1-30 and endless spin: 2x2 blocks turn instead of swaps)
 //        npm run balance -- spin 21 30 (only spin levels 21-30)
+//        npm run balance -- comet    (comet levels: a bubble-shooter, see cometRun)
 const L = require('../www/logic.js');
 
 // mv: a swap [a, b], or a twist (the 4 cells of a 2x2 block, top-left first).
@@ -130,6 +131,64 @@ function levelReport(n, cfg) {
   console.log(`${cfg.spin ? 'S' : 'L'}${n} types=${cfg.types} ${cfg.time ? `time=${cfg.time}s` : `moves=${cfg.moves}`} target=${cfg.target}` +
     (cfg.dwarfs ? ` dwarfs=${cfg.dwarfs}` : '') + (cfg.planets ? ` planets=${cfg.planets}` : '') +
     ` random=${random.pass}% greedy=${greedy.pass}% stuck=${random.stuck}%/${greedy.stuck}%`);
+}
+// Comet mode: the launcher loads a random class still on the board, the next one is shown.
+// greedy: tries 61 angles with both loaded stars (the swap) and picks the most popped and fallen stars, then the most
+// same-class neighbours for the shot star. It aims perfectly, so it is the ceiling. aimer: the same choice, but the
+// shot goes off by a random error (standard deviation `noise` radians, ~2 degrees), closer to a person aiming with
+// a finger. A random-angle player almost never clears a level, so it is not reported.
+// Returns shots used, or null when the level is lost.
+const cometClone = (b) => ({ top: b.top, rows: b.rows.map((row) => row.map((g) => g && { ...g })) });
+const COMET_ANGLES = Array.from({ length: 61 }, (_, i) => 0.17 + (i / 60) * (Math.PI - 0.34));
+function cometValue(b, angle, type) {
+  const t = L.cometTrace(b, angle);
+  if (!t.cell) return -1;
+  const same = L.cometNeighbours(t.cell.r, t.cell.c).filter(([r, c]) => b.rows[r][c] && b.rows[r][c].type === type).length;
+  const b2 = cometClone(b);
+  const res = L.cometPlace(b2, t.cell.r, t.cell.c, { type });
+  return (res.popped.length + res.fallen.length * 2) * 10 + same - (b.top + t.cell.r) * 0.01;
+}
+function gauss(rng) { return Math.sqrt(-2 * Math.log(rng() || 1e-9)) * Math.cos(2 * Math.PI * rng()); }
+function cometRun(cfg, noise, rng) {
+  const b = L.createCometBoard(cfg);
+  const pick = () => { const t = L.cometTypesLeft(b); return t[Math.floor(rng() * t.length)]; };
+  let cur = pick(), next = pick(), shots = 0, sinceDrop = 0;
+  for (;;) {
+    let angle = 0, swap = false, best = -Infinity;
+    for (const [type, sw] of [[cur, false], [next, true]]) {
+      for (const a of COMET_ANGLES) {
+        const v = cometValue(b, a, type) + rng() * 0.001;
+        if (v > best) { best = v; angle = a; swap = sw; }
+      }
+    }
+    if (swap) [cur, next] = [next, cur];
+    angle = Math.min(Math.PI - 0.17, Math.max(0.17, angle + gauss(rng) * noise));
+    const t = L.cometTrace(b, angle);
+    shots++;
+    if (!t.cell) return null;
+    L.cometPlace(b, t.cell.r, t.cell.c, { type: cur });
+    if (!L.cometTypesLeft(b).length) return shots;
+    if (++sinceDrop >= cfg.dropEvery) { b.top++; sinceDrop = 0; }
+    if (L.cometLowest(b) >= L.COMET_DEATH) return null;
+    const left = L.cometTypesLeft(b);
+    cur = left.includes(next) ? next : pick();
+    next = pick();
+  }
+}
+if (process.argv[2] === 'comet') {
+  for (let n = 1; n <= L.COMET_LEVEL_COUNT; n++) {
+    const cfg = L.cometLevelConfig(n);
+    const par = L.cometPar(L.createCometBoard(cfg));
+    const report = (noise, games) => {
+      const runs = Array.from({ length: games }, () => cometRun(cfg, noise, rng));
+      const won = runs.filter((x) => x !== null).sort((a, b) => a - b);
+      const three = won.filter((x) => x <= par).length;
+      return `${Math.round((won.length / games) * 100)}% (3★ ${Math.round((three / games) * 100)}%, shots median ${won.length ? won[won.length >> 1] : '-'})`;
+    };
+    console.log(`C${n} types=${cfg.types} rows=${cfg.rows} drop=${cfg.dropEvery} dwarfs=${cfg.dwarfs} par=${par} ` +
+      `aimer=${report(0.035, 60)} greedy=${report(0, 30)}`);
+  }
+  process.exit(0);
 }
 if (process.argv[2] === 'spin') {
   twistMode = true;

@@ -31,6 +31,7 @@
 - 199 poziomów. Poziomy 100–199 to rozdziały po 10 z jednym motywem (planety, karły, bez przeszkód z wysokim celem,
   planety z karłami), na mapie z nagłówkiem. Gracz celujący: ok. 60–75% na początku rozdziału, ok. 40% na końcu,
   ostatni rozdział ok. 30–35%.
+- Tryb „☄ Comet”: 30 poziomów w stylu bubble shooter (wyrzutnia, odbicia od ścian, opadający sufit, czarne karły od 16).
 - APK na Androida (Capacitor) i wersja w przeglądarce na GitHub Pages, którą na iPhonie można dodać do ekranu początkowego.
 
 ## 1. Spin: poziomy 31+
@@ -40,6 +41,10 @@ nie obraca, więc przeszkody w Spin blokują więcej niż przy zamianie. Przed u
 w `npm run balance -- spin`.
 
 ## Pomysły na później
+
+- Comet: gra bez końca (nowy rząd z góry co kilka strzałów, rekord), bonusy (pulsar czyszczący rząd, czarna dziura
+  pochłaniająca klasę) i planety. Sprawdzić na telefonie, czy celowanie palcem jest wystarczająco dokładne
+  (symulacja zakłada błąd ok. 2°).
 
 - Okno „Brak ruchów” pokazuje się w 35–45% gier na poziomach 91–99 (11 przeszkód). Jeśli w praktyce irytuje,
   mniej przeszkód albo plansza, która po ruchu sama dba o istnienie ruchu.
