@@ -5,6 +5,19 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-14
 
+### 199 poziomów (`stars-v13`)
+
+- Mapa ma 199 poziomów. Kto ukończył poziom 99, ma od razu odblokowany 100.
+- Poziomy 100–199 to rozdziały po 10 poziomów, każdy z jednym motywem: same planety (6–9), same czarne karły (3–5),
+  bez przeszkód z wysokim celem albo planety z karłami (4–6 i 2–3). Kolejność: planety, karły, wysoki cel, mieszane,
+  i tak dalej, a ostatni rozdział (190–199) jest mieszany.
+- Rozdział zaczyna się łatwiej, niż kończy poprzedni, i trudnieje z każdym poziomem. Kolejne rozdziały są nieco trudniejsze.
+- Na mapie nad każdym rozdziałem jest nagłówek z zakresem poziomów i motywem.
+- Menu: przycisk „Graj” pokazuje drugą linię z odblokowanym poziomem i gwiazdkami (np. „Poziom 100 · ★ 297 / 597”),
+  pod hasłem jest rząd 7 klas gwiazd, które lekko się unoszą (bez ruchu przy ustawieniu „ogranicz animacje”).
+  „Jak grać” i nowy przełącznik dźwięku są obok siebie jako mniejsze przyciski. Hasło nie łamie się na wąskim ekranie.
+- Tryb „∞ Nieskończoność” nazywa się teraz „∞ Infinity” (jak „⟳ Spin”). Rekord zostaje.
+
 ### 99 poziomów i planety, Twist zmienia nazwę na Spin i dostaje poziomy (`stars-v12`)
 
 - Mapa ma 99 poziomów zamiast 60. Kto ukończył poziom 60, ma od razu odblokowany 61.

@@ -21,13 +21,16 @@
   nieskończonym gra nadal tasuje sama za darmo. Symulacja: brak ruchów zdarza się w 10–15% gier na poziomach 21–30
   i w 25–35% na poziomach z czarnymi karłami (zajmują miejsce). Koszt 2 ruchów obniża zdawalność o kilka punktów
   procentowych, więc nie trzeba go podnosić.
-- Tryb „∞ Nieskończoność”: jedna plansza, fale z rosnącym celem i czarnymi karłami od fali 3, za zaliczoną falę dodatkowe
+- Tryb „∞ Infinity” (wcześniej Nieskończoność): jedna plansza, fale z rosnącym celem i czarnymi karłami od fali 3, za zaliczoną falę dodatkowe
   ruchy, rekord zapisany na urządzeniu. W symulacji gracz losowy dochodzi zwykle do fali 4, gracz celujący do fali 8.
 - 99 poziomów. Od poziomu 61 planety: przeszkoda na 1 trafienie, którą zbija też promień pulsara (4 planety na poziomie 61,
   do 8 na 93–99), od poziomu 71 razem z czarnymi karłami (1–3). Gracz celujący przechodzi ok. 80% gier na poziomie 61
   i ok. 40% na końcowych, czyli tyle, co na poziomach 55–60.
 - Tryb „⟳ Spin” (wcześniej Twist): stuknięcie obraca blok 2×2 zamiast zamiany. Własna mapa 30 poziomów z zasadami
-  poziomów 1–30 i „∞ Spin bez końca” z falami jak w Nieskończoności i osobnym rekordem.
+  poziomów 1–30 i „∞ Spin bez końca” z falami jak w Infinity i osobnym rekordem.
+- 199 poziomów. Poziomy 100–199 to rozdziały po 10 z jednym motywem (planety, karły, bez przeszkód z wysokim celem,
+  planety z karłami), na mapie z nagłówkiem. Gracz celujący: ok. 60–75% na początku rozdziału, ok. 40% na końcu,
+  ostatni rozdział ok. 30–35%.
 - APK na Androida (Capacitor) i wersja w przeglądarce na GitHub Pages, którą na iPhonie można dodać do ekranu początkowego.
 
 ## 1. Spin: poziomy 31+

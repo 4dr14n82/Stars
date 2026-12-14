@@ -23,18 +23,25 @@
   <section id="menu" class="screen active">
     <h1 class="logo">Stars</h1>
     <p class="tagline">Układaj gwiazdy tej samej klasy w konstelacje</p>
+    <div class="menu-gems" id="menu-gems" aria-hidden="true"></div>
     <button class="btn ghost small player" id="btn-name" hidden></button>
     <div class="menu-buttons">
-      <button class="btn primary big" id="btn-play">Graj</button>
+      <button class="btn primary big play" id="btn-play">
+        <span class="play-title">Graj</span>
+        <span class="play-sub" id="play-progress" hidden></span>
+      </button>
       <button class="btn ghost infinity" id="btn-infinity">
-        <span class="infinity-title"><span class="infinity-sign">∞</span> Nieskończoność</span>
+        <span class="infinity-title"><span class="infinity-sign">∞</span> Infinity</span>
         <span class="record" id="infinity-record" hidden></span>
       </button>
       <button class="btn ghost infinity" id="btn-spin">
         <span class="infinity-title"><span class="infinity-sign">⟳</span> Spin</span>
         <span class="record" id="spin-record" hidden></span>
       </button>
-      <button class="btn ghost small" id="btn-howto">Jak grać</button>
+      <div class="menu-row">
+        <button class="btn ghost small" id="btn-howto">Jak grać</button>
+        <button class="btn ghost small sound-toggle" id="btn-menu-sound">Dźwięk: wł.</button>
+      </div>
     </div>
   </section>
 
@@ -47,7 +54,7 @@
         Zdobądź wymagane punkty, zanim skończą się ruchy.</p>
       <p>Od poziomu 16 co drugi poziom jest na czas: ruchy są bez limitu, a zegar stoi, gdy gwiazdy spadają.</p>
       <p>Tryb <b>⟳ Spin</b>: zamiast zamieniać gwiazdy, stukasz miejsce, gdzie stykają się cztery, a blok 2×2
-        obraca się w prawo. Obrót musi ułożyć linię. Spin ma własne 30 poziomów i grę bez końca z falami jak w Nieskończoności.</p>
+        obraca się w prawo. Obrót musi ułożyć linię. Spin ma własne 30 poziomów i grę bez końca z falami jak w Infinity.</p>
       <p>Od poziomu 21 plansza nie tasuje się sama. Gdy zabraknie możliwych ruchów, wybierasz: przetasowanie za 2 ruchy
         (10 s na poziomach na czas) albo poddanie poziomu. Czarna dziura na planszy zawsze daje ruch.</p>
       <ul class="legend">

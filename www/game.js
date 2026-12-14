@@ -753,6 +753,8 @@
     spin: { count: L.SPIN_LEVEL_COUNT, config: L.spinLevelConfig, spin: true, title: '⟳ Spin', data: () => progress.spinLevels },
   };
   const camp = () => CAMPAIGNS[S.campaign];
+  // Levels 100+ come in chapters of 10 with one theme; the map shows a heading above each.
+  const CHAPTER_NAMES = { planets: 'planety', dwarfs: 'czarne karły', score: 'bez przeszkód, wysoki cel', mixed: 'planety i karły' };
   const starsOf = (m) => Object.values(m.stars).reduce((a, n) => a + n, 0);
   function openMap(name) {
     S.campaign = name;
@@ -764,6 +766,7 @@
     S.screen = screen;
     for (const el of document.querySelectorAll('.screen')) el.classList.toggle('active', el.id === screen);
     if (screen === 'map') renderMap();
+    if (screen === 'menu') syncMenuRecords();
     if (screen === 'game') requestAnimationFrame(layout);
   }
 
@@ -779,6 +782,13 @@
     for (let n = 1; n <= count; n++) {
       const stars = data.stars[n] || 0;
       total += stars;
+      const chapter = config(n).chapter;
+      if (chapter && n % 10 === 0) {
+        const h = document.createElement('div');
+        h.className = 'chapter';
+        h.textContent = `${n}–${Math.min(count, n + 9)} · ${CHAPTER_NAMES[chapter]}`;
+        box.appendChild(h);
+      }
       const b = document.createElement('button');
       b.className = 'level-btn';
       b.disabled = n > data.unlocked;
@@ -881,7 +891,7 @@
 
   function openInfinity() {
     const rec = progress.infinity;
-    modal('∞ Nieskończoność',
+    modal('∞ Infinity',
       `Jedna plansza i kolejne fale bez końca.<br>Zdobądź cel punktowy fali, a dostaniesz dodatkowe ruchy.<br>` +
       `Od fali 3 dochodzą czarne karły.<br>Gra kończy się, gdy skończą się ruchy.<br>` +
       `<small>Na start: <b>${L.INFINITY_START_MOVES}</b> ruchów. Podpowiedź kosztuje 50 pkt.</small>` +
@@ -908,7 +918,7 @@
     modal('∞ Spin bez końca',
       `Stuknij punkt, w którym stykają się 4 gwiazdy, a blok 2×2 obróci się w prawo.<br>` +
       `Obrót musi ułożyć linię, inaczej wraca na miejsce.<br><br>` +
-      `Fale jak w Nieskończoności: cel punktowy daje dodatkowe ruchy. Od fali 3 dochodzą czarne karły, ` +
+      `Fale jak w Infinity: cel punktowy daje dodatkowe ruchy. Od fali 3 dochodzą czarne karły, ` +
       `a blok z karłem się nie obraca.<br>` +
       `<small>Czarna dziura w obracanym bloku pochłania klasę gwiazdy, która zajmie jej miejsce. ` +
       `Na start: <b>${L.SPIN_START_MOVES}</b> ruchów. Podpowiedź kosztuje 50 pkt.</small>` +
@@ -1214,6 +1224,10 @@
   }
   // Second line of the menu's mode buttons and of the endless spin button on the spin map.
   function syncMenuRecords() {
+    const play = $('play-progress');
+    const mainStars = starsOf(progress);
+    play.hidden = !mainStars;
+    play.textContent = `Poziom ${progress.unlocked} · ★ ${mainStars} / ${LEVEL_COUNT * 3}`;
     const recText = (rec) => `Rekord ${rec.best} pkt · fala ${rec.wave}`;
     const inf = $('infinity-record');
     inf.hidden = !progress.infinity.best;
@@ -1622,13 +1636,18 @@
     el.addEventListener('animationend', () => el.remove());
     tone(330, 0.16, 'triangle', 0.07, 220);
   }
-  function syncSoundBtn() { $('btn-sound').textContent = `Dźwięk: ${progress.sound ? 'wł.' : 'wył.'}`; }
-  $('btn-sound').addEventListener('click', () => {
-    progress.sound = !progress.sound;
-    saveProgress();
-    syncSoundBtn();
-    if (progress.sound) sfx.select();
-  });
+  // sound on / off: the same setting from the game footer and from the menu
+  function syncSoundBtn() {
+    for (const id of ['btn-sound', 'btn-menu-sound']) $(id).textContent = `Dźwięk: ${progress.sound ? 'wł.' : 'wył.'}`;
+  }
+  for (const id of ['btn-sound', 'btn-menu-sound']) {
+    $(id).addEventListener('click', () => {
+      progress.sound = !progress.sound;
+      saveProgress();
+      syncSoundBtn();
+      if (progress.sound) sfx.select();
+    });
+  }
   syncSoundBtn();
 
   // Android back button / browser back: map instead of leaving the app
@@ -1667,6 +1686,16 @@
     box.innerHTML = '';
     S.cs = 72; S.dpr = 1;
     buildSprites();
+    // menu: one star of every class, bobbing out of step
+    const gems = $('menu-gems');
+    gems.innerHTML = '';
+    CLASSES.forEach((cls, i) => {
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 72;
+      cv.getContext('2d').drawImage(sprites[i], 0, 0);
+      cv.style.animationDelay = `${-i * 0.4}s`;
+      gems.appendChild(cv);
+    });
     CLASSES.forEach((cls, i) => {
       const fig = document.createElement('figure');
       const cv = document.createElement('canvas');

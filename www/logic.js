@@ -12,7 +12,7 @@
   const PLANET = 'planet'; // obstacle: never matches, 1 hit, a pulsar beam breaks it
   const PLANET_TYPE = -4;
   const PLANET_LOOKS = 3; // drawing variants
-  const LEVEL_COUNT = 99;
+  const LEVEL_COUNT = 199;
   const SPIN_LEVEL_COUNT = 30;
   const SECONDS_PER_MOVE = 3; // assumed thinking time per move on timed levels
 
@@ -585,9 +585,29 @@
   // From level 31 black dwarfs join the board (2, rising to 6): the level needs the points
   // and every dwarf broken, so these levels get extra moves and a lower points target.
   // From level 61 planets (4, rising to 8) take over, from 71 with black dwarfs again (1 to 3).
+  // Levels 100-199: chapters of 10 levels, one theme each. A chapter starts easier than the end of the
+  // previous one and gets harder level by level (k = 0-9); later chapters are a little harder overall (c = 0-9).
+  // planets: only planets, many of them; dwarfs: only black dwarfs; score: no obstacles, a high target;
+  // mixed: planets and black dwarfs. Calibrated with tools/balance.js.
+  const CHAPTER_THEMES = ['planets', 'dwarfs', 'score', 'mixed', 'planets', 'dwarfs', 'score', 'mixed', 'planets', 'mixed'];
+  const CHAPTERS = {
+    // difficulty: at the start of the first chapter of the theme; step: added per level within a chapter
+    planets: { obstacles: (k) => ({ dwarfs: 0, planets: 6 + Math.floor(k / 3) }), difficulty: 0.95, step: 0.02 },
+    dwarfs: { obstacles: (k) => ({ dwarfs: 3 + Math.floor(k / 4), planets: 0 }), difficulty: 0.8, step: 0.02 },
+    score: { obstacles: () => ({ dwarfs: 0, planets: 0 }), difficulty: 1.4, step: 0.04 },
+    mixed: { obstacles: (k) => ({ dwarfs: 2 + Math.floor(k / 5), planets: 4 + Math.floor(k / 4) }), difficulty: 1.0, step: 0.02 },
+  };
+  const CHAPTER_RISE = 0.025; // difficulty added per chapter
+  function chapterOf(n) {
+    if (n < 100) return null;
+    const c = Math.floor((n - 100) / 10);
+    return { c, k: (n - 100) % 10, theme: CHAPTER_THEMES[c] };
+  }
   function obstaclesFor(n) {
     if (n <= 30) return { dwarfs: 0, planets: 0 };
     if (n <= 60) return { dwarfs: Math.min(6, 2 + Math.floor((n - 31) / 6)), planets: 0 };
+    const ch = chapterOf(n);
+    if (ch) return CHAPTERS[ch.theme].obstacles(ch.k);
     return {
       dwarfs: n <= 70 ? 0 : Math.min(3, 1 + Math.floor((n - 71) / 10)),
       planets: Math.min(8, 4 + Math.floor((n - 61) / 8)),
@@ -603,7 +623,13 @@
     let moves = Math.max(16, 26 - Math.floor((n - 1) / 2));
     const perMove = types === 5 ? 153 : types === 6 ? 86 : 63; // avg random-move score
     let difficulty = Math.min(1.1, 0.45 + (n - 1) * 0.03);
-    if (planets) {
+    const ch = chapterOf(n);
+    if (ch) {
+      // the same move budget as levels 31-99: half a move per planet, one per dwarf
+      moves = 16 + Math.ceil(planets / 2) + dwarfs;
+      const th = CHAPTERS[ch.theme];
+      difficulty = th.difficulty + ch.k * th.step + ch.c * CHAPTER_RISE;
+    } else if (planets) {
       moves = PLANET_MOVES_BASE + Math.ceil(planets / 2) + dwarfs;
       difficulty = PLANET_DIFFICULTY + (n - 61) * PLANET_DIFFICULTY_STEP;
     } else if (dwarfs) {
@@ -627,7 +653,7 @@
     const autoShuffle = n <= 20;
     const shuffleCost = time ? 10 : 2;
     const shuffleMin = time ? 15 : 3;
-    return { level: n, types, moves, time, target, dwarfs, planets, autoHint, hintCost, autoShuffle, shuffleCost, shuffleMin };
+    return { level: n, chapter: ch ? ch.theme : null, types, moves, time, target, dwarfs, planets, autoHint, hintCost, autoShuffle, shuffleCost, shuffleMin };
   }
 
   // Spin levels (1-30): the player turns 2x2 blocks instead of swapping. Same rules as levels 1-30

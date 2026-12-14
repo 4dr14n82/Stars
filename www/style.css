@@ -72,10 +72,20 @@ html, body {
   -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 0 22px rgba(255, 190, 80, .55));
 }
-.tagline { color: var(--muted); text-align: center; }
+.tagline { color: var(--muted); text-align: center; font-size: clamp(.85rem, 3.9vw, 1rem); }
+.menu-gems { display: flex; gap: 6px; justify-content: center; }
+.menu-gems canvas { width: 32px; height: 32px; animation: bob 2.8s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .menu-gems canvas { animation: none; } }
 .player { margin-top: 2px; }
 .menu-buttons { display: flex; flex-direction: column; align-items: stretch; gap: 12px; width: min(78vw, 300px); }
-.menu-buttons .btn.big { padding: 14px 0; }
+.menu-buttons .btn.big { padding: 12px 0; }
+.btn.play { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.play-title { font-size: 1.5rem; line-height: 1.2; }
+.play-sub { font-size: .8rem; font-weight: 700; opacity: .75; }
+.play-sub[hidden] { display: none; }
+.menu-row { display: flex; gap: 10px; }
+.menu-row .btn { flex: 1; padding: 10px 0; font-size: .95rem; }
 .btn.infinity {
   display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 0;
   border-color: rgba(95, 224, 255, .45); box-shadow: 0 0 18px rgba(95, 224, 255, .18);
@@ -91,7 +101,6 @@ html, body {
   background: rgba(10, 14, 40, .7); border: 1px solid rgba(140, 160, 255, .45); border-radius: 12px; outline: none;
 }
 .name-input:focus { border-color: rgba(255, 210, 90, .9); box-shadow: 0 0 14px rgba(255, 200, 60, .35); }
-#btn-howto { padding: 12px 0; font-size: 1.05rem; }
 .modal-card.howto {
   width: min(92vw, 560px); max-height: 88vh; overflow-y: auto; overscroll-behavior: contain;
   text-align: left; padding: 20px 22px;
@@ -118,6 +127,10 @@ html, body {
   width: 100%; max-width: 640px;
   display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px;
   padding-bottom: 24px;
+}
+.levels .chapter {
+  grid-column: 1 / -1; margin-top: 8px; text-align: center;
+  color: var(--muted); font-size: .85rem; font-weight: 700; letter-spacing: .04em;
 }
 .level-btn {
   aspect-ratio: 1; border-radius: 50%; cursor: pointer; font: inherit;

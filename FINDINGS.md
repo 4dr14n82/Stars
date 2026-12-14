@@ -90,6 +90,22 @@ Obecnie: do 8 planet i 3 karłów, ruchy = 16 + pół ruchu na planetę + 1 na k
 Gracz celujący (100 gier): 61–70 ~75–83%, 71–80 ~55–75%, 81–90 ~45–65%, 91–99 ~37–53%; losowy 30–45% →
 3–13%. Brak ruchów: 61–70 10–24%, 91–99 35–47%, czyli nieco częściej niż na 49–60 (25–37%).
 
+### Poziomy 100–199: rozdziały zamiast dalszego wzrostu
+
+Przedłużenie krzywej z poziomów 61–99 nie wchodzi w grę: klas gwiazd nie przybywa, a cel rosnący o 0,008 na poziom
+dałby na poziomie 199 trudność ~1,9, czyli poziomy nie do przejścia. Rozdziały po 10 poziomów z jednym motywem
+mają piłokształtną krzywą: trudność = podstawa motywu + krok na poziom w rozdziale + 0,025 na rozdział.
+
+Rozdziały „wysoki cel, bez przeszkód” z krokiem 0,02 jak pozostałe nie trudniały wcale (~50% przez cały rozdział),
+bo sam cel punktowy mniej zależy od trudności niż cel z przeszkodami. Potrzebują kroku 0,04 i podstawy 1,4. Gracz losowy
+przechodzi je tylko w 1–9% gier, więc to rozdziały dla gracza, który celuje w bonusy. Pierwsza wersja z przyrostem
+0,01 na rozdział nie dawała różnicy między rozdziałami (planety 180–189 wyszły łatwiejsze niż 100–109, w granicach szumu).
+
+Gracz celujący (100 gier na poziom), od pierwszego do ostatniego poziomu rozdziału: planety 100–109 75→53%,
+140–149 74→47%, 180–189 69→47%; karły 110–119 61→41%, 150–159 64→43%; wysoki cel 120–129 60→40%, 160–169 48→21%;
+mieszane 130–139 66→49%, 170–179 48→28%, 190–199 47→36%. Brak ruchów: 6–18% w rozdziałach bez przeszkód,
+17–38% w pozostałych.
+
 ### Spin: te same cele co poziomy 1–30
 
 Losowy obrót bloku daje ~65 pkt na ruch, losowa zamiana ~63, więc poziomy Spin używają celów z `levelConfig`

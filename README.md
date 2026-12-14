@@ -12,8 +12,10 @@ Zamieniasz sąsiednie gwiazdy, układając w linii co najmniej 3 gwiazdy tej sam
 Bonusy, które zostaną na planszy po wygraniu poziomu, przechodzą na następny poziom i pojawiają się
 w losowych miejscach. Czekają tam do wygrania tego poziomu, więc po przegranej próbie dostajesz je ponownie.
 
-99 poziomów: od 5 klas gwiazd przy 26 ruchach do 7 klas przy 16 ruchach. Od poziomu 31 na planszy są czarne karły,
-od poziomu 61 planety (od 71 razem z karłami).
+199 poziomów: od 5 klas gwiazd przy 26 ruchach do 7 klas przy 16 ruchach. Od poziomu 31 na planszy są czarne karły,
+od poziomu 61 planety (od 71 razem z karłami). Poziomy 100–199 to rozdziały po 10 poziomów, każdy z jednym motywem:
+same planety (6–9), same karły (3–5), bez przeszkód z wysokim celem albo planety z karłami. Rozdział zaczyna się
+łatwiej, niż kończy poprzedni, i trudnieje z każdym poziomem, a kolejne rozdziały są nieco trudniejsze.
 Od poziomu 16 co drugi poziom jest **na czas**: ruchy są bez limitu, a zegar (60–90 s) stoi, gdy trwają animacje,
 gdy otwarte jest okno i gdy gra jest w tle. Gwiazdki zależą wtedy od pozostałego czasu. Gwiazdki (1–3) zależą od liczby
 niewykorzystanych ruchów (≥35% to 3, ≥15% to 2). Postęp i imię gracza zapisują się lokalnie na urządzeniu.
@@ -32,7 +34,7 @@ z gwiazdami, ale pęka od jednego trafienia: dopasowania na sąsiednim polu, pro
 albo czarnej dziury obok. Poziom wymaga zbicia wszystkich planet (od 4 na poziomie 61 do 8 na poziomach 93–99),
 a od poziomu 71 także rozbicia czarnych karłów (1 do 3).
 
-**∞ Nieskończoność:** osobny tryb z menu. Jedna plansza i kolejne fale bez końca: fala ma cel punktowy (500, potem
+**∞ Infinity:** osobny tryb z menu. Jedna plansza i kolejne fale bez końca: fala ma cel punktowy (500, potem
 co falę +100, najwyżej 1500), a od fali 3 dochodzą czarne karły (1, potem co dwie fale o jeden więcej, najwyżej 6).
 Zaliczona fala dodaje 10 ruchów (plus jeden za każdego karła), niewykorzystane ruchy przechodzą dalej. Na start jest
 20 ruchów, gra kończy się, gdy się skończą. Rekord (wynik i najdalsza fala) zapisuje się na urządzeniu.
@@ -42,7 +44,7 @@ są tam kropki), a cały blok 2×2 obraca się zgodnie z ruchem wskazówek zegar
 na miejsce i nie zabiera ruchu. Blok z czarnym karłem się nie obraca. Czarna dziura w obracanym bloku pochłania klasę
 gwiazdy, która zajmie jej miejsce (dwie czarne dziury czyszczą planszę). Poziomy Spin mają te same zasady co poziomy
 1–30 (cele, ruchy, poziomy na czas, płatne tasowanie od 21), osobne gwiazdki i osobne przenoszenie bonusów.
-„∞ Spin bez końca” (przycisk na mapie Spin) ma fale, ruchy i karły jak Nieskończoność, a rekord jest osobny.
+„∞ Spin bez końca” (przycisk na mapie Spin) ma fale, ruchy i karły jak Infinity, a rekord jest osobny.
 
 **Podpowiedzi:** do poziomu 9 gra sama podświetla możliwy ruch po 7 sekundach bezczynności. Od poziomu 10 ruchów
 trzeba szukać samemu, a przycisk „Podpowiedź” kosztuje 50 punktów i jest nieaktywny, dopóki masz mniej niż 50. Ponowne naciśnięcie,
