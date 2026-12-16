@@ -13,6 +13,7 @@
 //        npm run balance -- spin     (spin levels 1-30 and endless spin: 2x2 blocks turn instead of swaps)
 //        npm run balance -- spin 21 30 (only spin levels 21-30)
 //        npm run balance -- comet    (comet levels: a bubble-shooter, see cometRun)
+//        npm run balance -- comet 31 99 (only comet levels 31-99)
 const L = require('../www/logic.js');
 
 // mv: a swap [a, b], or a twist (the 4 cells of a 2x2 block, top-left first).
@@ -176,7 +177,9 @@ function cometRun(cfg, noise, rng) {
   }
 }
 if (process.argv[2] === 'comet') {
-  for (let n = 1; n <= L.COMET_LEVEL_COUNT; n++) {
+  const cFrom = +process.argv[3] || 1;
+  const cTo = +process.argv[4] || L.COMET_LEVEL_COUNT;
+  for (let n = cFrom; n <= cTo; n++) {
     const cfg = L.cometLevelConfig(n);
     const par = L.cometPar(L.createCometBoard(cfg));
     const report = (noise, games) => {

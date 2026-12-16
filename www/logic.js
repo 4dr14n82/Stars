@@ -695,7 +695,7 @@
   const COMET_ROW_H = Math.sqrt(3) / 2;
   const COMET_LAUNCH = { x: COMET_COLS / 2, y: COMET_DEATH * COMET_ROW_H + 1.1 };
   const COMET_HEIGHT = COMET_LAUNCH.y + 0.9; // field height in star diameters
-  const COMET_LEVEL_COUNT = 30;
+  const COMET_LEVEL_COUNT = 99;
   const COMET_HIT = 0.8; // a flying star sticks when it comes this close to a star (slightly forgiving)
   const COMET_PAR = 0.5; // shots per starting star for 3 stars (tools/balance.js comet)
 
