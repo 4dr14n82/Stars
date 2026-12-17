@@ -47,11 +47,11 @@ gwiazdy, która zajmie jej miejsce (dwie czarne dziury czyszczą planszę). Pozi
 1–30 (cele, ruchy, poziomy na czas, płatne tasowanie od 21), osobne gwiazdki i osobne przenoszenie bonusów.
 „∞ Spin bez końca” (przycisk na mapie Spin) ma fale, ruchy i karły jak Infinity, a rekord jest osobny.
 
-**☄ Comet:** osobny tryb z menu, 30 poziomów w stylu „bubble shooter”. Na dole jest wyrzutnia: przykładasz palec,
+**☄ Comet:** osobny tryb z menu, 99 poziomów w stylu „bubble shooter”. Na dole jest wyrzutnia: przykładasz palec,
 celujesz (linia pokazuje tor do drugiego odbicia) i puszczasz. Gwiazda leci, odbija się od bocznych ścian i przykleja
 do innych gwiazd albo sufitu. 3 lub więcej połączonych gwiazd tej samej klasy znika, a gwiazdy, które przestały wisieć
 u sufitu, spadają za podwójne punkty (więcej za każde 4 naraz). Stuknięcie wyrzutni zamienia gwiazdę na następną.
-Co kilka strzałów (10 na początku, 6 na końcu) sufit opada o rząd. Poziom przegrywasz, gdy gwiazda przekroczy czerwoną
+Co kilka strzałów (10 na początku, 5–6 dalej) sufit opada o rząd. Poziom przegrywasz, gdy gwiazda przekroczy czerwoną
 linię, wygrywasz po wyczyszczeniu planszy. Wyrzutnia ładuje tylko klasy, które są jeszcze na planszy. Od poziomu 16 są
 czarne karły, które nie znikają od dopasowania, tylko spadają po odcięciu od sufitu. Układ każdego poziomu jest stały.
 Gwiazdki zależą od liczby strzałów (3 za co najwyżej pół strzału na gwiazdę na starcie, 2 za 1,4 raza tyle).

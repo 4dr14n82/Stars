@@ -695,7 +695,7 @@
   const COMET_ROW_H = Math.sqrt(3) / 2;
   const COMET_LAUNCH = { x: COMET_COLS / 2, y: COMET_DEATH * COMET_ROW_H + 1.1 };
   const COMET_HEIGHT = COMET_LAUNCH.y + 0.9; // field height in star diameters
-  const COMET_LEVEL_COUNT = 30;
+  const COMET_LEVEL_COUNT = 99;
   const COMET_HIT = 0.8; // a flying star sticks when it comes this close to a star (slightly forgiving)
   const COMET_PAR = 0.5; // shots per starting star for 3 stars (tools/balance.js comet)
 
@@ -711,8 +711,40 @@
     return out.filter(([rr, cc]) => cometInside(rr, cc));
   }
 
+  // Levels 31-99: six classes, eight rows, a ceiling drop every 5-6 shots, black dwarfs as the main knob.
+  // Calibrated with the "aimer with error" simulation (tools/balance.js). The single-level dips (notches)
+  // rescue hard board seeds, which make some levels far harder than their neighbours (see FINDINGS.md).
+  const COMET_LATE = [
+    [31, 42, 6, 2],
+    [43, 46, 5, 1], [47, 50, 5, 2], [51, 54, 5, 3], [55, 55, 5, 4],
+    [56, 56, 5, 2], // notch
+    [57, 58, 5, 4],
+    [59, 62, 6, 3],
+    [63, 63, 6, 2], // notch
+    [64, 65, 6, 3],
+    [66, 68, 6, 4],
+    [69, 69, 6, 0], // notch
+    [70, 72, 6, 4],
+    [73, 75, 6, 2], // notch
+    [76, 82, 6, 5],
+    [83, 83, 6, 3], // notch
+    [84, 86, 6, 5],
+    [87, 87, 6, 6],
+    [88, 88, 6, 4], // notch
+    [89, 89, 6, 6],
+    [90, 90, 6, 3], // notch
+    [91, 91, 6, 6],
+    [92, 95, 6, 3], // notch stretch
+    [96, 98, 6, 5],
+    [99, 99, 5, 7],
+  ];
+
   // Levels: more classes, more rows, a faster ceiling; black dwarfs (never match, fall only when cut off) from 16.
   function cometLevelConfig(n) {
+    if (n >= 31) {
+      const seg = COMET_LATE.find(([from, to]) => n >= from && n <= to);
+      return { level: n, comet: true, types: 6, rows: 8, dropEvery: seg[2], dwarfs: seg[3], seed: n * 7919 + 13 };
+    }
     const types = n <= 4 ? 4 : n <= 14 ? 5 : 6;
     const rows = Math.min(8, 4 + Math.floor((n - 1) / 5));
     const dropEvery = Math.max(6, 10 - Math.floor((n - 1) / 6));

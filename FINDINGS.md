@@ -119,6 +119,22 @@ Próg trzech gwiazdek 0,62 strzału na gwiazdę na starcie dawał 3★ w ~90% gi
 (celujący z błędem potrzebuje na początku ~0,4, przy 6 klasach ~0,6–0,7). Z progiem 0,5 trzy gwiazdki ma
 57–97% jego wygranych gier na poziomach 1–10 i 2–78% na 11–30, czyli są nagrodą za dobre strzały, a nie standardem.
 
+### Comet 31–99: kalibracja krzywej trudności (2026-12-17)
+
+Krzywą dla poziomów 31–99 kalibrowano symulatorem „celujący z błędem" (`tools/balance.js`, te same ziarna
+układów `n*7919+13`). Cel: poziom 31 w pasmie 60–75% zdawalności, poziom 99 w 30–40%, nigdzie poniżej 10%.
+
+- Trudność zależy głównie od ziarna układu, nie od liczby karłów: sąsiedzi różnią się o 30–40 pkt proc.
+  (56 przy 4 karłach: 7,5% w 80 grach, przy 2: 35%). Bez celowych wcieć (łatwiejszy poziom pośród trudnych:
+  56, 63, 69, 73–75, 83, 88, 90, 92–95) były poziomy nie do przejścia.
+- Sufit jest silniejszym regulatorem niż karły: poziom 99 przy sufcie co 6 strzałów i 6 karłach ≈ 50%,
+  a co 5 i 7 karłów ≈ 37,5%.
+- Dwa poziomy (64: 22,5%, 77: 18,8%) to twarde dziury ziarna — każdy tańszy regulator zmierzony tam gorzej,
+  więc zostały jako najlepsze możliwe.
+- Walidacja dwuetapowa: 60–80 gier na poziom daje 95% przedział ufności ±10 pkt proc., za mało by decydować
+  o przynależności do pasm. Eksploracja 60–80 gier, potem 320 gier (±5 pkt proc.) na kotwice (31, 99)
+  i każdy poziom poza pasmem. Wynik: 31 = 70,3% ±5,0; 99 = 37,5% ±5,3; najniższy poziom 18,8% (77).
+
 ### Spin: te same cele co poziomy 1–30
 
 Losowy obrót bloku daje ~65 pkt na ruch, losowa zamiana ~63, więc poziomy Spin używają celów z `levelConfig`
