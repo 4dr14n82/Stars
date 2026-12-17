@@ -33,13 +33,11 @@
   ostatni rozdział ok. 30–35%.
 - Tryb „☄ Comet”: 99 poziomów w stylu bubble shooter (wyrzutnia, odbicia od ścian, opadający sufit, czarne karły od 16).
   Krzywa trudności skalibrowana symulatorem: ok. 70% zdawalności na poziomie 31, ok. 37% na 99.
+- Spin: 99 poziomów. Poziomy 1–30 bez zmian; poziomy 31–99 wprowadzają karły (od 31) i planety (od 61) z konfiguracją
+  skalibrowaną pod obrót — blok z przeszkodą w ogóle się nie obraca, więc te same liczby co w głównym trybie są tu
+  o 5–15 pkt proc. trudniejsze. Gracz celujący: ok. 81% na poziomie 31, ok. 55% na 55–60, ok. 38% na 99, nigdzie
+  poniżej 30%. Bez skoku trudności na granicy planet (61).
 - APK na Androida (Capacitor) i wersja w przeglądarce na GitHub Pages, którą na iPhonie można dodać do ekranu początkowego.
-
-## 1. Spin: poziomy 31+
-
-Spin ma na razie 30 poziomów bez przeszkód. Dalsze poziomy mogą wprowadzić planety i karły. Blok z przeszkodą się
-nie obraca, więc przeszkody w Spin blokują więcej niż przy zamianie. Przed ustaleniem liczb trzeba to sprawdzić
-w `npm run balance -- spin`.
 
 ## Pomysły na później
 

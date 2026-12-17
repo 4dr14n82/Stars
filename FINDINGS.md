@@ -142,6 +142,30 @@ Losowy obrót bloku daje ~65 pkt na ruch, losowa zamiana ~63, więc poziomy Spin
 (zwykłe 21–30: 23–37% i 84–95%). Brak ruchów w Spin od 7 klas (poziom 9) zdarza się w 20–30% gier, a na poziomach
 na czas w 30–39%, czyli częściej niż przy zamianie, bo obrotów jest mniej niż zamian. Do 20 tasowanie jest darmowe.
 
+### Spin 31–99: kalibracja pod obrót (2026-12-17)
+
+Konfiguracje odziedziczone po głównym trybie wyszły w Spinie o 5–15 pkt proc. trudniejsze (blok z przeszkodą
+w ogóle się nie obraca), a rampa karłów 31–60 załamywała się do 25% zdawalności. Krzywą 31–99 strojono w
+osobnym symulatorze z podziałem na rdzenie (kopia pętli z `tools/balance.js` z ziarnem na grę; kontrola:
+600 gier identycznych bit w bit z narzędziem repo). Cel: poziom 31 w 75–85%, poziom 99 w 33–43%, nigdzie
+poniżej 25% i bez skoku trudności na granicy planet (60→61).
+
+- Ruch to główny regulator: ~+2 pkt proc. na ruch na poziomach z karłami. Planeta waży ~−6 pkt proc.,
+  karzeł ~−10 pkt proc. (przy 26 ruchach: 2 karły 77% / 3: 67% / 4: 58%).
+- `difficulty` na poziomach z karłami jest prawie bezużyteczne (0,8→0,72 = +0,9 pkt proc., szum) — te poziomy
+  kończą się zablokowaną planszą, nie za wysokim celem. Działa dopiero na planetach i ogonie, jako drobna strojenie.
+- Poziomy parzyste (na czas) przycinają liczbę ruchów do {20, 21, 23, 25, 26, 28, 30}; nieparzyste przyjmują
+  dowolną — dlatego poziom 31 dostał 27 ruchów jako bufor nad 30.
+- Pojedynczy poziom skacze ±8 pkt proc. między runami przy tych samych ustawieniach (99 zmierzony 31–42%).
+  Decydować trzeba średnimi segmentów (5–10 poziomów) i potwierdzać 320+ gier na poziom; „dziury" gasi się
+  większą liczbą gier i sumowaniem runów, nie kolejnymi zmianami konfiguracji (dwa runy zmarnowane na pościg
+  za szumem).
+- Na bardzo twardym ogonie (91–99, ~70% zablokowanych planszy) dodatkowe ruchy się kumulują: +1 ruch = +9 pkt
+  proc. zamiast ~+2.
+- Wynik (320 gier na poziom, gracz celujący): 31 = 81%, 55–60 ≈ 55%, 61 = 56% (+1,5 pkt proc./poziom, bez skoku),
+  70 = 60%, 99 = 42,5% (suma trzech runów ~38 ± 2), najniższy poziom 32,8%. Poziomów 1–30 nie zmieniano —
+  ich krzywa (100%→85%) była zdrowa. Gracz losowy pada poniżej 25% dopiero od 91; to casual twardo w ogonie.
+
 ### Oszukiwanie przez wyjście z planszy
 
 Przegląd, co daje wyjście albo pauza (2026-12-14):

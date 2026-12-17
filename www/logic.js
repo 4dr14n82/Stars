@@ -13,7 +13,7 @@
   const PLANET_TYPE = -4;
   const PLANET_LOOKS = 3; // drawing variants
   const LEVEL_COUNT = 199;
-  const SPIN_LEVEL_COUNT = 30;
+  const SPIN_LEVEL_COUNT = 99;
   const SECONDS_PER_MOVE = 3; // assumed thinking time per move on timed levels
 
   let nextId = 1;
@@ -656,12 +656,49 @@
     return { level: n, chapter: ch ? ch.theme : null, types, moves, time, target, dwarfs, planets, autoHint, hintCost, autoShuffle, shuffleCost, shuffleMin };
   }
 
-  // Spin levels (1-30): the player turns 2x2 blocks instead of swapping. Same rules as levels 1-30
-  // (timed even levels from 16, paid shuffle from 21), targets scaled by SPIN_TARGET (tools/balance.js spin).
+  // Spin levels (1-99): the player turns 2x2 blocks instead of swapping. Levels 1-30 follow the
+  // main-mode rules (timed even levels from 16, paid shuffle from 21), targets scaled by
+  // SPIN_TARGET (tools/balance.js spin). Levels 31-99 are calibrated separately: in twist mode
+  // blocks with obstacles cannot turn at all, so inherited main-mode configs run ~5-15pp harder
+  // (greedy pass rate). The table below was tuned with a sharded simulation harness to a smooth
+  // descent: S31 ~81% -> S99 ~38%, no level below 30% for an aiming player, no reset at 61.
+  // [from, to, dwarfs, planets, moves, difficulty] — null = keep the main-mode value.
+  const SPIN_LEVELS = [
+    [31, 31, 2, null, 27, null], // S31: odd level, no timed clamp — small edge buffer over S30
+    [32, 36, 2, null, 26, null], // dwarf ramp: fewer dwarfs early, generous budget
+    [37, 40, 3, null, 26, null],
+    [41, 44, 3, null, 24, null],
+    [45, 50, 4, null, 26, null], // 4 dwarfs are heavy in twist mode: budget goes back up
+    [51, 60, 4, null, 25, null],
+    [61, 70, null, 7, null, 0.93], // planets are HP 1 and easy here: flat 7, target carries the ramp
+    // 71-80: main-mode config measured on target (58 -> 54%), left untouched
+    [81, 90, null, null, 24, 0.95], // main-mode cliff at 81 smoothed with extra moves
+    [91, 95, null, null, 26, 0.9],
+    [96, 98, null, null, 26, 0.85],
+    [99, 99, null, null, 26, 0.81], // final level lands ~38%, centered in the 33-43% band
+  ];
   const SPIN_TARGET = 1;
   function spinLevelConfig(n) {
     const cfg = levelConfig(n);
     cfg.spin = true;
+    const seg = SPIN_LEVELS.find(([from, to]) => n >= from && n <= to);
+    if (seg) {
+      const [, , dwarfs, planets, moves, difficulty] = seg;
+      if (dwarfs !== null) cfg.dwarfs = dwarfs;
+      if (planets !== null) cfg.planets = planets;
+      const obstacles = cfg.dwarfs || cfg.planets;
+      if (moves !== null) {
+        if (cfg.time) {
+          // timed level: same conversion as levelConfig (3 s per move with obstacles, 4 without)
+          cfg.time = Math.min(90, Math.max(60, Math.round((moves * (obstacles ? 3 : 4)) / 5) * 5));
+          cfg.moves = Math.floor(cfg.time / SECONDS_PER_MOVE);
+        } else cfg.moves = moves;
+      }
+      if (difficulty !== null) {
+        const perMove = cfg.types === 5 ? 153 : cfg.types === 6 ? 86 : 63; // avg random-move score
+        cfg.target = Math.round((perMove * cfg.moves * difficulty) / 50) * 50;
+      }
+    }
     cfg.target = Math.round((cfg.target * SPIN_TARGET) / 50) * 50;
     return cfg;
   }

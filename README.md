@@ -40,11 +40,13 @@ co falę +100, najwyżej 1500), a od fali 3 dochodzą czarne karły (1, potem co
 Zaliczona fala dodaje 10 ruchów (plus jeden za każdego karła), niewykorzystane ruchy przechodzą dalej. Na start jest
 20 ruchów, gra kończy się, gdy się skończą. Rekord (wynik i najdalsza fala) zapisuje się na urządzeniu.
 
-**⟳ Spin:** osobny tryb z menu, z własną mapą 30 poziomów i grą bez końca. Zamiast zamieniać gwiazdy, stukasz punkt, w którym stykają się cztery (na planszy
+**⟳ Spin:** osobny tryb z menu, z własną mapą 99 poziomów i grą bez końca. Zamiast zamieniać gwiazdy, stukasz punkt, w którym stykają się cztery (na planszy
 są tam kropki), a cały blok 2×2 obraca się zgodnie z ruchem wskazówek zegara. Obrót musi ułożyć linię, inaczej wraca
 na miejsce i nie zabiera ruchu. Blok z czarnym karłem się nie obraca. Czarna dziura w obracanym bloku pochłania klasę
-gwiazdy, która zajmie jej miejsce (dwie czarne dziury czyszczą planszę). Poziomy Spin mają te same zasady co poziomy
-1–30 (cele, ruchy, poziomy na czas, płatne tasowanie od 21), osobne gwiazdki i osobne przenoszenie bonusów.
+gwiazdy, która zajmie jej miejsce (dwie czarne dziury czyszczą planszę). Poziomy 1–30 mają te same zasady co poziomów
+1–30 głównego trybu (cele, ruchy, poziomy na czas, płatne tasowanie od 21); poziomy 31–99 z karłami i planetami mają
+konfigurację skalibrowaną oddzielnie, bo w trybie obrotu bloki z przeszkodami w ogóle się nie obracają. Osobne gwiazdki
+i osobne przenoszenie bonusów.
 „∞ Spin bez końca” (przycisk na mapie Spin) ma fale, ruchy i karły jak Infinity, a rekord jest osobny.
 
 **☄ Comet:** osobny tryb z menu, 99 poziomów w stylu „bubble shooter”. Na dole jest wyrzutnia: przykładasz palec,
