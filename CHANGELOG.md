@@ -3,6 +3,18 @@
 Zmiany w grze Stars, od najnowszych. Wnioski z symulacji i testów są w [FINDINGS.md](FINDINGS.md), plany w [ROADMAP.md](ROADMAP.md).
 W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
+## 2026-12-17
+
+### Comet: 99 poziomów ze skalibrowaną krzywą trudności (`stars-v17`)
+
+- Mapa Comet ma 99 poziomów zamiast 30. Poziomy 1–30 są bez zmian. Poziomy 31–99: 6 klas, 8 rzędów,
+  sufit opada co 5–6 strzałów, a czarne karły są głównym regulatorem trudności (od 2 na poziomie 31,
+  do 7 na poziomie 99).
+- Krzywą skalibrowano symulatorem „celujący z błędem" (`tools/balance.js`): poziom 31 przechodzi ok. 70%
+  gier, poziom 99 ok. 37%, nigdzie mniej niż 10% (320 gier na poziom kluczowy). Pojedyncze łatwiejsze
+  poziomy (56, 63, 69 i inne) to celowe wcięcia ratujące układy o trudnym ziarnie.
+- `npm run balance -- comet 31 99` symuluje wybrany zakres poziomów Comet.
+
 ## 2026-12-14
 
 ### Pauza zasłania planszę na poziomach na czas (`stars-v15`)

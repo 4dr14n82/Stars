@@ -31,7 +31,8 @@
 - 199 poziomów. Poziomy 100–199 to rozdziały po 10 z jednym motywem (planety, karły, bez przeszkód z wysokim celem,
   planety z karłami), na mapie z nagłówkiem. Gracz celujący: ok. 60–75% na początku rozdziału, ok. 40% na końcu,
   ostatni rozdział ok. 30–35%.
-- Tryb „☄ Comet”: 30 poziomów w stylu bubble shooter (wyrzutnia, odbicia od ścian, opadający sufit, czarne karły od 16).
+- Tryb „☄ Comet”: 99 poziomów w stylu bubble shooter (wyrzutnia, odbicia od ścian, opadający sufit, czarne karły od 16).
+  Krzywa trudności skalibrowana symulatorem: ok. 70% zdawalności na poziomie 31, ok. 37% na 99.
 - APK na Androida (Capacitor) i wersja w przeglądarce na GitHub Pages, którą na iPhonie można dodać do ekranu początkowego.
 
 ## 1. Spin: poziomy 31+
