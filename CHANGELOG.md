@@ -5,6 +5,16 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-17
 
+### Spin: 99 poziomów ze skalibrowaną krzywą trudności (`stars-v18`)
+
+- Mapa Spin ma 99 poziomów zamiast 30. Poziomy 1–30 są bez zmian. Poziomy 31–99: czarne karły od 31
+  (2–4), planety od 61 (7 na 61–70), od 71 mieszane jak w głównym trybie, ale z konfiguracją skalibrowaną
+  pod obrót — blok z przeszkodą w ogóle się nie obraca, więc te same liczby co w głównym trybie są tu
+  o 5–15 pkt proc. trudniejsze.
+- Krzywą skalibrowano symulatorem (gracz celujący, 320 gier na poziom kluczowy): poziom 31 przechodzi ok. 81%
+  gier, 55–60 ok. 55%, poziom 61 ok. 56% (bez skoku trudności na granicy planet), poziom 99 ok. 38%,
+  nigdzie poniżej 30%. Stary zapis postępu sam rozszerza się o nowe poziomy; „∞ Spin bez końca” bez zmian.
+
 ### Comet: 99 poziomów ze skalibrowaną krzywą trudności (`stars-v17`)
 
 - Mapa Comet ma 99 poziomów zamiast 30. Poziomy 1–30 są bez zmian. Poziomy 31–99: 6 klas, 8 rzędów,

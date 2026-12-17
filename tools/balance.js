@@ -10,7 +10,7 @@
 // Usage: npm run balance            (all levels)
 //        npm run balance -- 31 60   (only levels 31-60)
 //        npm run balance -- infinity (waves reached in infinity mode)
-//        npm run balance -- spin     (spin levels 1-30 and endless spin: 2x2 blocks turn instead of swaps)
+//        npm run balance -- spin     (spin levels 1-99 and endless spin: 2x2 blocks turn instead of swaps)
 //        npm run balance -- spin 21 30 (only spin levels 21-30)
 //        npm run balance -- comet    (comet levels: a bubble-shooter, see cometRun)
 //        npm run balance -- comet 31 99 (only comet levels 31-99)
