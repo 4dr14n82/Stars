@@ -81,7 +81,7 @@
     if (!p || !p.unlocked) p = {};
     // infinity / spin: best score and furthest wave in that endless mode (may come from different runs).
     // Older saves: the main map's fields sit at the top level; `twist` was the endless spin record.
-    p = { ...freshMap(), sound: true, infinity: { best: 0, wave: 0 }, ...p };
+    p = { ...freshMap(), sound: true, blur: true, infinity: { best: 0, wave: 0 }, ...p };
     if (!p.spin) p.spin = p.twist || { best: 0, wave: 0 };
     delete p.twist;
     if (!p.spinLevels) p.spinLevels = freshMap();
@@ -212,6 +212,13 @@
   }
   const wait = (ms) => tween({ v: 0 }, { v: 1 }, ms, ease.linear);
 
+  // Soft glow around whatever is drawn next; does nothing when the player turned the blur off.
+  function glow(c, color, blur) {
+    if (!progress.blur) return;
+    c.shadowColor = color;
+    c.shadowBlur = blur;
+  }
+
   // ---------- star sprites ----------
   function polyStar(c, points, outer, inner, rot = -Math.PI / 2) {
     c.beginPath();
@@ -253,8 +260,7 @@
       c.restore();
     }
 
-    c.shadowColor = cls.color;
-    c.shadowBlur = size * 0.16;
+    glow(c, cls.color, size * 0.16);
     const g = c.createRadialGradient(-R * 0.3, -R * 0.35, R * 0.05, 0, 0, R * 1.05);
     g.addColorStop(0, cls.light);
     g.addColorStop(0.45, cls.color);
@@ -329,8 +335,7 @@
       c.beginPath(); c.arc(0, 0, R * 0.95, 0, Math.PI * 2); c.fill();
       c.restore();
       // event horizon
-      c.shadowColor = '#ffb050';
-      c.shadowBlur = cs * 0.25;
+      glow(c, '#ffb050', cs * 0.25);
       c.fillStyle = '#000';
       c.beginPath(); c.arc(0, 0, R * 0.36, 0, Math.PI * 2); c.fill();
       c.shadowBlur = 0;
@@ -382,7 +387,8 @@
       hg.addColorStop(0, 'rgba(255,255,255,0.9)');
       hg.addColorStop(0.35, hexA(cls.color, 0.6));
       hg.addColorStop(1, hexA(cls.color, 0));
-      c.fillStyle = hg;
+      // without the blur: an even disc with a sharp edge, so the star still stands out
+      c.fillStyle = progress.blur ? hg : hexA(cls.color, 0.35);
       c.beginPath(); c.arc(cx, cy, R * 0.95 * pulse, 0, Math.PI * 2); c.fill();
       c.restore();
       drawSprite(c, gem.type, cx, cy, cs * 0.72 * scale);
@@ -402,11 +408,13 @@
     const R = size * 0.36;
     c.save();
     c.translate(cx, cy);
-    const halo = c.createRadialGradient(0, 0, R * 0.8, 0, 0, R * 1.35);
-    halo.addColorStop(0, 'rgba(255,80,60,0.28)');
-    halo.addColorStop(1, 'rgba(255,80,60,0)');
-    c.fillStyle = halo;
-    c.beginPath(); c.arc(0, 0, R * 1.35, 0, Math.PI * 2); c.fill();
+    if (progress.blur) {
+      const halo = c.createRadialGradient(0, 0, R * 0.8, 0, 0, R * 1.35);
+      halo.addColorStop(0, 'rgba(255,80,60,0.28)');
+      halo.addColorStop(1, 'rgba(255,80,60,0)');
+      c.fillStyle = halo;
+      c.beginPath(); c.arc(0, 0, R * 1.35, 0, Math.PI * 2); c.fill();
+    }
     const body = c.createRadialGradient(-R * 0.35, -R * 0.4, R * 0.05, 0, 0, R);
     body.addColorStop(0, '#80869f');
     body.addColorStop(0.45, '#373b52');
@@ -425,8 +433,7 @@
       c.save();
       c.beginPath(); c.arc(0, 0, R * 0.97, 0, Math.PI * 2); c.clip();
       c.strokeStyle = '#ffb36b';
-      c.shadowColor = '#ff6a2a';
-      c.shadowBlur = size * 0.12;
+      glow(c, '#ff6a2a', size * 0.12);
       c.lineWidth = Math.max(1.2, size * 0.035);
       c.lineJoin = 'round';
       for (const path of [
@@ -854,6 +861,19 @@
     });
   }
   syncSoundBtn();
+  // blur on / off: glows around stars and buttons (canvas: glow(), page: body.no-blur in style.css)
+  function syncBlur() {
+    document.body.classList.toggle('no-blur', !progress.blur);
+    $('btn-blur').textContent = `Rozmycie: ${progress.blur ? 'wł.' : 'wył.'}`;
+  }
+  $('btn-blur').addEventListener('click', () => {
+    progress.blur = !progress.blur;
+    saveProgress();
+    syncBlur();
+    sfx.select();
+    drawMenuIcons(); // the star sprites have the glow baked in: draw them again
+  });
+  syncBlur();
 
   // Android back button / browser back: map instead of leaving the app
   history.replaceState({ s: 'root' }, '');
@@ -1010,7 +1030,7 @@
     progress, saveProgress,
     ac, tone, noise, sfx, vibrate,
     ease, tween, updateTweens, wait,
-    drawStarShape, buildSprites, drawSprite, drawSpecial, drawDwarf, drawPlanet, hexA,
+    glow, drawStarShape, buildSprites, drawSprite, drawSpecial, drawDwarf, drawPlanet, hexA,
     DWARF_COLOR, PLANET_PALETTES, obstacleColor,
     particles, rings, beams, popups, spawnParticles, popup, updateEffects, drawEffects, clearEffects,
     modal, hideModal, modalOpen, escapeHtml, howtoOpen, showHowto,

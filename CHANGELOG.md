@@ -5,6 +5,12 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-20
 
+### Rozmycie można wyłączyć (`stars-v22`)
+
+- Nowy przycisk w menu „Rozmycie: wł./wył.”. Po wyłączeniu znikają poświaty wokół gwiazd, karłów, przycisków i napisów
+  oraz rozmycie tła pod oknami. Gwiazda neutronowa ma wtedy równe koło zamiast miękkiej poświaty, a ładowanie supernowej
+  w Binary pokazują ostre linie na brzegach. Ustawienie zapisuje się na urządzeniu; domyślnie rozmycie jest włączone.
+
 ### Android: ekran nie gaśnie podczas gry
 
 - W aplikacji na Androida (APK) ekran nie wygasza się sam, dopóki gra jest na wierzchu. Wersja w przeglądarce bez zmian.

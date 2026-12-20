@@ -251,3 +251,9 @@ svg.clock {
 .modal-stars { font-size: 2.6rem; letter-spacing: 6px; color: #3a4170; margin: 6px 0 8px; }
 .modal-stars .on { color: var(--accent); text-shadow: 0 0 16px rgba(255, 210, 63, .8); }
 .modal-buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+/* ---------- blur switched off in the menu ---------- */
+.no-blur *, .no-blur *::before, .no-blur *::after {
+  box-shadow: none !important; text-shadow: none !important;
+  filter: none !important; backdrop-filter: none !important;
+}

@@ -9,7 +9,7 @@
     $, boardCanvas, ctx, S, progress, saveProgress,
     sfx, tone, noise, vibrate,
     ease, tween, wait,
-    drawSprite, drawSpecial, drawDwarf, drawPlanet, hexA, DWARF_COLOR, PLANET_PALETTES, obstacleColor,
+    glow, drawSprite, drawSpecial, drawDwarf, drawPlanet, hexA, DWARF_COLOR, PLANET_PALETTES, obstacleColor,
     particles, rings, beams, popups, spawnParticles, popup, drawEffects, clearEffects,
     modal, hideModal, modalOpen, show, openMap, camp, CAMPAIGNS, starsOf, syncMenuRecords, confirmExit,
   } = Stars;
@@ -63,8 +63,7 @@
       const { r, c } = S.twistBlock;
       ctx.save();
       ctx.strokeStyle = 'rgba(190,140,255,0.95)';
-      ctx.shadowColor = '#b48cff';
-      ctx.shadowBlur = cs * 0.25;
+      glow(ctx, '#b48cff', cs * 0.25);
       ctx.lineWidth = Math.max(2, cs * 0.05);
       roundRect(c * cs + 2, r * cs + 2, cs * 2 - 4, cs * 2 - 4, cs * 0.3);
       ctx.stroke();

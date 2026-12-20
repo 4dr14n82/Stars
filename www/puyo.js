@@ -64,6 +64,12 @@
     const cs = S.cs;
     const a = (p - 0.5) * (0.5 + 0.2 * Math.sin(S.time / 220));
     const H = L.PUYO_H * cs;
+    if (!progress.blur) { // sharp lines instead of the soft light
+      ctx.fillStyle = `rgba(255,190,90,${Math.min(1, a * 2)})`;
+      ctx.fillRect(OFF * cs, 0, 2, H);
+      ctx.fillRect((SIZE - OFF) * cs - 2, 0, 2, H);
+      return;
+    }
     for (const [x0, x1] of [[OFF, OFF + 1.2], [SIZE - OFF, SIZE - OFF - 1.2]]) {
       const g = ctx.createLinearGradient(x0 * cs, 0, x1 * cs, 0);
       g.addColorStop(0, `rgba(255,190,90,${a})`);
