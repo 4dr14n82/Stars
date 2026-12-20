@@ -38,7 +38,7 @@
   o 5–15 pkt proc. trudniejsze. Gracz celujący: ok. 81% na poziomie 31, ok. 55% na 55–60, ok. 38% na 99, nigdzie
   poniżej 30%. Bez skoku trudności na granicy planet (61).
 - Tryb „✦ Binary": pary dwóch różnych gwiazd spadają na planszę 6×12; 4 tej samej klasy znika,
-  opadające gwiazdy tworzą łańcuchy nabijające energię, a pełny pasek energii pali supernową, która czyści
+  opadające gwiazdy tworzą łańcuchy nabijające energię, a przy pełnym pasku energii gracz sam odpala supernową, która czyści
   najliczniejszą klasę. Gra bez końca z rekordem, sterowanie dotykowe i klawiaturą. Logika przetestowana
   w Node (`tools/binary-test.js`, 73 asercje).
 - APK na Androida (Capacitor) i wersja w przeglądarce na GitHub Pages, którą na iPhonie można dodać do ekranu początkowego.

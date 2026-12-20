@@ -5,6 +5,12 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-20
 
+### Binary: supernowa na żądanie (`stars-v26`)
+
+- Pełny pasek energii nie odpala już supernowej sam. Robi to gracz przyciskiem „✦ Supernowa” pod planszą (Enter na
+  klawiaturze). Im więcej gwiazd jednej klasy na planszy, tym więcej punktów, ale pełny pasek nie zbiera dalszej energii.
+- Przycisk naciśnięty, gdy gwiazdy jeszcze znikają albo spadają, zadziała zaraz po nich, przed następną parą.
+
 ### Binary: większa supernowa (`stars-v25`)
 
 - Przed wybuchem plansza ciemnieje, gwiazdy z niszczonej klasy zapadają się do środka i na moment zapada cisza.

@@ -228,6 +228,11 @@ svg.clock {
 }
 .game-footer { display: flex; gap: 10px; }
 .game-footer .btn[hidden] { display: none; }
+#btn-nova { padding: 10px 24px; font-size: 1rem; }
+#btn-nova.ready {
+  background: linear-gradient(180deg, #ffe27a, #ffb52e); color: #2a1a00; border-color: #ffe9a8;
+  box-shadow: 0 0 18px rgba(255, 200, 60, .6); animation: pulse 1.4s ease-in-out infinite;
+}
 .hud.comet .hud-target-wrap { display: none; }
 
 /* ---------- modal ---------- */

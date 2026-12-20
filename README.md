@@ -62,7 +62,7 @@ Gwiazdki zależą od liczby strzałów (3 za co najwyżej pół strzału na gwia
 z góry na planszę 6×12: stuknięcie obraca parę, przeciągnięcie w bok przesuwa, w dół przyspiesza
 spadek, a szybki ruch w dół lokuje parę natychmiast (na klawiaturze: ← → ↓, spacja, ↑/X, Z).
 Połączenie 4 gwiazd tej samej klasy je czyści, a gwiazdy, które opadły, tworzą łańcuchy — każdy
-dalszy łańcuch daje więcej punktów i energii. Pełny pasek energii (60) odpala supernową, która
+dalszy łańcuch daje więcej punktów i energii. Przy pełnym pasku energii (60) przycisk pod planszą (albo Enter) odpala supernową, która
 czyści najliczniejszą klasę na planszy. Gra kończy się, gdy gwiazdy sięgną góry; rekord zapisuje
 się na urządzeniu.
 

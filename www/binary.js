@@ -1,6 +1,6 @@
 // Stars — "Binary" mode: pairs of two different stars fall on a 6x12
 // field; connect 4 of a class to clear them. Cascades (chains) build an energy meter; a full
-// meter fires a supernowa that clears the most frequent class on the board. Endless: score and
+// meter lets the player fire a supernowa that clears the most frequent class. Endless: score and
 // record, no level map.
 // Depends on core.js (window.Stars) and the pure binary* functions in logic.js.
 (() => {
@@ -216,7 +216,7 @@
     drawTrails();
 
     // active pair
-    if (S.piece) drawPair(S.piece, 1);
+    if (S.piece) drawPair(S.piece, fx.nova ? 0.35 : 1);
 
     // next pair in the right margin column (two different classes)
     const nx = (SIZE - 0.5) * cs;
@@ -271,7 +271,10 @@
     $('hud-target').textContent = '∞';
     $('hud-progress').style.width = `${Math.min(100, (S.patk / BINARY_ATK_MAX) * 100)}%`;
     $('hud-total').hidden = false;
-    $('hud-total').textContent = `Energia: ${S.patk} / ${BINARY_ATK_MAX}`;
+    const ready = S.patk >= BINARY_ATK_MAX && !S.over;
+    $('hud-total').textContent = ready ? 'Supernowa gotowa!' : `Energia: ${S.patk} / ${BINARY_ATK_MAX}`;
+    $('btn-nova').disabled = !ready;
+    $('btn-nova').classList.toggle('ready', ready);
     $('hud-moves').textContent = S.plocks;
     $('hud-moves-label').textContent = 'par';
   }
@@ -296,6 +299,7 @@
     S.pb = L.binaryCreateBoard();
     S.score = 0;
     S.patk = 0;
+    S.pfire = false;
     S.plocks = 0;
     S.pacc = 0;
     S.over = false;
@@ -319,7 +323,8 @@
       'Spadające pary — dwie różne gwiazdy — lądują na planszy 6×12.<br>' +
       'Połącz <b>4 gwiazdy tej samej klasy</b>, znikną, a gwiazdy nad nimi opadają i tworzą łańcuchy — ' +
       'każdy dalszy łańcuch daje więcej punktów i więcej energii.<br>' +
-      'Pełny pasek energii odpala <b>supernową</b>: czyści ona najliczniejszą klasę na planszy.<br><br>' +
+      'Przy pełnym pasku energii odpalasz <b>supernową</b> przyciskiem pod planszą, kiedy chcesz: ' +
+      'czyści ona najliczniejszą klasę na planszy.<br><br>' +
       '<small>Stuknij: obrót pary. Przeciągnij w bok: ruch. Przeciągnij w dół: przyspieszony spadek, ' +
       'a szybki ruch w dół: natychmiastowe lądowanie. Gra kończy się, gdy gwiazdy sięgną góry.</small>' +
       (rec.best ? `<br><br>Rekord: <b>${rec.best}</b> pkt` : ''),
@@ -340,6 +345,7 @@
 
   async function gameOver() {
     S.over = true;
+    updateHUD();
     sfx.lose();
     const newRecord = saveBinaryRecord();
     await wait(400);
@@ -412,7 +418,12 @@
       updateHUD();
     }
     if (chain) {
-      S.patk += L.binaryAttack(chain, clearedTotal);
+      const before = S.patk;
+      S.patk = Math.min(BINARY_ATK_MAX, before + L.binaryAttack(chain, clearedTotal)); // a full meter waits for the player
+      if (before < BINARY_ATK_MAX && S.patk >= BINARY_ATK_MAX) {
+        sfx.create();
+        popup('Supernowa gotowa!', SIZE * S.cs / 2, L.BINARY_H * S.cs * 0.2, '#ffe08a', 0.5);
+      }
       updateHUD();
     }
     return chain;
@@ -426,7 +437,7 @@
     }));
   }
 
-  // The energy meter is full: clear every gem of the most frequent class, then resolve again.
+  // Fired by the player with a full meter: clear every gem of the most frequent class, then resolve again.
   async function supernova() {
     const counts = new Array(BINARY_TYPES).fill(0);
     for (let r = 0; r < L.BINARY_H; r++) {
@@ -437,8 +448,10 @@
     }
     let type = -1;
     for (let t = 0; t < BINARY_TYPES; t++) if (counts[t] > (type < 0 ? 0 : counts[type])) type = t;
+    if (type < 0) return; // an empty board: keep the energy
     S.patk = 0;
-    if (type < 0 || counts[type] === 0) { updateHUD(); return; }
+    $('btn-nova').disabled = true; // spent right away; the meter itself empties with the blast
+    $('btn-nova').classList.remove('ready');
     const cells = [];
     for (let r = 0; r < L.BINARY_H; r++) {
       for (let c = 0; c < L.BINARY_W; c++) {
@@ -503,6 +516,31 @@
     await cascade(); // whatever the supernowa dropped can chain again
   }
 
+  // The button (or Enter). While stars are still clearing or falling the shot waits for them,
+  // and goes off before the next pair appears, so a last-moment press still saves the run.
+  async function fireNova() {
+    if (Stars.active !== 'binary' || S.screen !== 'game' || S.over || modalOpen() || S.patk < BINARY_ATK_MAX) return;
+    S.pfire = true;
+    if (S.busy) return;
+    S.busy = true;
+    S.pdrag = null;
+    await runNova();
+    S.pacc = 0;
+    S.busy = false;
+    updateHUD();
+  }
+  async function runNova() {
+    while (S.pfire && S.patk >= BINARY_ATK_MAX && !S.over) {
+      S.pfire = false;
+      await supernova();
+    }
+    S.pfire = false;
+  }
+  $('btn-nova').addEventListener('click', (e) => {
+    e.currentTarget.blur(); // otherwise space and Enter would press the button again
+    fireNova();
+  });
+
   // ---------- locking and the fall clock ----------
   async function lockPiece() {
     S.busy = true;
@@ -526,7 +564,7 @@
     S.plocks++;
     await wait(130);
     await cascade();
-    while (S.patk >= BINARY_ATK_MAX && !S.over) await supernova();
+    await runNova();
     if (!S.over) {
       spawnPiece();
       if (L.binaryGameOver(S.pb, S.piece)) { await gameOver(); return; }
@@ -628,11 +666,16 @@
 
   // ---------- keyboard controls ----------
   // Mirrors the touch controls: arrows move the pair / soft drop, space hard drops,
-  // up or X rotates clockwise, Z rotates counter-clockwise.
+  // up or X rotates clockwise, Z rotates counter-clockwise, Enter fires the supernowa.
   function keydown(e) {
     if (Stars.active !== 'binary' || S.screen !== 'game' || modalOpen() || document.hidden) return;
-    if (S.busy || S.over || !S.piece) return;
     const k = e.code;
+    if (k === 'Enter') {
+      e.preventDefault();
+      if (!e.repeat) fireNova();
+      return;
+    }
+    if (S.busy || S.over || !S.piece) return;
     if (k === 'ArrowLeft' || k === 'ArrowRight') {
       e.preventDefault();
       const s = k === 'ArrowLeft' ? -1 : 1;

@@ -54,7 +54,8 @@
     piece: null, // falling pair: { type, r, c, dir }
     pnext: 0, // class of the next pair's pivot (preview)
     pnext2: 0, // class of the next pair's child (preview)
-    patk: 0, // energy meter; full = supernowa
+    patk: 0, // energy meter; full = the supernowa can be fired
+    pfire: false, // the player asked for the supernowa; it goes off as soon as the board is still
     plocks: 0, // pairs locked this run (drives the fall speed)
     pacc: 0, // ms accumulator for the fall step
     cur: null, // star in the launcher: { type, gem } ...
@@ -1039,7 +1040,7 @@
     layout, render, updateHUD, openLevel, confirmExit,
     modes: {},
     active: 'board',
-    setMode(name) { Stars.active = name; },
+    setMode(name) { Stars.active = name; $('btn-nova').hidden = name !== 'binary'; },
     mode() { return Stars.modes[Stars.active] || null; },
   };
 
