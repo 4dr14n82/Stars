@@ -5,6 +5,11 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-20
 
+### Binary: wolniejsze spadanie (`stars-v23`)
+
+- Para spada na starcie co 0,85 s na pole (było 0,7 s) i przyspiesza łagodniej: najszybsze tempo to 0,25 s na pole
+  po 100 parach (było 0,15 s już po 28).
+
 ### Rozmycie można wyłączyć (`stars-v22`)
 
 - Nowy przycisk w menu „Rozmycie: wł./wył.”. Po wyłączeniu znikają poświaty wokół gwiazd, karłów, przycisków i napisów

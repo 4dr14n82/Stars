@@ -20,8 +20,8 @@
   const PUYO_TYPES = 4; // star classes in play (of the six in CLASSES)
   const PUYO_ATK_MAX = 60; // energy needed to fire the supernowa
   const OFF = (SIZE - L.PUYO_W) / 2; // the 6-wide field sits centered in the 8-wide canvas
-  // Fall step: starts slow, one notch faster per locked pair, down to 150 ms.
-  const fallInterval = () => Math.max(150, 700 - S.plocks * 20);
+  // Fall step: starts slow, one notch faster per locked pair, down to 250 ms after 100 pairs.
+  const fallInterval = () => Math.max(250, 850 - S.plocks * 6);
 
   // ---------- screen effects ----------
   // Timed against S.time, so they fade by themselves even while the game is busy.
