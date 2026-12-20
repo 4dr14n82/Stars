@@ -178,7 +178,7 @@ Przegląd, co daje wyjście albo pauza (2026-12-14):
 
 ## Testy i narzędzia
 
-- **Supernowa: logika testowana w Node od pierwszego dnia (2026-12-17).** Czysta logika trybu
+- **Binary (do v20 „Supernowa”): logika testowana w Node od pierwszego dnia (2026-12-17).** Czysta logika trybu
   (pary, kolizje, obrót z kopniakami, grawitacja, grupowanie) od razu trafiła do `www/logic.js`,
   więc testy dało pisać bez przeglądarki: `node tools/puyo-test.js`, 73 asercje, w tym determinizm
   z ziarna `mulberry32`. Późniejsza zmiana „pary z dwóch różnych klas" objęła tylko `puyoPair`,

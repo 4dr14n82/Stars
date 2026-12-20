@@ -5,6 +5,15 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-20
 
+### Android: ekran nie gaśnie podczas gry
+
+- W aplikacji na Androida (APK) ekran nie wygasza się sam, dopóki gra jest na wierzchu. Wersja w przeglądarce bez zmian.
+
+### Tryb Supernowa nazywa się teraz Binary (`stars-v21`)
+
+- Nowa nazwa w menu i opisach: układ podwójny (ang. *binary star*) to para gwiazd krążących wokół siebie, jak pary,
+  które spadają w tym trybie. „Supernowa” to odtąd tylko wybuch przy pełnym pasku energii. Rekord zostaje.
+
 ### Supernowa: nowy tryb ze spadającymi parami gwiazd (`stars-v20`)
 
 - Nowy tryb z menu (przycisk „✦ Supernowa"): pary dwóch różnych gwiazd spadają na planszę 6×12.

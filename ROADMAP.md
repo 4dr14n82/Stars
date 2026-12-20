@@ -37,7 +37,7 @@
   skalibrowaną pod obrót — blok z przeszkodą w ogóle się nie obraca, więc te same liczby co w głównym trybie są tu
   o 5–15 pkt proc. trudniejsze. Gracz celujący: ok. 81% na poziomie 31, ok. 55% na 55–60, ok. 38% na 99, nigdzie
   poniżej 30%. Bez skoku trudności na granicy planet (61).
-- Tryb „✦ Supernowa": pary dwóch różnych gwiazd spadają na planszę 6×12; 4 tej samej klasy znika,
+- Tryb „✦ Binary": pary dwóch różnych gwiazd spadają na planszę 6×12; 4 tej samej klasy znika,
   opadające gwiazdy tworzą łańcuchy nabijające energię, a pełny pasek energii pali supernową, która czyści
   najliczniejszą klasę. Gra bez końca z rekordem, sterowanie dotykowe i klawiaturą. Logika przetestowana
   w Node (`tools/puyo-test.js`, 73 asercje).

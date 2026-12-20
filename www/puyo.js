@@ -1,4 +1,4 @@
-// Stars — "Supernowa" mode (the genre is puyo): pairs of two different stars fall on a 6x12
+// Stars — "Binary" mode (the genre is puyo): pairs of two different stars fall on a 6x12
 // field; connect 4 of a class to clear them. Cascades (chains) build an energy meter; a full
 // meter fires a supernowa that clears the most frequent class on the board. Endless: score and
 // record, no level map. The internal mode key stays 'puyo' (genre of the mechanic).
@@ -221,7 +221,7 @@
 
   function openPuyo() {
     const rec = progress.puyo;
-    modal('✦ Supernowa',
+    modal('✦ Binary',
       'Spadające pary — dwie różne gwiazdy — lądują na planszy 6×12.<br>' +
       'Połącz <b>4 gwiazdy tej samej klasy</b>, znikną, a gwiazdy nad nimi opadają i tworzą łańcuchy — ' +
       'każdy dalszy łańcuch daje więcej punktów i więcej energii.<br>' +
