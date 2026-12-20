@@ -5,6 +5,15 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-20
 
+### Binary: większa supernowa (`stars-v25`)
+
+- Przed wybuchem plansza ciemnieje, gwiazdy z niszczonej klasy zapadają się do środka i na moment zapada cisza.
+- Fala uderzeniowa odpycha pozostałe gwiazdy, a po wybuchu zostaje gasnąca mgławica w kolorze zniszczonej klasy
+  (przy wyłączonym rozmyciu: ostre, rozlatujące się iskry).
+- Narastający pomruk, głęboki huk z pogłosem i wibracja w tym samym rytmie.
+- Każda kolejna supernowa w tej samej grze jest mocniejsza, aż do szóstej, i ma swój numer w napisie.
+- Przy systemowym ograniczaniu ruchu gwiazdy kurczą się w miejscu, a fala ich nie odpycha. Punkty bez zmian.
+
 ### Porządki w nazwach trybu Binary (`stars-v24`)
 
 - Pliki, kod i dokumentacja używają już tylko nazwy Binary. Bez zmian w grze; rekord ze starszych wersji przechodzi sam.

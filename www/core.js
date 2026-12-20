@@ -127,7 +127,7 @@
     o.start(t0);
     o.stop(t0 + dur + 0.02);
   }
-  function noise(dur, vol = 0.25) {
+  function noise(dur, vol = 0.25, delay = 0) {
     const a = ac();
     if (!a) return;
     const buf = a.createBuffer(1, Math.floor(a.sampleRate * dur), a.sampleRate);
@@ -141,7 +141,7 @@
     g.gain.value = vol;
     src.buffer = buf;
     src.connect(f).connect(g).connect(a.destination);
-    src.start();
+    src.start(a.currentTime + delay);
   }
   const sfx = {
     select: () => tone(880, 0.06, 'sine', 0.06),

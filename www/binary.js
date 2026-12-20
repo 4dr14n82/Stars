@@ -12,7 +12,7 @@
     $, boardCanvas, ctx, S, progress, saveProgress,
     sfx, tone, noise, vibrate,
     ease, tween, wait,
-    drawSprite, hexA,
+    glow, drawSprite, hexA,
     rings, spawnParticles, popup, drawEffects, clearEffects,
     modal, hideModal, modalOpen, escapeHtml, show, syncMenuRecords, updateHUD,
   } = Stars;
@@ -27,7 +27,13 @@
   // Timed against S.time, so they fade by themselves even while the game is busy.
   // Shake and flash are skipped when the system asks for reduced motion.
   const calm = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
-  const fx = { shake: null, flash: null, trails: [] };
+  const fx = { shake: null, flash: null, trails: [], nova: null, wave: null, nebula: null, novas: 0 };
+  // supernowa: centre of the field in cells, length of the collapse and of the silence, wave delay per cell
+  const NOVA_C = (L.BINARY_W - 1) / 2;
+  const NOVA_R = (L.BINARY_H - 1) / 2;
+  const NOVA_PULL = 700;
+  const NOVA_HUSH = 170;
+  const WAVE_MS = 42;
   const fade = (e) => (e ? Math.max(0, 1 - (S.time - e.t0) / e.dur) : 0); // 1 -> 0 over the effect's life
   function shake(amp, dur) { // amp in cells
     if (!calm.matches && amp >= (fx.shake ? fx.shake.amp * fade(fx.shake) : 0)) fx.shake = { amp, dur, t0: S.time };
@@ -36,7 +42,8 @@
     if (!calm.matches) fx.flash = { color, alpha, dur, t0: S.time };
   }
   function resetFx() {
-    fx.shake = fx.flash = null;
+    fx.shake = fx.flash = fx.nova = fx.wave = fx.nebula = null;
+    fx.novas = 0;
     fx.trails.length = 0;
   }
 
@@ -54,6 +61,84 @@
       const w = cs * 0.6 * fade(t);
       ctx.fillRect(t.x * cs - w / 2, t.y0 * cs, w, (t.y1 - t.y0) * cs);
     }
+    ctx.restore();
+  }
+
+  // How far the shock wave pushes a star away from the centre right now (in cells).
+  function waveShift(g) {
+    if (!fx.wave) return null;
+    const dx = g.x - NOVA_C;
+    const dy = g.y - NOVA_R;
+    const d = Math.hypot(dx, dy) || 1;
+    const t = (S.time - fx.wave.t0 - d * WAVE_MS) / 340;
+    if (t <= 0 || t >= 1) return null;
+    const push = fx.wave.amp * Math.sin(t * Math.PI) * (1 - t * 0.4);
+    return { x: (dx / d) * push, y: (dy / d) * push };
+  }
+
+  // What the blast leaves behind: a fading cloud in the colour of the destroyed class,
+  // or sharp drifting sparks when the player turned the blur off. Positions in cells from the centre.
+  function makeNebula(color, power) {
+    const spot = (far) => {
+      const a = Math.random() * Math.PI * 2;
+      const d = Math.sqrt(Math.random()) * far;
+      return { x: Math.cos(a) * d * 0.6, y: Math.sin(a) * d };
+    };
+    return {
+      color, power, t0: S.time, dur: 5500,
+      clouds: Array.from({ length: 7 }, (_, i) => ({ ...spot(3.5), r: 1.6 + Math.random() * 1.6, warm: i % 3 === 0 })),
+      sparks: Array.from({ length: Math.round(55 * power) }, (_, i) => ({ ...spot(6), size: 0.025 + Math.random() * 0.04, warm: i % 3 === 0 })),
+    };
+  }
+  function drawNebula() {
+    const n = fx.nebula;
+    if (!n) return;
+    const left = fade(n);
+    if (!left) { fx.nebula = null; return; }
+    const cs = S.cs;
+    const grow = 1 + (1 - left) * 0.5;
+    const at = (p) => [(NOVA_C + OFF + 0.5 + p.x * grow) * cs, (NOVA_R + 0.5 + p.y * grow) * cs];
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    if (progress.blur) {
+      for (const p of n.clouds) {
+        const [x, y] = at(p);
+        const R = p.r * grow * cs;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, R);
+        g.addColorStop(0, hexA(p.warm ? '#ffb070' : n.color, 0.2 * left));
+        g.addColorStop(1, hexA(p.warm ? '#ffb070' : n.color, 0));
+        ctx.fillStyle = g;
+        ctx.fillRect(x - R, y - R, R * 2, R * 2);
+      }
+    } else {
+      for (const p of n.sparks) {
+        const [x, y] = at(p);
+        ctx.fillStyle = hexA(p.warm ? '#ffe08a' : n.color, 0.75 * left);
+        ctx.beginPath(); ctx.arc(x, y, p.size * cs, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  // Collapse before the blast: a dark veil over the field, the doomed stars above it and a bright core.
+  function drawNova() {
+    const n = fx.nova;
+    if (!n) return;
+    const cs = S.cs;
+    const inn = Math.min(1, (S.time - n.t0) / NOVA_PULL);
+    const out = n.burst ? Math.max(0, 1 - (S.time - n.burst) / 250) : 1;
+    ctx.fillStyle = `rgba(2,3,12,${0.72 * inn * out})`;
+    ctx.fillRect(-cs, -cs, (SIZE + 2) * cs, (L.BINARY_H + 2) * cs);
+    if (n.burst) return;
+    for (const g of n.gems) drawBinaryGem(g);
+    const R = cs * 0.5 * n.power * inn ** 3 * (1 + 0.08 * Math.sin(S.time / 18));
+    if (R < 0.5) return;
+    ctx.save();
+    glow(ctx, n.color, cs * 0.6);
+    ctx.fillStyle = n.color;
+    ctx.beginPath(); ctx.arc((NOVA_C + OFF + 0.5) * cs, (NOVA_R + 0.5) * cs, R, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc((NOVA_C + OFF + 0.5) * cs, (NOVA_R + 0.5) * cs, R * 0.7, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
 
@@ -98,6 +183,7 @@
       }
     }
 
+    drawNebula();
     drawCharge();
 
     // danger line: the spawn zone is rows 0-1, gems reaching row 2 are close to losing
@@ -121,11 +207,12 @@
       for (let r = 0; r < L.BINARY_H; r++) {
         for (let c = 0; c < L.BINARY_W; c++) {
           const g = S.pb[r][c];
-          if (g) drawBinaryGem(g);
+          if (g && !(fx.nova && fx.nova.gems.has(g))) drawBinaryGem(g);
         }
       }
     }
 
+    drawNova();
     drawTrails();
 
     // active pair
@@ -166,7 +253,8 @@
     if (g.a <= 0 || g.s <= 0) return;
     const cs = S.cs;
     ctx.globalAlpha = Math.max(0, Math.min(1, g.a));
-    drawSprite(ctx, g.type, (g.x + OFF + 0.5) * cs, (g.y + 0.5) * cs, cs * 0.92 * g.s);
+    const w = waveShift(g) || { x: 0, y: 0 };
+    drawSprite(ctx, g.type, (g.x + w.x + OFF + 0.5) * cs, (g.y + w.y + 0.5) * cs, cs * 0.92 * g.s);
     ctx.globalAlpha = 1;
   }
 
@@ -361,38 +449,57 @@
     const color = CLASSES[type].color;
     const mx = SIZE * S.cs / 2;
     const my = L.BINARY_H * S.cs / 2;
-    // charge: rings close in on the centre while the doomed stars swell
-    tone(90, 0.45, 'sawtooth', 0.07, 420);
-    for (let i = 0; i < 2; i++) {
-      rings.push({ x: mx, y: my, r0: S.cs * (5 - i * 1.5), r1: S.cs * 0.2, life: 0, max: 420, color });
+    // every supernowa of a run is a bit stronger than the last one, up to the sixth
+    const nth = ++fx.novas;
+    const power = 1 + 0.12 * Math.min(nth - 1, 5);
+
+    // collapse: the field darkens, the doomed stars are sucked into a growing core, the rumble rises
+    fx.nova = { gems: new Set(cells.map((x) => x.gem)), color, power, t0: S.time, burst: 0 };
+    for (let i = 0; i < 7; i++) tone(48 + i * 11, 0.17, 'sawtooth', 0.02 + i * 0.014, null, i * 0.1);
+    tone(120, 0.7, 'triangle', 0.05, 520);
+    vibrate([10, 90, 15, 85, 20, 80, 30, 70, 40, 60, 50, 50, 60]);
+    for (let i = 0; i < 3; i++) {
+      rings.push({ x: mx, y: my, r0: S.cs * (6 - i * 1.5), r1: S.cs * 0.3, life: 0, max: NOVA_PULL - i * 60, color });
     }
-    await Promise.all(cells.map(({ gem }) => tween(gem, { s: 1.2 }, 420, ease.inQuad)));
-    // blast: flash, shake and shock waves; the stars burst in the order the wave reaches them
-    tone(150, 0.6, 'sawtooth', 0.12, 40);
-    noise(0.5, 0.3);
-    vibrate([40, 30, 60]);
-    flash('#fff1c4', 0.6, 450);
-    shake(0.3, 650);
-    popup('SUPERNOWA!', mx, L.BINARY_H * S.cs * 0.4, '#ffe08a', 0.8);
-    [['#ffffff', 500], ['#ffe08a', 700], [color, 900]].forEach(([ringColor, max]) => {
-      rings.push({ x: mx, y: my, r0: S.cs * 0.4, r1: L.BINARY_H * S.cs * 0.6, life: 0, max, color: ringColor });
-    });
-    spawnParticles(mx, my, '#ffe08a', 40);
-    const anims = cells.map(async ({ r, c, gem }) => {
-      const x = (c + OFF + 0.5) * S.cs;
-      const y = (r + 0.5) * S.cs;
-      await wait(1 + Math.hypot(x - mx, y - my) / S.cs * 35);
-      spawnParticles(x, y, color, 10);
-      spawnParticles(x, y, '#ffffff', 3);
-      return tween(gem, { s: 0, a: 0 }, 220, ease.inQuad);
-    });
-    const pts = cells.length * 20;
-    S.score += pts;
-    await Promise.all(anims);
+    await Promise.all(cells.map(({ r, c, gem }) => {
+      const delay = (9 - Math.hypot(c - NOVA_C, r - NOVA_R)) * 22; // the far ones leave first, all arrive together
+      const to = calm.matches ? { s: 0.2 } : { x: NOVA_C, y: NOVA_R, s: 0.3 };
+      return tween(gem, to, NOVA_PULL - Math.max(0, delay), ease.inCubic, Math.max(0, delay));
+    }));
+    await wait(NOVA_HUSH); // a breath of silence makes the blast feel bigger
+
+    // blast: boom with a long echo, flash, shock waves; the wave pushes the surviving stars aside
     for (const { r, c } of cells) S.pb[r][c] = null;
+    fx.nova.burst = S.time;
+    tone(95, 0.9, 'sine', 0.34, 28);
+    tone(190, 0.5, 'sawtooth', 0.12, 40);
+    noise(0.7, 0.4);
+    noise(1.7, 0.12, 0.22);
+    tone(62, 1.5, 'sine', 0.13, 30, 0.3);
+    vibrate([Math.round(110 * power), 40, 60, 50, 30, 60, 15]);
+    flash('#fff1c4', 0.6, 380 + 110 * power);
+    shake(0.3 * power, 600 * power);
+    fx.wave = calm.matches ? null : { t0: S.time, amp: 0.42 * power };
+    fx.nebula = makeNebula(color, power);
+    popup(nth > 1 ? `SUPERNOWA ×${nth}!` : 'SUPERNOWA!', mx, L.BINARY_H * S.cs * 0.4, '#ffe08a', nth > 1 ? 0.68 : 0.8);
+    const waves = [['#ffffff', 500], ['#ffe08a', 700], [color, 900], ['#ffffff', 1100], [color, 1300]];
+    waves.slice(0, 2 + Math.min(nth, 3)).forEach(([ringColor, max]) => {
+      rings.push({ x: mx, y: my, r0: S.cs * 0.4, r1: L.BINARY_H * S.cs * 0.6 * power, life: 0, max, color: ringColor });
+    });
+    spawnParticles(mx, my, '#ffe08a', Math.round(40 * power));
+    spawnParticles(mx, my, color, Math.round(30 * power));
+    S.score += cells.length * 20;
+    updateHUD();
+    // sparks where the stars used to be, as the wave gets there
+    await Promise.all(cells.map(async ({ r, c }) => {
+      await wait(1 + Math.hypot(c - NOVA_C, r - NOVA_R) * WAVE_MS);
+      spawnParticles((c + OFF + 0.5) * S.cs, (r + 0.5) * S.cs, color, Math.round(8 * power));
+    }));
+    await wait(200); // let the pushed stars swing back before they fall
+    fx.nova = null;
     await fallAnims(L.binaryGravity(S.pb));
     updateHUD();
-    await wait(250);
+    await wait(120);
     await cascade(); // whatever the supernowa dropped can chain again
   }
 
