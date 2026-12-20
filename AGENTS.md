@@ -11,8 +11,10 @@ Ten sam katalog `www/` trafia do APK na Androida (Capacitor 9) i na GitHub Pages
 - Pliki JS są zwykłymi skryptami, nie modułami ES, żeby gra działała też z `file://`. Nie dodawaj `import` ani `export`.
 - `www/logic.js` to czysta logika planszy bez DOM i rysowania. W przeglądarce eksportuje `window.StarsLogic`, a w Node
   `module.exports`. Nowa logika gry trafia tutaj, żeby dało się ją testować w Node.
-- `www/game.js` odpowiada za rysowanie, animacje (tweeny na Promise), dotyk, dźwięk z WebAudio, ekrany i zapis postępu
-  (`localStorage`, klucz `stars-progress-v1`). Zmiana kształtu zapisu musi czytać stare zapisy albo zmienić klucz.
+- `www/core.js` to rdzeń: stan (`S`), ekrany, dźwięk z WebAudio, animacje (tweeny na Promise) i rejestr trybów
+  `Stars.modes`. Każdy tryb ma własny plik: `www/board.js` (match-3, poziomy, Infinity, Spin), `www/comet.js`,
+  `www/puyo.js` (Supernowa). Rdzeń zajmuje się też zapisem postępu (`localStorage`, klucz `stars-progress-v1`).
+  Zmiana kształtu zapisu musi czytać stare zapisy albo zmienić klucz.
 - Do debugowania w przeglądarce służy `window.__starsDebug()`, który zwraca stan gry (plansza, wynik, ruchy, `L` = logika).
 
 ## Język
@@ -28,7 +30,8 @@ npm run apk            # buduje stars-debug.apk (Android SDK + JDK 21)
 npm run install-phone  # adb install na podłączony telefon
 ```
 
-Repo nie ma testów jednostkowych. Logikę sprawdzaj skryptem w Node, który wczytuje `www/logic.js`. Grę sprawdzaj w przeglądarce
+Repo nie ma frameworka testów. Logikę trybu Supernowa sprawdza `node tools/puyo-test.js` (czyta `www/logic.js`).
+Resztę logiki sprawdzaj skryptem w Node, który wczytuje `www/logic.js`. Grę sprawdzaj w przeglądarce
 na wąskim, pionowym ekranie, bo to gra na telefon.
 
 ## Zasady przy zmianach

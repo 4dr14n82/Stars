@@ -178,6 +178,21 @@ Przegląd, co daje wyjście albo pauza (2026-12-14):
 
 ## Testy i narzędzia
 
+- **Supernowa: logika testowana w Node od pierwszego dnia (2026-12-17).** Czysta logika trybu
+  (pary, kolizje, obrót z kopniakami, grawitacja, grupowanie) od razu trafiła do `www/logic.js`,
+  więc testy dało pisać bez przeglądarki: `node tools/puyo-test.js`, 73 asercje, w tym determinizm
+  z ziarna `mulberry32`. Późniejsza zmiana „pary z dwóch różnych klas" objęła tylko `puyoPair`,
+  `puyoLock` i testy — reszta logiki bez zmian.
+- **Zielone testy logiki nie wystarczyły (2026-12-20).** 66 asercji przechodziło, a w grze połówka pary wisiała nad
+  pustką (grawitacja ruszała dopiero po wyczyszczeniu grupy) i gra nie czekała na animację spadania (`await` na
+  tablicy obietnic nie czeka, trzeba `Promise.all`). Kaskada w `www/puyo.js` powtarza kroki `puyoResolve` z animacją,
+  więc zmianę kolejności trzeba robić w obu miejscach i sprawdzać w przeglądarce.
+- **Losowanie pary „przesuń o 1, gdy klasy równe” nie jest równe:** sąsiednie klasy wypadały w ok. 19% par, pozostałe
+  w ok. 12%. Druga klasa losowana z pozostałych `n − 1` daje równe szanse.
+- **Klawiaturę testuje się syntetycznym `KeyboardEvent`** (`window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }))`):
+  gra nasłuchuje `keydown` na `window`, więc wystarczy wywołanie z skryptu testowego, bez fokusu.
+  W syntetycznych testach przeglądarki komunikat `navigator.vibrate` w konsoli („user hasn't
+  tapped") jest nieistotny — po prawdziwym dotyku wibracje działają.
 - **Stan planszy na żądanie:** `window.__starsDebug().L` to ten sam obiekt logiki, którego używa gra. Podmiana np.
   `L.findPossibleMove` na jedno wywołanie pozwala wymusić „brak ruchów” bez kodu testowego w grze. Funkcje wewnątrz
   `logic.js` (np. `shuffle`) wołają swoje lokalne wersje, więc dalej działają.

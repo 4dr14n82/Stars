@@ -3,6 +3,29 @@
 Zmiany w grze Stars, od najnowszych. Wnioski z symulacji i testów są w [FINDINGS.md](FINDINGS.md), plany w [ROADMAP.md](ROADMAP.md).
 W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
+## 2026-12-20
+
+### Supernowa: nowy tryb ze spadającymi parami gwiazd (`stars-v20`)
+
+- Nowy tryb z menu (przycisk „✦ Supernowa"): pary dwóch różnych gwiazd spadają na planszę 6×12.
+  Połączenie 4 gwiazd tej samej klasy je czyści, a gwiazdy, które opadły, tworzą łańcuchy —
+  każdy dalszy łańcuch daje więcej punktów i więcej energii. Pełny pasek energii (60) odpala
+  supernową, która czyści najliczniejszą klasę na planszy. Gra bez końca; rekord zapisuje się
+  na urządzeniu.
+- Para położona na krawędzi nie wisi: połówka bez podparcia spada i może tam domknąć grupę.
+- Efekty: smuga za parą zrzuconą w dół, rozbłysk i wstrząs planszy rosnące z łańcuchem, poświata na brzegach
+  od połowy paska energii, a supernowa najpierw się ładuje, potem wybucha falami uderzeniowymi. Gdy system
+  ma włączone ograniczanie ruchu, wstrząsów i rozbłysków nie ma.
+- Sterowanie dotykowe: stuknięcie obraca parę, przeciągnięcie w bok przesuwa, w dół przyspiesza
+  spadek, szybki ruch w dół lokuje parę natychmiast, przeciągnięcie w górę obraca w drugą stronę.
+  Klawiatura: ← → ruch, ↓ przyspieszony spadek (na dole lokuje), spacja natychmiastowe lądowanie,
+  ↑ lub X obrót, Z obrót odwrotny.
+- Logika trybu (pary, kolizje, obrót, grawitacja, łańcuchy) siedzi w `www/logic.js` i ma testy
+  w Node: `node tools/puyo-test.js` (73 asercje).
+- Refaktoryzacja bez zmian dla gracza: `www/game.js` rozłożone na `www/core.js` (rdzeń: stan,
+  ekrany, dźwięk, rejestr trybów), `www/board.js` (match-3, poziomy, Infinity, Spin), `www/comet.js`
+  i `www/puyo.js` (Supernowa).
+
 ## 2026-12-17
 
 ### Spin: 99 poziomów ze skalibrowaną krzywą trudności (`stars-v18`)

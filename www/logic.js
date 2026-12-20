@@ -935,6 +935,185 @@
     return Math.ceil(cometCells(b).filter((x) => x.gem.type >= 0).length * COMET_PAR);
   }
 
+  // ---------- puyo mode: pairs of stars fall on a 6x12 board ----------
+  // rows[r][c], bottom row is r = PUYO_H - 1; gravity pulls toward higher r.
+  // A piece is { type, r, c, dir }: (r, c) is the pivot cell, dir points at the attached child star.
+  // dir indexes PUYO_DIRS = up, right, down, left. A pair spawns with the child below the pivot (dir 2).
+  const PUYO_W = 6;
+  const PUYO_H = 12;
+  const PUYO_DIRS = [[-1, 0], [0, 1], [1, 0], [0, -1]];
+
+  // Row the pivot of a new piece appears in.
+  function puyoSpawnRow() {
+    return 0;
+  }
+
+  function puyoCreateBoard() {
+    const board = [];
+    for (let r = 0; r < PUYO_H; r++) board.push(new Array(PUYO_W).fill(null));
+    return board;
+  }
+
+  // A pair of two different classes: the pivot's type and the child's type.
+  function puyoPair(rng, nTypes) {
+    const type = Math.floor(rng() * nTypes);
+    let type2 = Math.floor(rng() * (nTypes - 1)); // drawn from the other classes, all equally likely
+    if (type2 >= type) type2++;
+    return { type, type2 };
+  }
+
+  // New pair of random classes in [0, nTypes), pivot at (0, 2), child below it.
+  function puyoSpawn(board, rng, nTypes) {
+    const { type, type2 } = puyoPair(rng, nTypes);
+    return { type, type2, r: puyoSpawnRow(), c: 2, dir: 2 };
+  }
+
+  // The two cells the piece occupies: pivot first, then the child.
+  function puyoCells(piece) {
+    const [dr, dc] = PUYO_DIRS[piece.dir];
+    return [{ r: piece.r, c: piece.c }, { r: piece.r + dr, c: piece.c + dc }];
+  }
+
+  // True if either cell is out of bounds (any r < 0 counts) or the cell is occupied.
+  function puyoCollides(board, piece) {
+    return puyoCells(piece).some(
+      ({ r, c }) => r < 0 || r >= PUYO_H || c < 0 || c >= PUYO_W || !!board[r][c]
+    );
+  }
+
+  // New piece shifted by (dr, dc), or the input piece when the shift would collide. Pure.
+  function puyoMove(board, piece, dr, dc) {
+    const moved = { ...piece, r: piece.r + dr, c: piece.c + dc };
+    return puyoCollides(board, moved) ? piece : moved;
+  }
+
+  // New piece with dir rotated +1 (cw) or -1. On collision, simple wall kicks:
+  // up to 1 cell left, then right, then up, then down (down lets a pair in the top row
+  // turn its child above the pivot); the first non-colliding variant wins, otherwise the input piece is returned unchanged. Pure.
+  function puyoRotate(board, piece, cw) {
+    const dir = (piece.dir + (cw ? 1 : 3)) % 4;
+    for (const [dr, dc] of [[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0]]) {
+      const cand = { ...piece, dir, r: piece.r + dr, c: piece.c + dc };
+      if (!puyoCollides(board, cand)) return cand;
+    }
+    return piece;
+  }
+
+  // The piece moved down as far as it goes. Pure.
+  function puyoDrop(board, piece) {
+    let cur = piece;
+    for (;;) {
+      const next = puyoMove(board, cur, 1, 0);
+      if (next === cur) return cur;
+      cur = next;
+    }
+  }
+
+  // Writes the pair into the board (assumes no collision): the pivot keeps its type,
+  // the child keeps type2. Mutates the board.
+  function puyoLock(board, piece) {
+    const [pivot, child] = puyoCells(piece);
+    board[pivot.r][pivot.c] = makeGem(piece.type);
+    board[child.r][child.c] = makeGem(piece.type2);
+    return board;
+  }
+
+  // Every orthogonally-connected cluster of same-type gems with size >= 4.
+  // Each cell belongs to at most one group.
+  function puyoFindGroups(board) {
+    const seen = [];
+    for (let r = 0; r < PUYO_H; r++) seen.push(new Array(PUYO_W).fill(false));
+    const groups = [];
+    for (let r = 0; r < PUYO_H; r++) {
+      for (let c = 0; c < PUYO_W; c++) {
+        const g = board[r][c];
+        if (!g || seen[r][c]) continue;
+        const cells = [];
+        const queue = [[r, c]];
+        seen[r][c] = true;
+        while (queue.length) {
+          const [qr, qc] = queue.pop();
+          cells.push({ r: qr, c: qc });
+          for (const [dr, dc] of PUYO_DIRS) {
+            const nr = qr + dr;
+            const nc = qc + dc;
+            if (nr < 0 || nr >= PUYO_H || nc < 0 || nc >= PUYO_W) continue;
+            const ng = board[nr][nc];
+            if (ng && !seen[nr][nc] && ng.type === g.type) {
+              seen[nr][nc] = true;
+              queue.push([nr, nc]);
+            }
+          }
+        }
+        if (cells.length >= 4) groups.push({ type: g.type, cells });
+      }
+    }
+    return groups;
+  }
+
+  // Sets every cell of every group to null. Mutates the board. Returns the number of cleared cells.
+  function puyoClear(board, groups) {
+    let n = 0;
+    for (const group of groups) {
+      for (const { r, c } of group.cells) {
+        if (board[r][c]) {
+          board[r][c] = null;
+          n++;
+        }
+      }
+    }
+    return n;
+  }
+
+  // Drops gems onto gaps, keeping their order in each column. Mutates the board.
+  // Returns the moves of the gems that actually moved: { fromR, toR, c, gem }.
+  function puyoGravity(board) {
+    const moves = [];
+    for (let c = 0; c < PUYO_W; c++) {
+      let write = PUYO_H - 1;
+      for (let r = PUYO_H - 1; r >= 0; r--) {
+        const g = board[r][c];
+        if (!g) continue;
+        if (r !== write) {
+          board[write][c] = g;
+          board[r][c] = null;
+          moves.push({ fromR: r, toR: write, c, gem: g });
+        }
+        write--;
+      }
+    }
+    return moves;
+  }
+
+  // Full cascade: drop unsupported gems (half of a pair locked over a gap), then clear every group, drop the board, repeat until nothing matches.
+  // Mutates the board. Returns { chain, cleared, steps } (chain 0 when nothing matched).
+  function puyoResolve(board) {
+    let chain = 0;
+    let cleared = 0;
+    const steps = [];
+    puyoGravity(board);
+    for (;;) {
+      const groups = puyoFindGroups(board);
+      if (!groups.length) break;
+      chain++;
+      const n = puyoClear(board, groups);
+      cleared += n;
+      puyoGravity(board);
+      steps.push({ cleared: n, groups });
+    }
+    return { chain, cleared, steps };
+  }
+
+  // Attack power built by a resolution (simple: cells cleared times the chain count).
+  function puyoAttack(chain, cleared) {
+    return cleared * chain;
+  }
+
+  // True when a spawning piece would collide (the caller spawns, then checks this).
+  function puyoGameOver(board, piece) {
+    return puyoCollides(board, piece);
+  }
+
   const api = {
     SIZE, LEVEL_COUNT, SPIN_LEVEL_COUNT, SECONDS_PER_MOVE, PULSAR, NEUTRON, HOLE, DWARF, DWARF_TYPE, DWARF_HP,
     PLANET, PLANET_TYPE, PLANET_LOOKS,
@@ -948,6 +1127,9 @@
     COMET_COLS, COMET_ROWS, COMET_DEATH, COMET_ROW_H, COMET_LAUNCH, COMET_HEIGHT, COMET_LEVEL_COUNT,
     cometRowLen, cometCenter, cometNeighbours, cometLevelConfig, createCometBoard, cometCells, cometTypesLeft,
     cometLowest, cometTrace, cometSnap, cometPlace, cometScore, cometPar,
+    PUYO_W, PUYO_H, PUYO_DIRS,
+    puyoCreateBoard, puyoSpawn, puyoSpawnRow, puyoPair, puyoCells, puyoCollides, puyoMove, puyoRotate, puyoDrop, puyoLock,
+    puyoFindGroups, puyoClear, puyoGravity, puyoResolve, puyoAttack, puyoGameOver,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

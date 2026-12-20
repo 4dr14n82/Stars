@@ -1,0 +1,569 @@
+// Stars — "Supernowa" mode (the genre is puyo): pairs of two different stars fall on a 6x12
+// field; connect 4 of a class to clear them. Cascades (chains) build an energy meter; a full
+// meter fires a supernowa that clears the most frequent class on the board. Endless: score and
+// record, no level map. The internal mode key stays 'puyo' (genre of the mechanic).
+// Depends on core.js (window.Stars) and the pure puyo* functions in logic.js.
+(() => {
+  'use strict';
+
+  const Stars = window.Stars;
+  const {
+    L, SIZE, CLASSES,
+    $, boardCanvas, ctx, S, progress, saveProgress,
+    sfx, tone, noise, vibrate,
+    ease, tween, wait,
+    drawSprite, hexA,
+    rings, spawnParticles, popup, drawEffects, clearEffects,
+    modal, hideModal, modalOpen, escapeHtml, show, syncMenuRecords, updateHUD,
+  } = Stars;
+
+  const PUYO_TYPES = 4; // star classes in play (of the six in CLASSES)
+  const PUYO_ATK_MAX = 60; // energy needed to fire the supernowa
+  const OFF = (SIZE - L.PUYO_W) / 2; // the 6-wide field sits centered in the 8-wide canvas
+  // Fall step: starts slow, one notch faster per locked pair, down to 150 ms.
+  const fallInterval = () => Math.max(150, 700 - S.plocks * 20);
+
+  // ---------- screen effects ----------
+  // Timed against S.time, so they fade by themselves even while the game is busy.
+  // Shake and flash are skipped when the system asks for reduced motion.
+  const calm = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  const fx = { shake: null, flash: null, trails: [] };
+  const fade = (e) => (e ? Math.max(0, 1 - (S.time - e.t0) / e.dur) : 0); // 1 -> 0 over the effect's life
+  function shake(amp, dur) { // amp in cells
+    if (!calm.matches && amp >= (fx.shake ? fx.shake.amp * fade(fx.shake) : 0)) fx.shake = { amp, dur, t0: S.time };
+  }
+  function flash(color, alpha, dur) {
+    if (!calm.matches) fx.flash = { color, alpha, dur, t0: S.time };
+  }
+  function resetFx() {
+    fx.shake = fx.flash = null;
+    fx.trails.length = 0;
+  }
+
+  // Light streaks left behind a hard-dropped pair.
+  function drawTrails() {
+    const cs = S.cs;
+    fx.trails = fx.trails.filter((t) => fade(t) > 0);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const t of fx.trails) {
+      const g = ctx.createLinearGradient(0, t.y0 * cs, 0, t.y1 * cs);
+      g.addColorStop(0, hexA(t.color, 0));
+      g.addColorStop(1, hexA(t.color, 0.6 * fade(t)));
+      ctx.fillStyle = g;
+      const w = cs * 0.6 * fade(t);
+      ctx.fillRect(t.x * cs - w / 2, t.y0 * cs, w, (t.y1 - t.y0) * cs);
+    }
+    ctx.restore();
+  }
+
+  // The field's edges glow stronger as the energy meter nears the supernowa.
+  function drawCharge() {
+    const p = Math.min(1, S.patk / PUYO_ATK_MAX);
+    if (p < 0.5) return;
+    const cs = S.cs;
+    const a = (p - 0.5) * (0.5 + 0.2 * Math.sin(S.time / 220));
+    const H = L.PUYO_H * cs;
+    for (const [x0, x1] of [[OFF, OFF + 1.2], [SIZE - OFF, SIZE - OFF - 1.2]]) {
+      const g = ctx.createLinearGradient(x0 * cs, 0, x1 * cs, 0);
+      g.addColorStop(0, `rgba(255,190,90,${a})`);
+      g.addColorStop(1, 'rgba(255,190,90,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(Math.min(x0, x1) * cs, 0, 1.2 * cs, H);
+    }
+  }
+
+  // ---------- rendering ----------
+  function render() {
+    const cs = S.cs;
+    const W = SIZE * cs;
+    const H = L.PUYO_H * cs;
+    const ox = OFF * cs;
+    ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const sh = fx.shake ? fx.shake.amp * fade(fx.shake) ** 2 * cs : 0;
+    if (sh) ctx.translate(Math.sin(S.time / 17) * sh, Math.cos(S.time / 13) * sh);
+
+    // checker cells
+    for (let r = 0; r < L.PUYO_H; r++) {
+      for (let c = 0; c < L.PUYO_W; c++) {
+        ctx.fillStyle = (r + c) % 2 ? 'rgba(120,150,255,0.07)' : 'rgba(120,150,255,0.02)';
+        ctx.fillRect(ox + c * cs, r * cs, cs, cs);
+      }
+    }
+
+    drawCharge();
+
+    // danger line: the spawn zone is rows 0-1, gems reaching row 2 are close to losing
+    ctx.strokeStyle = 'rgba(255,120,120,0.3)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    ctx.moveTo(ox, 2 * cs);
+    ctx.lineTo(ox + L.PUYO_W * cs, 2 * cs);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // landing preview of the active pair
+    if (S.piece && !S.busy && !S.over) {
+      const drop = L.puyoDrop(S.pb, S.piece);
+      if (drop.r !== S.piece.r) drawPair(drop, 0.22);
+    }
+
+    // settled gems
+    if (S.pb) {
+      for (let r = 0; r < L.PUYO_H; r++) {
+        for (let c = 0; c < L.PUYO_W; c++) {
+          const g = S.pb[r][c];
+          if (g) drawPuyoGem(g);
+        }
+      }
+    }
+
+    drawTrails();
+
+    // active pair
+    if (S.piece) drawPair(S.piece, 1);
+
+    // next pair in the right margin column (two different classes)
+    const nx = (SIZE - 0.5) * cs;
+    ctx.globalAlpha = 0.85;
+    drawSprite(ctx, S.pnext, nx, cs * 1.5, cs * 0.62);
+    drawSprite(ctx, S.pnext2, nx, cs * 2.5, cs * 0.62);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(180,190,230,0.6)';
+    ctx.font = `700 ${Math.round(cs * 0.24)}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('NAST.', nx, cs * 3.4);
+
+    drawEffects();
+
+    const fl = fade(fx.flash);
+    if (fl) {
+      ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
+      ctx.fillStyle = hexA(fx.flash.color, fx.flash.alpha * fl);
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  function drawPair(piece, alpha) {
+    const cs = S.cs;
+    const [pivot, child] = L.puyoCells(piece);
+    ctx.globalAlpha = alpha;
+    if (pivot.r >= 0) drawSprite(ctx, piece.type, (pivot.c + OFF + 0.5) * cs, (pivot.r + 0.5) * cs, cs * 0.92);
+    if (child.r >= 0) drawSprite(ctx, piece.type2, (child.c + OFF + 0.5) * cs, (child.r + 0.5) * cs, cs * 0.92);
+    ctx.globalAlpha = 1;
+  }
+
+  function drawPuyoGem(g) {
+    if (g.a <= 0 || g.s <= 0) return;
+    const cs = S.cs;
+    ctx.globalAlpha = Math.max(0, Math.min(1, g.a));
+    drawSprite(ctx, g.type, (g.x + OFF + 0.5) * cs, (g.y + 0.5) * cs, cs * 0.92 * g.s);
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------- HUD ----------
+  function updatePuyoHUD() {
+    document.querySelector('.hud').classList.remove('comet');
+    $('btn-hint').hidden = true;
+    // leftovers of the previous mode: obstacle counters, the clock style, the red "low" number
+    for (const id of ['planets', 'dwarfs']) $(`hud-goal-${id}`).hidden = true;
+    $('hud-moves').parentElement.classList.remove('timer', 'low');
+    $('hud-level-label').textContent = 'Rekord';
+    $('hud-level').textContent = progress.puyo.best;
+    $('hud-score').textContent = S.score;
+    $('hud-target').textContent = '∞';
+    $('hud-progress').style.width = `${Math.min(100, (S.patk / PUYO_ATK_MAX) * 100)}%`;
+    $('hud-total').hidden = false;
+    $('hud-total').textContent = `Energia: ${S.patk} / ${PUYO_ATK_MAX}`;
+    $('hud-moves').textContent = S.plocks;
+    $('hud-moves-label').textContent = 'par';
+  }
+
+  // ---------- game flow ----------
+  function spawnPiece() {
+    // same shape L.puyoSpawn produces: pivot at (0, 2), child below it (dir 2), two classes
+    S.piece = { type: S.pnext, type2: S.pnext2, r: 0, c: 2, dir: 2 };
+    const pair = L.puyoPair(Math.random, PUYO_TYPES);
+    S.pnext = pair.type;
+    S.pnext2 = pair.type2;
+  }
+
+  function startPuyo() {
+    Stars.setMode('puyo');
+    S.puyo = true;
+    S.comet = false;
+    S.infinity = false;
+    S.spin = false;
+    S.grid = null;
+    S.cb = null;
+    S.pb = L.puyoCreateBoard();
+    S.score = 0;
+    S.patk = 0;
+    S.plocks = 0;
+    S.pacc = 0;
+    S.over = false;
+    S.busy = false;
+    S.selected = null;
+    S.hint = null;
+    S.pdrag = null;
+    clearEffects();
+    resetFx();
+    const pair = L.puyoPair(Math.random, PUYO_TYPES);
+    S.pnext = pair.type;
+    S.pnext2 = pair.type2;
+    spawnPiece();
+    show('game');
+    updateHUD();
+  }
+
+  function openPuyo() {
+    const rec = progress.puyo;
+    modal('✦ Supernowa',
+      'Spadające pary — dwie różne gwiazdy — lądują na planszy 6×12.<br>' +
+      'Połącz <b>4 gwiazdy tej samej klasy</b>, znikną, a gwiazdy nad nimi opadają i tworzą łańcuchy — ' +
+      'każdy dalszy łańcuch daje więcej punktów i więcej energii.<br>' +
+      'Pełny pasek energii odpala <b>supernową</b>: czyści ona najliczniejszą klasę na planszy.<br><br>' +
+      '<small>Stuknij: obrót pary. Przeciągnij w bok: ruch. Przeciągnij w dół: przyspieszony spadek, ' +
+      'a szybki ruch w dół: natychmiastowe lądowanie. Gra kończy się, gdy gwiazdy sięgną góry.</small>' +
+      (rec.best ? `<br><br>Rekord: <b>${rec.best}</b> pkt` : ''),
+      [
+        { label: 'Menu', cls: 'ghost' },
+        { label: 'Start', cls: 'primary', onClick: startPuyo },
+      ]);
+  }
+
+  // Saves the run's score if it beats the record. Returns true for a new best score.
+  function savePuyoRecord() {
+    const newRecord = S.score > progress.puyo.best;
+    progress.puyo.best = Math.max(progress.puyo.best, S.score);
+    saveProgress();
+    syncMenuRecords();
+    return newRecord;
+  }
+
+  async function gameOver() {
+    S.over = true;
+    sfx.lose();
+    const newRecord = savePuyoRecord();
+    await wait(400);
+    modal('Koniec gry',
+      `Wynik: <b>${S.score}</b> pkt<br>` +
+      (newRecord ? '<b>Nowy rekord!</b>' : `Rekord: <b>${progress.puyo.best}</b> pkt`) +
+      (progress.name ? `<br><br>Brawo, <b>${escapeHtml(progress.name)}</b>!` : ''),
+      [
+        { label: 'Menu', cls: 'ghost', onClick: () => show('menu') },
+        { label: 'Jeszcze raz', cls: 'primary', onClick: startPuyo },
+      ]);
+  }
+
+  // Back button: an endless run ends in the menu, recording the score first.
+  function back() {
+    if (S.over) { show('menu'); return; }
+    modal('Zakończyć grę?', 'Wynik tej gry trafi do rekordu.', [
+      { label: 'Zostań', cls: 'ghost' },
+      { label: 'Zakończ', cls: 'primary', onClick: () => { S.over = true; savePuyoRecord(); show('menu'); } },
+    ]);
+  }
+
+  // ---------- cascades ----------
+  // Clears groups step by step with animations, exactly what L.puyoResolve does at once:
+  // gravity (half of a pair may hang over a gap) -> find groups (4+ connected) -> shrink and
+  // clear -> gravity -> repeat. Adds combo points. Effects grow with the chain.
+  async function cascade() {
+    let chain = 0;
+    let clearedTotal = 0;
+    await fallAnims(L.puyoGravity(S.pb));
+    for (;;) {
+      const groups = L.puyoFindGroups(S.pb);
+      if (!groups.length) break;
+      chain++;
+      sfx.match(chain);
+      vibrate(20 + chain * 10);
+      if (chain >= 2) {
+        shake(Math.min(0.2, 0.05 * chain), 300);
+        flash('#5fe0ff', Math.min(0.22, 0.06 * chain), 260);
+      }
+      const anims = [];
+      for (const group of groups) {
+        const color = CLASSES[group.type].color;
+        let cr = 0;
+        let cc = 0;
+        for (const { r, c } of group.cells) {
+          cr += r;
+          cc += c;
+          const gem = S.pb[r][c];
+          anims.push(tween(gem, { s: 1.25 }, 80).then(() => tween(gem, { s: 0, a: 0 }, 200, ease.inQuad)));
+          const x = (c + OFF + 0.5) * S.cs;
+          const y = (r + 0.5) * S.cs;
+          spawnParticles(x, y, color, Math.min(16, 6 + chain * 2));
+          spawnParticles(x, y, '#ffffff', 2);
+        }
+        cr /= group.cells.length;
+        cc /= group.cells.length;
+        const pts = group.cells.length * 10 * chain;
+        S.score += pts;
+        popup(`+${pts}`, (cc + OFF + 0.5) * S.cs, (cr + 0.5) * S.cs, color, 0.5);
+        rings.push({ x: (cc + OFF + 0.5) * S.cs, y: (cr + 0.5) * S.cs, r0: S.cs * 0.3, r1: S.cs * (1.4 + 0.4 * Math.min(chain, 5)), life: 0, max: 420, color });
+      }
+      if (chain >= 2) {
+        popup(`Łańcuch ×${chain}!`, SIZE * S.cs / 2, L.PUYO_H * S.cs * 0.35, '#5fe0ff', 0.62);
+      }
+      await Promise.all(anims);
+      clearedTotal += groups.reduce((a, g) => a + g.cells.length, 0);
+      L.puyoClear(S.pb, groups);
+      await fallAnims(L.puyoGravity(S.pb));
+      updateHUD();
+    }
+    if (chain) {
+      S.patk += L.puyoAttack(chain, clearedTotal);
+      updateHUD();
+    }
+    return chain;
+  }
+
+  // Tweens every gem that gravity dropped, from its old row to its new one. Resolves when all have landed.
+  function fallAnims(moves) {
+    return Promise.all(moves.map((m) => {
+      m.gem.y = m.fromR;
+      return tween(m.gem, { y: m.toR }, 130 + (m.toR - m.fromR) * 45, ease.fall);
+    }));
+  }
+
+  // The energy meter is full: clear every gem of the most frequent class, then resolve again.
+  async function supernova() {
+    const counts = new Array(PUYO_TYPES).fill(0);
+    for (let r = 0; r < L.PUYO_H; r++) {
+      for (let c = 0; c < L.PUYO_W; c++) {
+        const g = S.pb[r][c];
+        if (g) counts[g.type]++;
+      }
+    }
+    let type = -1;
+    for (let t = 0; t < PUYO_TYPES; t++) if (counts[t] > (type < 0 ? 0 : counts[type])) type = t;
+    S.patk = 0;
+    if (type < 0 || counts[type] === 0) { updateHUD(); return; }
+    const cells = [];
+    for (let r = 0; r < L.PUYO_H; r++) {
+      for (let c = 0; c < L.PUYO_W; c++) {
+        const g = S.pb[r][c];
+        if (g && g.type === type) cells.push({ r, c, gem: g });
+      }
+    }
+    const color = CLASSES[type].color;
+    const mx = SIZE * S.cs / 2;
+    const my = L.PUYO_H * S.cs / 2;
+    // charge: rings close in on the centre while the doomed stars swell
+    tone(90, 0.45, 'sawtooth', 0.07, 420);
+    for (let i = 0; i < 2; i++) {
+      rings.push({ x: mx, y: my, r0: S.cs * (5 - i * 1.5), r1: S.cs * 0.2, life: 0, max: 420, color });
+    }
+    await Promise.all(cells.map(({ gem }) => tween(gem, { s: 1.2 }, 420, ease.inQuad)));
+    // blast: flash, shake and shock waves; the stars burst in the order the wave reaches them
+    tone(150, 0.6, 'sawtooth', 0.12, 40);
+    noise(0.5, 0.3);
+    vibrate([40, 30, 60]);
+    flash('#fff1c4', 0.6, 450);
+    shake(0.3, 650);
+    popup('SUPERNOWA!', mx, L.PUYO_H * S.cs * 0.4, '#ffe08a', 0.8);
+    [['#ffffff', 500], ['#ffe08a', 700], [color, 900]].forEach(([ringColor, max]) => {
+      rings.push({ x: mx, y: my, r0: S.cs * 0.4, r1: L.PUYO_H * S.cs * 0.6, life: 0, max, color: ringColor });
+    });
+    spawnParticles(mx, my, '#ffe08a', 40);
+    const anims = cells.map(async ({ r, c, gem }) => {
+      const x = (c + OFF + 0.5) * S.cs;
+      const y = (r + 0.5) * S.cs;
+      await wait(1 + Math.hypot(x - mx, y - my) / S.cs * 35);
+      spawnParticles(x, y, color, 10);
+      spawnParticles(x, y, '#ffffff', 3);
+      return tween(gem, { s: 0, a: 0 }, 220, ease.inQuad);
+    });
+    const pts = cells.length * 20;
+    S.score += pts;
+    await Promise.all(anims);
+    for (const { r, c } of cells) S.pb[r][c] = null;
+    await fallAnims(L.puyoGravity(S.pb));
+    updateHUD();
+    await wait(250);
+    await cascade(); // whatever the supernowa dropped can chain again
+  }
+
+  // ---------- locking and the fall clock ----------
+  async function lockPiece() {
+    S.busy = true;
+    S.pdrag = null;
+    const piece = S.piece;
+    S.piece = null;
+    L.puyoLock(S.pb, piece);
+    const [pivot, child] = L.puyoCells(piece);
+    for (const [{ r, c }, type] of [[pivot, piece.type], [child, piece.type2]]) {
+      const gem = S.pb[r][c];
+      gem.x = c;
+      gem.y = r;
+      gem.s = 1;
+      gem.a = 1;
+      rings.push({
+        x: (c + OFF + 0.5) * S.cs, y: (r + 0.5) * S.cs,
+        r0: S.cs * 0.7, r1: S.cs * 0.2, life: 0, max: 240, color: CLASSES[type].color,
+      });
+    }
+    sfx.stick();
+    S.plocks++;
+    await wait(130);
+    await cascade();
+    while (S.patk >= PUYO_ATK_MAX && !S.over) await supernova();
+    if (!S.over) {
+      spawnPiece();
+      if (L.puyoGameOver(S.pb, S.piece)) { await gameOver(); return; }
+    }
+    S.pacc = 0;
+    S.busy = false;
+    updateHUD();
+  }
+
+  // One gravity step of the fall clock; locks the pair when it cannot fall further.
+  function puyoFrame(dt) {
+    if (S.busy || S.over || modalOpen() || document.hidden || !S.piece) return;
+    S.pacc += dt;
+    const interval = fallInterval();
+    while (S.pacc >= interval && !S.busy) {
+      S.pacc -= interval;
+      const next = L.puyoMove(S.pb, S.piece, 1, 0);
+      if (next === S.piece) { lockPiece(); break; }
+      S.piece = next;
+    }
+  }
+
+  // ---------- touch controls ----------
+  // Tap = rotate clockwise. Drag sideways = move (repeats every 0.6 cell). Drag down = soft drop;
+  // a fast downward swipe on release = hard drop. Drag up = rotate counter-clockwise.
+  function down(e) {
+    S.pdrag = { x: e.clientX, y: e.clientY, ax: e.clientX, ay: e.clientY, t: performance.now() };
+    boardCanvas.setPointerCapture(e.pointerId);
+  }
+
+  function move(e) {
+    const d = S.pdrag;
+    if (!d || S.busy || S.over || !S.piece) return;
+    const step = S.cs * 0.6;
+    const dx = e.clientX - d.ax;
+    const dy = e.clientY - d.ay;
+    // a fast drag covers several cells in one event: take all of its steps, along the dominant axis
+    if (Math.abs(dx) >= step && Math.abs(dx) >= Math.abs(dy)) {
+      const s = Math.sign(dx);
+      const from = S.piece;
+      for (let n = Math.floor(Math.abs(dx) / step); n > 0; n--) {
+        S.piece = L.puyoMove(S.pb, S.piece, 0, s);
+        d.ax += s * step;
+      }
+      if (S.piece !== from) sfx.select();
+    } else if (Math.abs(dy) >= step && Math.abs(dy) > Math.abs(dx)) {
+      if (dy > 0) {
+        for (let n = Math.floor(dy / step); n > 0; n--) {
+          S.piece = L.puyoMove(S.pb, S.piece, 1, 0);
+          d.ay += step;
+        }
+      } else {
+        rotate(false);
+        d.ay -= step;
+      }
+    }
+  }
+
+  // Turns the active pair; the click sounds only when it really turned.
+  function rotate(cw) {
+    const next = L.puyoRotate(S.pb, S.piece, cw);
+    if (next !== S.piece) { S.piece = next; sfx.select(); }
+  }
+
+  function up(e) {
+    const d = S.pdrag;
+    S.pdrag = null;
+    if (!d || S.busy || S.over || !S.piece) return;
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    const dt = performance.now() - d.t;
+    if (Math.hypot(dx, dy) < S.cs * 0.4 && dt < 400) {
+      rotate(true);
+      return;
+    }
+    if (dy > S.cs * 1.5 && Math.abs(dx) < Math.abs(dy) && dt < 700) hardDrop();
+  }
+
+  function cancel() { S.pdrag = null; }
+
+  function hardDrop() {
+    const drop = L.puyoDrop(S.pb, S.piece);
+    const fell = drop.r - S.piece.r;
+    if (fell > 0) {
+      const from = L.puyoCells(S.piece);
+      L.puyoCells(drop).forEach(({ r, c }, i) => {
+        const color = CLASSES[i ? drop.type2 : drop.type].color;
+        fx.trails.push({ x: c + OFF + 0.5, y0: from[i].r + 0.5, y1: r + 0.5, color, t0: S.time, dur: 260 });
+        spawnParticles((c + OFF + 0.5) * S.cs, (r + 0.9) * S.cs, color, 4);
+      });
+      shake(Math.min(0.08, fell * 0.01), 160);
+    }
+    S.score += fell * 2;
+    S.piece = drop;
+    sfx.stick();
+    updateHUD();
+    lockPiece();
+  }
+
+  // ---------- keyboard controls ----------
+  // Mirrors the touch controls: arrows move the pair / soft drop, space hard drops,
+  // up or X rotates clockwise, Z rotates counter-clockwise.
+  function keydown(e) {
+    if (Stars.active !== 'puyo' || S.screen !== 'game' || modalOpen() || document.hidden) return;
+    if (S.busy || S.over || !S.piece) return;
+    const k = e.code;
+    if (k === 'ArrowLeft' || k === 'ArrowRight') {
+      e.preventDefault();
+      const s = k === 'ArrowLeft' ? -1 : 1;
+      const next = L.puyoMove(S.pb, S.piece, 0, s);
+      if (next !== S.piece) { S.piece = next; sfx.select(); }
+      return;
+    }
+    if (k === 'ArrowDown') {
+      e.preventDefault();
+      const next = L.puyoMove(S.pb, S.piece, 1, 0);
+      if (next === S.piece) {
+        lockPiece(); // already on the floor: the soft drop locks the pair
+      } else {
+        S.piece = next;
+        S.pacc = 0; // give the fall clock a full step before it takes over
+      }
+      return;
+    }
+    if (k === 'Space') {
+      e.preventDefault();
+      if (!e.repeat) hardDrop();
+      return;
+    }
+    if (k === 'ArrowUp' || k === 'KeyX') {
+      e.preventDefault();
+      if (!e.repeat) rotate(true);
+      return;
+    }
+    if (k === 'KeyZ') {
+      e.preventDefault();
+      if (!e.repeat) rotate(false);
+    }
+  }
+  window.addEventListener('keydown', keydown);
+
+  // ---------- mode registration ----------
+  Stars.modes.puyo = {
+    render,
+    hud: updatePuyoHUD,
+    down, move, up, cancel,
+    frame: puyoFrame,
+    back,
+    rows: () => L.PUYO_H,
+    openPuyo,
+    startPuyo,
+  };
+})();

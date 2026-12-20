@@ -1,0 +1,335 @@
+// Stars — comet mode (bubble-shooter): aim, shoot, clear the ceiling of stars.
+// Depends on core.js (window.Stars); the board lives in S.cb and draws on the main canvas.
+(() => {
+  'use strict';
+
+  const Stars = window.Stars;
+  const {
+    L, SIZE, CLASSES, $, boardCanvas, ctx, S, progress, saveProgress,
+    sfx, tone, vibrate,
+    ease, tween, wait,
+    drawSprite, drawDwarf, hexA,
+    particles, rings, beams, popups, spawnParticles, popup, drawEffects, clearEffects,
+    modal, hideModal, show, openMap, escapeHtml, syncMenuRecords, updateHUD,
+  } = Stars;
+
+  // ---------- comet mode (bubble-shooter) ----------
+  // Board units are star diameters; a star's gem.x / gem.y is its centre in those units.
+  const COMET_AIM_MIN = 0.17; // radians from the horizontal: the launcher never shoots flatter
+  const NEXT_POS = { x: 1.25, y: L.COMET_LAUNCH.y + 0.15 }; // the star after the loaded one
+
+  function openCometLevel(n) {
+    const cfg = L.cometLevelConfig(n);
+    const par = L.cometPar(L.createCometBoard(cfg));
+    modal(`Comet · poziom ${n}`,
+      'Wyczyść planszę z gwiazd.<br>' +
+      '<small>Przyłóż palec, wyceluj i puść: gwiazda leci, odbija się od ścian i przykleja do innych. ' +
+      '3 gwiazdy tej samej klasy znikają, a te, które nie wiszą już u sufitu, spadają za podwójne punkty. ' +
+      'Stuknij wyrzutnię, żeby zamienić gwiazdę na następną.</small><br>' +
+      `Sufit opada co <b>${cfg.dropEvery}</b> strzałów. Gwiazdy nie mogą przekroczyć czerwonej linii.<br>` +
+      (cfg.dwarfs ? `<small>Czarne karły (${cfg.dwarfs}) nie znikają od dopasowania: spadają, gdy odetniesz je od sufitu.</small><br>` : '') +
+      `★★★ za wyczyszczenie w <b>${par}</b> strzałach.<br>` +
+      `<small>Klasy gwiazd: ${CLASSES.slice(0, cfg.types).map((c) => c.name).join(' · ')}</small>`,
+      [
+        { label: 'Mapa', cls: 'ghost', onClick: () => show('map') },
+        { label: 'Start', cls: 'primary', onClick: () => startComet(n) },
+      ]);
+  }
+
+  const cometPick = () => {
+    const t = L.cometTypesLeft(S.cb);
+    return t[Math.floor(Math.random() * t.length)];
+  };
+
+  function startComet(n) {
+    Stars.setMode('comet');
+    S.comet = true;
+    S.puyo = false;
+    S.infinity = false;
+    S.spin = false;
+    S.level = n;
+    S.cfg = L.cometLevelConfig(n);
+    S.cb = L.createCometBoard(S.cfg);
+    S.par = L.cometPar(S.cb);
+    S.cometTotal = L.cometCells(S.cb).filter((x) => x.gem.type >= 0).length;
+    S.score = 0;
+    S.base = 0;
+    S.shots = 0;
+    S.sinceDrop = 0;
+    S.ceilY = 0;
+    S.aim = null;
+    S.flying = null;
+    S.over = false;
+    S.selected = null;
+    S.hint = null;
+    S.grid = null;
+    particles.length = rings.length = beams.length = popups.length = 0;
+    S.cur = cometPick();
+    S.next = cometPick();
+    show('game');
+    updateHUD();
+    S.busy = true;
+    const anims = L.cometCells(S.cb).map(({ r, c, gem }) => {
+      const p = L.cometCenter(S.cb, r, c);
+      gem.x = p.x; gem.y = p.y - L.COMET_HEIGHT; gem.s = 1; gem.a = 1;
+      return tween(gem, { y: p.y }, 520, ease.fall, c * 30 + (12 - r) * 20);
+    });
+    Promise.all(anims).then(() => { S.busy = false; });
+  }
+
+  function updateCometHUD() {
+    document.querySelector('.hud').classList.add('comet');
+    $('btn-hint').hidden = true;
+    $('hud-level-label').textContent = 'Poziom';
+    $('hud-level').textContent = S.level;
+    $('hud-score').textContent = S.score;
+    for (const id of ['planets', 'dwarfs']) $(`hud-goal-${id}`).hidden = true;
+    const total = S.cometTotal || 1;
+    const left = L.cometCells(S.cb).filter((x) => x.gem.type >= 0).length;
+    $('hud-progress').style.width = `${Math.round(((total - left) / total) * 100)}%`;
+    $('hud-total').hidden = false;
+    $('hud-total').textContent = `Strzały: ${S.shots} · ★★★ do ${S.par}`;
+    const box = $('hud-moves').parentElement;
+    const until = S.cfg.dropEvery - S.sinceDrop;
+    box.classList.remove('timer');
+    box.classList.toggle('low', until <= 2);
+    $('hud-moves').textContent = until;
+    $('hud-moves-label').textContent = 'do sufitu';
+  }
+
+  // board-unit coordinates of a pointer event
+  function cometPoint(e) {
+    const rect = boardCanvas.getBoundingClientRect();
+    return { x: (e.clientX - rect.left) / S.cs, y: (e.clientY - rect.top) / S.cs };
+  }
+  function aimAt(p) {
+    const a = Math.atan2(L.COMET_LAUNCH.y - p.y, p.x - L.COMET_LAUNCH.x);
+    // below the launcher: the nearer side
+    const ang = a < 0 ? (a < -Math.PI / 2 ? Math.PI : 0) : a;
+    return Math.min(Math.PI - COMET_AIM_MIN, Math.max(COMET_AIM_MIN, ang));
+  }
+  const near = (p, q, d) => (p.x - q.x) ** 2 + (p.y - q.y) ** 2 < d * d;
+  function cometDown(e) {
+    const p = cometPoint(e);
+    // a tap on the launcher or on the next star swaps the two
+    if (near(p, L.COMET_LAUNCH, 0.7) || near(p, NEXT_POS, 0.7)) {
+      [S.cur, S.next] = [S.next, S.cur];
+      sfx.select();
+      return;
+    }
+    S.aim = aimAt(p);
+    boardCanvas.setPointerCapture(e.pointerId);
+  }
+  function cometMove(e) {
+    if (S.aim === null || S.busy) return;
+    S.aim = aimAt(cometPoint(e));
+  }
+  function cometUp() {
+    if (S.aim === null) return;
+    const angle = S.aim;
+    S.aim = null;
+    if (!S.busy && !S.over) cometShoot(angle);
+  }
+
+  async function cometShoot(angle) {
+    S.busy = true;
+    const cs = S.cs;
+    const trace = L.cometTrace(S.cb, angle);
+    if (!trace.cell) { S.busy = false; return; }
+    sfx.shoot();
+    S.flying = { x: L.COMET_LAUNCH.x, y: L.COMET_LAUNCH.y, type: S.cur };
+    for (let i = 1; i < trace.points.length; i++) {
+      const p = trace.points[i];
+      const d = Math.hypot(p.x - S.flying.x, p.y - S.flying.y);
+      await tween(S.flying, { x: p.x, y: p.y }, Math.max(16, d * 55), ease.linear);
+      if (i < trace.points.length - 1) tone(500, 0.04, 'sine', 0.03);
+    }
+    const gem = L.makeGem(S.cur);
+    const at = L.cometCenter(S.cb, trace.cell.r, trace.cell.c);
+    gem.x = at.x; gem.y = at.y; gem.s = 1; gem.a = 1;
+    S.flying = null;
+    S.shots++;
+    const { popped, fallen } = L.cometPlace(S.cb, trace.cell.r, trace.cell.c, gem);
+    sfx.stick();
+    const pts = L.cometScore(popped.length, fallen.length);
+    S.score += pts;
+    const anims = [];
+    if (popped.length) {
+      sfx.match(1);
+      vibrate(20);
+      for (const { gem: g } of popped) {
+        spawnParticles(g.x * cs, g.y * cs, CLASSES[g.type].color, 8);
+        anims.push(tween(g, { s: 1.3 }, 70).then(() => tween(g, { s: 0, a: 0 }, 160, ease.inQuad)));
+      }
+      S.popping = popped.map((x) => x.gem);
+    }
+    if (fallen.length) {
+      S.falling = fallen.map((x) => x.gem);
+      for (const { gem: g } of fallen) {
+        anims.push(tween(g, { y: g.y + L.COMET_HEIGHT, a: 0.2 }, 700 + Math.random() * 200, ease.inQuad, 120));
+      }
+      if (fallen.length >= 3) sfx.create();
+    }
+    if (pts) {
+      const all = [...popped, ...fallen];
+      const mx = all.reduce((a, x) => a + x.gem.x, 0) / all.length;
+      const my = all.reduce((a, x) => a + x.gem.y, 0) / all.length;
+      popup(`+${pts}`, mx * cs, my * cs, fallen.length ? '#ffd23f' : '#ffffff', 0.45);
+      if (fallen.length >= 4) popup(`Spadło ${fallen.length}!`, SIZE * cs / 2, cs * 1.5, '#5fe0ff', 0.5);
+    }
+    updateHUD();
+    await Promise.all(anims);
+    S.popping = S.falling = null;
+
+    if (!L.cometTypesLeft(S.cb).length) return cometWin();
+    S.sinceDrop++;
+    if (S.sinceDrop >= S.cfg.dropEvery) {
+      S.sinceDrop = 0;
+      S.cb.top++;
+      sfx.ceiling();
+      vibrate(40);
+      const moves = L.cometCells(S.cb).map(({ gem: g }) => tween(g, { y: g.y + L.COMET_ROW_H }, 380, ease.fall));
+      moves.push(tween(S, { ceilY: S.cb.top }, 380, ease.fall));
+      await Promise.all(moves);
+    }
+    updateHUD();
+    if (L.cometLowest(S.cb) >= L.COMET_DEATH) return cometLose();
+    const left = L.cometTypesLeft(S.cb);
+    S.cur = left.includes(S.next) ? S.next : cometPick();
+    S.next = cometPick();
+    S.busy = false;
+  }
+
+  async function cometWin() {
+    S.over = true;
+    await wait(300);
+    const stars = S.shots <= S.par ? 3 : S.shots <= Math.ceil(S.par * 1.4) ? 2 : 1;
+    const data = progress.cometLevels;
+    const count = L.COMET_LEVEL_COUNT;
+    data.stars[S.level] = Math.max(data.stars[S.level] || 0, stars);
+    data.best[S.level] = Math.max(data.best[S.level] || 0, S.score);
+    if (S.level >= data.unlocked) data.unlocked = Math.min(count, S.level + 1);
+    saveProgress();
+    syncMenuRecords();
+    const last = S.level >= count;
+    sfx.win();
+    vibrate([30, 60, 30]);
+    modal(last ? 'Comet ukończony!' : 'Plansza czysta!',
+      `<div class="modal-stars">${[1, 2, 3].map((i) => `<span class="${i <= stars ? 'on' : ''}">★</span>`).join('')}</div>` +
+      (progress.name ? `Brawo, <b>${escapeHtml(progress.name)}</b>!<br>` : '') +
+      `Wynik: <b>${S.score}</b><br>Strzały: <b>${S.shots}</b> (★★★ do ${S.par})`,
+      [
+        { label: 'Mapa', cls: 'ghost', onClick: () => show('map') },
+        { label: 'Jeszcze raz', cls: 'ghost', onClick: () => startComet(S.level) },
+        ...(last ? [] : [{ label: 'Dalej', cls: 'primary', onClick: () => openCometLevel(S.level + 1) }]),
+      ]);
+  }
+
+  async function cometLose() {
+    S.over = true;
+    await wait(300);
+    sfx.lose();
+    modal('Gwiazdy na dole',
+      'Gwiazdy przekroczyły czerwoną linię.<br>' +
+      `Wynik: <b>${S.score}</b> · strzały: <b>${S.shots}</b>`,
+      [
+        { label: 'Mapa', cls: 'ghost', onClick: () => show('map') },
+        { label: 'Spróbuj ponownie', cls: 'primary', onClick: () => startComet(S.level) },
+      ]);
+  }
+
+  function drawCometStar(g, cs) {
+    if (g.a <= 0 || g.s <= 0) return;
+    ctx.globalAlpha = Math.max(0, Math.min(1, g.a));
+    if (g.obstacle) drawDwarf(ctx, g.x * cs, g.y * cs, cs * g.s, g.hp);
+    else drawSprite(ctx, g.type, g.x * cs, g.y * cs, cs * g.s);
+    ctx.globalAlpha = 1;
+  }
+
+  function renderComet() {
+    const cs = S.cs;
+    const W = SIZE * cs;
+    const H = L.COMET_HEIGHT * cs;
+    ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    // lowered ceiling
+    const ch = S.ceilY * L.COMET_ROW_H * cs;
+    if (ch > 0) {
+      const g = ctx.createLinearGradient(0, 0, 0, ch);
+      g.addColorStop(0, '#1a1440');
+      g.addColorStop(1, '#3a2a7a');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, ch);
+      ctx.strokeStyle = 'rgba(196,162,255,0.8)';
+      ctx.lineWidth = Math.max(2, cs * 0.06);
+      ctx.beginPath(); ctx.moveTo(0, ch); ctx.lineTo(W, ch); ctx.stroke();
+    }
+    // danger line
+    const dy = (L.COMET_DEATH * L.COMET_ROW_H + 0.15) * cs;
+    const low = L.cometLowest(S.cb) >= L.COMET_DEATH - 1;
+    ctx.save();
+    ctx.strokeStyle = `rgba(255,90,78,${low ? 0.55 + 0.4 * Math.sin(S.time / 120) : 0.45})`;
+    ctx.lineWidth = Math.max(1.5, cs * 0.04);
+    ctx.setLineDash([cs * 0.2, cs * 0.14]);
+    ctx.beginPath(); ctx.moveTo(0, dy); ctx.lineTo(W, dy); ctx.stroke();
+    ctx.restore();
+    // aim guide: up to the second bounce
+    if (S.aim !== null && !S.busy) {
+      const tr = L.cometTrace(S.cb, S.aim);
+      const pts = tr.points.slice(0, 3);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.lineWidth = Math.max(1.5, cs * 0.05);
+      ctx.setLineDash([cs * 0.08, cs * 0.16]);
+      ctx.lineDashOffset = -S.time / 30;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      pts.forEach((p, i) => (i ? ctx.lineTo(p.x * cs, p.y * cs) : ctx.moveTo(p.x * cs, p.y * cs)));
+      ctx.stroke();
+      ctx.restore();
+    }
+    for (const { gem } of L.cometCells(S.cb)) drawCometStar(gem, cs);
+    for (const g of S.popping || []) drawCometStar(g, cs);
+    for (const g of S.falling || []) drawCometStar(g, cs);
+    // launcher: a ring around the loaded star, an arrow towards the aim
+    const lx = L.COMET_LAUNCH.x * cs;
+    const ly = L.COMET_LAUNCH.y * cs;
+    const ang = S.aim !== null ? S.aim : Math.PI / 2;
+    ctx.save();
+    ctx.translate(lx, ly);
+    ctx.rotate(-ang);
+    ctx.fillStyle = 'rgba(95,224,255,0.35)';
+    ctx.beginPath(); ctx.moveTo(cs * 0.95, 0); ctx.lineTo(cs * 0.55, -cs * 0.2); ctx.lineTo(cs * 0.55, cs * 0.2); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(95,224,255,0.6)';
+    ctx.lineWidth = Math.max(1.5, cs * 0.05);
+    ctx.beginPath(); ctx.arc(lx, ly, cs * 0.6, 0, Math.PI * 2); ctx.stroke();
+    if (S.cur !== null && !S.flying) drawSprite(ctx, S.cur, lx, ly, cs);
+    if (S.next !== null) {
+      ctx.globalAlpha = 0.85;
+      drawSprite(ctx, S.next, NEXT_POS.x * cs, NEXT_POS.y * cs, cs * 0.65);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(180,190,230,0.75)';
+      ctx.font = `600 ${Math.round(cs * 0.22)}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('następna', NEXT_POS.x * cs, (NEXT_POS.y + 0.55) * cs);
+    }
+    if (S.flying) drawSprite(ctx, S.flying.type, S.flying.x * cs, S.flying.y * cs, cs);
+    drawEffects();
+  }
+
+  function cancel() { S.aim = null; }
+
+  // ---------- mode registration ----------
+  Stars.modes.comet = {
+    render: renderComet,
+    hud: updateCometHUD,
+    down: cometDown,
+    move: cometMove,
+    up: cometUp,
+    cancel,
+    rows: () => L.COMET_HEIGHT,
+    openLevel: openCometLevel,
+    startLevel: startComet,
+  };
+})();
