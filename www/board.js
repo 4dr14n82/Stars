@@ -184,7 +184,7 @@
   function startLevel(n) {
     Stars.setMode('board');
     S.comet = false;
-    S.puyo = false;
+    S.binary = false;
     S.infinity = false;
     S.spin = camp().spin;
     S.level = n;
@@ -212,7 +212,7 @@
   function startInfinity() {
     Stars.setMode('board');
     S.comet = false;
-    S.puyo = false;
+    S.binary = false;
     S.infinity = true;
     S.spin = false;
     S.level = 0;
@@ -242,7 +242,7 @@
   function startSpinEndless() {
     Stars.setMode('board');
     S.comet = false;
-    S.puyo = false;
+    S.binary = false;
     S.infinity = true;
     S.spin = true;
     S.level = 0;

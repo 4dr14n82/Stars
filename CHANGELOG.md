@@ -5,6 +5,10 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-20
 
+### Porządki w nazwach trybu Binary (`stars-v24`)
+
+- Pliki, kod i dokumentacja używają już tylko nazwy Binary. Bez zmian w grze; rekord ze starszych wersji przechodzi sam.
+
 ### Binary: wolniejsze spadanie (`stars-v23`)
 
 - Para spada na starcie co 0,85 s na pole (było 0,7 s) i przyspiesza łagodniej: najszybsze tempo to 0,25 s na pole
@@ -41,10 +45,10 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
   Klawiatura: ← → ruch, ↓ przyspieszony spadek (na dole lokuje), spacja natychmiastowe lądowanie,
   ↑ lub X obrót, Z obrót odwrotny.
 - Logika trybu (pary, kolizje, obrót, grawitacja, łańcuchy) siedzi w `www/logic.js` i ma testy
-  w Node: `node tools/puyo-test.js` (73 asercje).
+  w Node: `node tools/binary-test.js` (73 asercje).
 - Refaktoryzacja bez zmian dla gracza: `www/game.js` rozłożone na `www/core.js` (rdzeń: stan,
   ekrany, dźwięk, rejestr trybów), `www/board.js` (match-3, poziomy, Infinity, Spin), `www/comet.js`
-  i `www/puyo.js` (Supernowa).
+  i `www/binary.js` (Supernowa).
 
 ## 2026-12-17
 

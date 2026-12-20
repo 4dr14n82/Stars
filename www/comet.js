@@ -44,7 +44,7 @@
   function startComet(n) {
     Stars.setMode('comet');
     S.comet = true;
-    S.puyo = false;
+    S.binary = false;
     S.infinity = false;
     S.spin = false;
     S.level = n;

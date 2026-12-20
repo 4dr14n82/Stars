@@ -1,5 +1,5 @@
 // Stars — shared core: state, persistence, audio, tweens, sprites, effects, screens,
-// the frame loop and the mode registry (mode files: board.js, comet.js, puyo.js).
+// the frame loop and the mode registry (mode files: board.js, comet.js, binary.js).
 (() => {
   'use strict';
 
@@ -49,7 +49,7 @@
     twistBlock: null, // {r, c} top-left of the block being turned, for its outline
     comet: false, // comet mode: a bubble-shooter (S.cb = board from logic.js, units = star diameters)
     cb: null,
-    puyo: false, // puyo mode: falling pairs on a 6x12 field (S.pb = board, S.piece = active pair)
+    binary: false, // binary mode: falling pairs on a 6x12 field (S.pb = board, S.piece = active pair)
     pb: null,
     piece: null, // falling pair: { type, r, c, dir }
     pnext: 0, // class of the next pair's pivot (preview)
@@ -86,7 +86,8 @@
     delete p.twist;
     if (!p.spinLevels) p.spinLevels = freshMap();
     if (!p.cometLevels) p.cometLevels = freshMap();
-    if (!p.puyo) p.puyo = { best: 0 }; // endless puyo record
+    if (!p.binary) p.binary = p.puyo || { best: 0 }; // endless Binary record; older saves used another key
+    delete p.puyo;
     // a won last level of a shorter, older map unlocks the first new level (60 -> 61)
     for (const [m, count] of [[p, LEVEL_COUNT], [p.spinLevels, L.SPIN_LEVEL_COUNT], [p.cometLevels, L.COMET_LEVEL_COUNT]]) {
       if (m.unlocked < count && m.stars[m.unlocked]) m.unlocked++;
@@ -777,9 +778,9 @@
     const comet = $('comet-record');
     comet.hidden = !cometStars;
     comet.textContent = `★ ${cometStars} / ${L.COMET_LEVEL_COUNT * 3}`;
-    const puyo = $('puyo-record');
-    puyo.hidden = !progress.puyo.best;
-    puyo.textContent = `Rekord ${progress.puyo.best} pkt`;
+    const binary = $('binary-record');
+    binary.hidden = !progress.binary.best;
+    binary.textContent = `Rekord ${progress.binary.best} pkt`;
     const endless = $('spin-endless-record');
     endless.hidden = !progress.spin.best;
     endless.textContent = recText(progress.spin);
@@ -838,10 +839,10 @@
     if (progress.name === undefined) askName(() => openMap('comet'));
     else openMap('comet');
   });
-  $('btn-puyo').addEventListener('click', () => {
+  $('btn-binary').addEventListener('click', () => {
     ac(); sfx.select();
-    if (progress.name === undefined) askName(Stars.modes.puyo.openPuyo);
-    else Stars.modes.puyo.openPuyo();
+    if (progress.name === undefined) askName(Stars.modes.binary.openBinary);
+    else Stars.modes.binary.openBinary();
   });
   $('btn-spin-endless').addEventListener('click', () => { sfx.select(); Stars.modes.board.openSpinEndless(); });
   syncMenuRecords();
@@ -955,13 +956,13 @@
   window.__starsDebug = () => ({ hint: S.hint, score: S.score, moves: S.moves, level: S.level, busy: S.busy, over: S.over,
     timeLeft: S.timeLeft, infinity: S.infinity, spin: S.spin, campaign: S.campaign,
     comet: S.comet, cb: S.cb, cur: S.cur, next: S.next, shots: S.shots, par: S.par, sinceDrop: S.sinceDrop, wave: S.wave, base: S.base, grid: S.grid,
-    puyo: S.puyo, pb: S.pb || null, piece: S.piece, pnext: S.pnext, pnext2: S.pnext2, patk: S.patk, plocks: S.plocks, active: Stars.active, modes: Object.keys(Stars.modes), L });
+    binary: S.binary, pb: S.pb || null, piece: S.piece, pnext: S.pnext, pnext2: S.pnext2, patk: S.patk, plocks: S.plocks, active: Stars.active, modes: Object.keys(Stars.modes), L });
 
   // the frame loop stops in the background: draw the pause cover now, before the app switcher takes its snapshot
   document.addEventListener('visibilitychange', () => { if (document.hidden && S.screen === 'game') render(); });
 
   // ---------- mode registry ----------
-  // Each mode file (board.js, comet.js, puyo.js) registers itself in Stars.modes:
+  // Each mode file (board.js, comet.js, binary.js) registers itself in Stars.modes:
   // { render, hud, down, move, up, cancel, frame, back, rows, openLevel, startLevel, ... }.
   // Core dispatches rendering, input, HUD and per-frame work to Stars.mode() —
   // the mode set by the last start* call (Stars.setMode).

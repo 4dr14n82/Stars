@@ -58,7 +58,7 @@ linię, wygrywasz po wyczyszczeniu planszy. Wyrzutnia ładuje tylko klasy, któr
 czarne karły, które nie znikają od dopasowania, tylko spadają po odcięciu od sufitu. Układ każdego poziomu jest stały.
 Gwiazdki zależą od liczby strzałów (3 za co najwyżej pół strzału na gwiazdę na starcie, 2 za 1,4 raza tyle).
 
-**✦ Binary:** osobny tryb z menu, gra bez końca w stylu puyo. Pary dwóch różnych gwiazd spadają
+**✦ Binary:** osobny tryb z menu, gra bez końca. Pary dwóch różnych gwiazd spadają
 z góry na planszę 6×12: stuknięcie obraca parę, przeciągnięcie w bok przesuwa, w dół przyspiesza
 spadek, a szybki ruch w dół lokuje parę natychmiast (na klawiaturze: ← → ↓, spacja, ↑/X, Z).
 Połączenie 4 gwiazd tej samej klasy je czyści, a gwiazdy, które opadły, tworzą łańcuchy — każdy
@@ -78,12 +78,12 @@ gdy podpowiedź jest już widoczna, nic nie kosztuje.
 | `www/core.js` | rdzeń: stan, ekrany, dźwięk (WebAudio), animacje, rejestr trybów (`Stars.modes`) |
 | `www/board.js` | tryb główny: match-3 z poziomami, Infinity i Spin |
 | `www/comet.js` | tryb Comet |
-| `www/puyo.js` | tryb Binary |
+| `www/binary.js` | tryb Binary |
 | `www/index.html`, `www/style.css` | menu, mapa poziomów, HUD, okna |
 | `www/manifest.webmanifest`, `www/sw.js` | PWA: instalacja z przeglądarki, gra offline |
 | `android/` | projekt Androida (Capacitor) |
 | `tools/balance.js` | symulacja do strojenia trudności poziomów |
-| `tools/puyo-test.js` | testy logiki Binary w Node: `node tools/puyo-test.js` |
+| `tools/binary-test.js` | testy logiki Binary w Node: `node tools/binary-test.js` |
 | `tools/phone-save.py` | zapis gry na telefonie przez adb (APK debug): `backup PLIK`, `unlock` (wszystkie poziomy), `restore PLIK` |
 
 ## Zagraj

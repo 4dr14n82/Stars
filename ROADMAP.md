@@ -40,7 +40,7 @@
 - Tryb „✦ Binary": pary dwóch różnych gwiazd spadają na planszę 6×12; 4 tej samej klasy znika,
   opadające gwiazdy tworzą łańcuchy nabijające energię, a pełny pasek energii pali supernową, która czyści
   najliczniejszą klasę. Gra bez końca z rekordem, sterowanie dotykowe i klawiaturą. Logika przetestowana
-  w Node (`tools/puyo-test.js`, 73 asercje).
+  w Node (`tools/binary-test.js`, 73 asercje).
 - APK na Androida (Capacitor) i wersja w przeglądarce na GitHub Pages, którą na iPhonie można dodać do ekranu początkowego.
 
 ## Pomysły na później
