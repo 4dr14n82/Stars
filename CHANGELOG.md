@@ -5,6 +5,10 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-22
 
+### Równe guziki w oknach (`stars-v32`)
+
+- Guziki w oknach przed grą i po niej są tej samej wielkości, na całą szerokość okna, z rogami jak kafelki z celem.
+
 ### Czytelniejsze okna przed startem gry (`stars-v31`)
 
 - Wszystkie okna przed grą mają jeden układ: cel dużymi liczbami (punkty, ruchy albo czas, przeszkody z ikoną), pod nim kilka
