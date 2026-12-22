@@ -263,6 +263,59 @@ const inBounds = ({ r, c }) => r >= 0 && r < BINARY_H && c >= 0 && c < BINARY_W;
   check('drop: stops on an occupied cell', stopped.r === BINARY_H - 3, `got r=${stopped.r}`);
 })();
 
+// Duel: black dwarfs, attacks and the computer player.
+(function testDuel() {
+  const dwarf = () => ({ type: L.DWARF_TYPE, obstacle: L.DWARF });
+  const b = L.binaryCreateBoard();
+  for (let c = 0; c < 6; c++) b[11][c] = dwarf();
+  check('dwarfs: never form a group', L.binaryFindGroups(b).length === 0);
+  const b2 = L.binaryCreateBoard();
+  for (let c = 0; c < 4; c++) b2[11][c] = gem(1);
+  b2[11][4] = dwarf(); b2[10][0] = dwarf(); b2[11][5] = dwarf();
+  const res = L.binaryResolve(b2);
+  check('dwarfs: go with the stars beside them', res.cleared === 4 && !b2[11][4] && !b2[11][0]);
+  check('dwarfs: the one further away stays', !!b2[11][5]);
+  check('garbage: single group of 4 sends nothing', L.binaryGarbage(1, 4) === 0 && L.binaryGarbage(0, 0) === 0);
+  check('garbage: longer chains hit harder', L.binaryGarbage(2, 8) === 4 && L.binaryGarbage(3, 12) === 9 && L.binaryGarbage(1, 8) === 2);
+  const off = (p, n) => Object.values(L.duelOffset(p, n)).join();
+  check('attack: cancels waiting dwarfs first', off(5, 3) === '2,0' && off(3, 5) === '0,2' && off(0, 4) === '0,4');
+  const b3 = L.binaryCreateBoard();
+  b3[11][0] = gem(0);
+  const moves = L.binaryAddDwarfs(b3, 8, L.mulberry32(3));
+  check('drop: 8 dwarfs land, none floats', moves.length === 8 && L.binaryGravity(b3).length === 0);
+  check('drop: start above the board', moves.every((m) => m.fromR < 0 && b3[m.toR][m.c] === m.gem));
+  const full = L.binaryCreateBoard();
+  for (const row of full) for (let c = 0; c < 6; c++) row[c] = gem(c % 2);
+  check('drop: a full board takes none', L.binaryAddDwarfs(full, 6, L.mulberry32(1)).length === 0);
+  const t = L.binaryNovaTargets(b2);
+  check('nova: no stars -> no targets', t === null);
+  const spots = L.binaryPlacements(L.binaryCreateBoard(), { type: 0, type2: 1 });
+  check('placements: all 22 on an empty board', spots.length === 22, `got ${spots.length}`);
+  const wall = L.binaryCreateBoard();
+  for (let r = 0; r < 12; r++) wall[r][3] = gem(r % 2);
+  check('placements: no way through a full column', L.binaryPlacements(wall, { type: 0, type2: 1 }).every((p) => L.binaryCells(p).every((x) => x.c < 3)));
+  const win = L.binaryCreateBoard();
+  for (let r = 9; r < 12; r++) win[r][5] = gem(2);
+  const hard = { ...L.DUEL_LEVELS.hard, noise: 0, ahead: false };
+  const before = JSON.stringify(win);
+  const p = L.duelChoose(win, { type: 2, type2: 0 }, { type: 0, type2: 1 }, hard, L.mulberry32(1));
+  check('computer: a legal move, board untouched', p && !L.binaryCollides(win, p) && JSON.stringify(win) === before);
+  // Two whole duels: they end, and no star ever floats or is lost from the count.
+  const { duel } = require('./duel-sim.js');
+  const r1 = duel(L.DUEL_LEVELS.hard, L.DUEL_LEVELS.easy, 7);
+  check('duel: ends with one winner', !r1.draw && r1.win);
+  check('duel: same seed, same duel', JSON.stringify(duel(L.DUEL_LEVELS.hard, L.DUEL_LEVELS.easy, 7)) === JSON.stringify(r1));
+  // The step size (frame rate) does not matter.
+  const run = (dt) => {
+    const rng = L.mulberry32(5); const ps = [];
+    const o = L.duelOpponent({ level: L.DUEL_LEVELS.normal, rng: L.mulberry32(9), onAttack() {}, onLose() {},
+      pair: (i) => { while (ps.length <= i) ps.push(L.binaryPair(rng, 4)); return ps[i]; } });
+    for (let ms = 0; ms < 60000; ms += dt) o.step(dt);
+    return [o.locks, o.energy, o.board.map((row) => row.map((g) => (g ? g.type : '.')).join('')).join('/')].join(' ');
+  };
+  check('computer: independent of the frame rate', run(10) === run(50));
+})();
+
 console.log(`\n${passed} passed, ${failed.length} failed`);
 if (failed.length) {
   console.log('Failed: ' + failed.join(', '));

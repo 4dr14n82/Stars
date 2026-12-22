@@ -1018,7 +1018,7 @@
     return board;
   }
 
-  // Every orthogonally-connected cluster of same-type gems with size >= 4.
+  // Every orthogonally-connected cluster of same-type gems with size >= 4 (black dwarfs never group).
   // Each cell belongs to at most one group.
   function binaryFindGroups(board) {
     const seen = [];
@@ -1027,7 +1027,7 @@
     for (let r = 0; r < BINARY_H; r++) {
       for (let c = 0; c < BINARY_W; c++) {
         const g = board[r][c];
-        if (!g || seen[r][c]) continue;
+        if (!g || g.obstacle || seen[r][c]) continue;
         const cells = [];
         const queue = [[r, c]];
         seen[r][c] = true;
@@ -1085,6 +1085,22 @@
     return moves;
   }
 
+  // Black dwarfs right next to the given cells: they go when the stars beside them are cleared.
+  function binaryDwarfsNear(board, cells) {
+    const out = [];
+    const seen = new Set();
+    for (const { r, c } of cells) {
+      for (const [dr, dc] of BINARY_DIRS) {
+        const row = board[r + dr];
+        const g = row && row[c + dc];
+        if (!g || !g.obstacle || seen.has(g)) continue;
+        seen.add(g);
+        out.push({ r: r + dr, c: c + dc, gem: g });
+      }
+    }
+    return out;
+  }
+
   // Full cascade: drop unsupported gems (half of a pair locked over a gap), then clear every group, drop the board, repeat until nothing matches.
   // Mutates the board. Returns { chain, cleared, steps } (chain 0 when nothing matched).
   function binaryResolve(board) {
@@ -1096,8 +1112,10 @@
       const groups = binaryFindGroups(board);
       if (!groups.length) break;
       chain++;
+      const dwarfs = binaryDwarfsNear(board, groups.flatMap((g) => g.cells));
       const n = binaryClear(board, groups);
       cleared += n;
+      for (const { r, c } of dwarfs) board[r][c] = null;
       binaryGravity(board);
       steps.push({ cleared: n, groups });
     }
@@ -1107,6 +1125,232 @@
   // Attack power built by a resolution (simple: cells cleared times the chain count).
   function binaryAttack(chain, cleared) {
     return cleared * chain;
+  }
+
+  // What a supernowa destroys: every gem of the most frequent class and the dwarfs beside them.
+  // Null on a board without stars.
+  function binaryNovaTargets(board) {
+    const byType = new Map();
+    for (let r = 0; r < BINARY_H; r++) {
+      for (let c = 0; c < BINARY_W; c++) {
+        const g = board[r][c];
+        if (!g || g.obstacle) continue;
+        if (!byType.has(g.type)) byType.set(g.type, []);
+        byType.get(g.type).push({ r, c, gem: g });
+      }
+    }
+    let best = null;
+    for (const [type, cells] of byType) {
+      if (!best || cells.length > best.cells.length || (cells.length === best.cells.length && type < best.type)) best = { type, cells };
+    }
+    return best && { ...best, dwarfs: binaryDwarfsNear(board, best.cells) };
+  }
+
+  // ---------- binary duel: clears send black dwarfs to the other board ----------
+  const BINARY_ENERGY = 60; // energy needed to fire the supernowa
+  const DUEL_DROP = 12; // most dwarfs that land after one pair
+  // Dwarfs sent by one resolution: a plain group of 4 sends nothing, chains grow fast.
+  function binaryGarbage(chain, cleared) {
+    if (!chain) return 0;
+    const extra = Math.floor((cleared - 4 * chain) / 2);
+    return (chain > 1 ? chain * chain : 0) + Math.max(0, extra);
+  }
+  // Dwarfs sent by a supernowa that destroyed n stars.
+  function binaryNovaGarbage(n) {
+    return Math.floor(n / 2);
+  }
+  // Long duels heat up: attacks grow by half every 40 pairs the sender has placed.
+  function duelHeat(locks) {
+    return 1 + Math.floor(locks / 40) * 0.5;
+  }
+  // An attack first cancels the dwarfs waiting for the attacker; the rest goes to the other side.
+  function duelOffset(pending, n) {
+    const cut = Math.min(pending, n);
+    return { pending: pending - cut, send: n - cut };
+  }
+
+  // Drops n dwarfs from above: whole rows first, the remainder into random columns. Dwarfs that do
+  // not fit are lost. Mutates the board; returns the moves { fromR (above the board), toR, c, gem }.
+  function binaryAddDwarfs(board, n, rng) {
+    const moves = [];
+    const high = new Array(BINARY_W).fill(0);
+    for (let left = n; left > 0; left -= BINARY_W) {
+      const cols = [...Array(BINARY_W).keys()];
+      for (let i = cols.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [cols[i], cols[j]] = [cols[j], cols[i]];
+      }
+      for (const c of cols.slice(0, left)) {
+        let r = BINARY_H - 1;
+        while (r >= 0 && board[r][c]) r--;
+        if (r < 0) continue;
+        const gem = makeDwarf();
+        board[r][c] = gem;
+        moves.push({ fromR: -1 - high[c]++, toR: r, c, gem });
+      }
+    }
+    return moves;
+  }
+
+  // Where the pair can really get from the spawn: turn first, then slide sideways, then drop.
+  function binaryPlacements(board, pair) {
+    const out = [];
+    const spawn = { type: pair.type, type2: pair.type2, r: 0, c: 2, dir: 2 };
+    if (binaryCollides(board, spawn)) return out;
+    const turned = [spawn, binaryRotate(board, spawn, true), binaryRotate(board, spawn, false)];
+    turned.push(binaryRotate(board, turned[1], true));
+    const seen = new Set();
+    for (const start of turned) {
+      for (const dc of [-1, 1]) {
+        for (let p = start; ;) {
+          const key = p.dir * 10 + p.c;
+          if (!seen.has(key)) { seen.add(key); out.push(binaryDrop(board, p)); }
+          const next = binaryMove(board, p, 0, dc);
+          if (next === p) break;
+          p = next;
+        }
+      }
+    }
+    return out;
+  }
+
+  // How good a settled board looks to the computer: room at the top, few dwarfs, same classes touching.
+  function duelShape(board) {
+    let v = 0;
+    for (let c = 0; c < BINARY_W; c++) {
+      let top = BINARY_H;
+      for (let r = BINARY_H - 1; r >= 0; r--) {
+        const g = board[r][c];
+        if (!g) continue;
+        top = r;
+        if (g.obstacle) { v -= 1.5; continue; }
+        const right = c + 1 < BINARY_W && board[r][c + 1];
+        const down = r + 1 < BINARY_H && board[r + 1][c];
+        if (right && right.type === g.type) v += 3;
+        if (down && down.type === g.type) v += 3;
+      }
+      const h = BINARY_H - top;
+      v -= h * h * (c === 2 ? 0.3 : 0.16);
+      if (c === 2 && h >= BINARY_H - 2) v -= 1000; // the spawn cells are blocked: lost
+    }
+    return v;
+  }
+
+  // Levels of the computer: pace = ms per pair, noise = how far it misjudges a move,
+  // ahead = plans with the next pair too, nova = column height at which it fires the supernowa.
+  const DUEL_LEVELS = {
+    easy: { pace: 4200, noise: 16, ahead: false, nova: 10 },
+    normal: { pace: 3000, noise: 5, ahead: false, nova: 8 },
+    hard: { pace: 2100, noise: 1, ahead: true, nova: 7 },
+  };
+
+  // The computer's move: a dropped piece, or null when the pair does not fit.
+  function duelChoose(board, pair, next, level, rng) {
+    const tryPiece = (b, piece) => {
+      const copy = b.map((row) => row.slice());
+      binaryLock(copy, piece);
+      const { chain, cleared } = binaryResolve(copy);
+      return { copy, gain: binaryGarbage(chain, cleared) * 5 + cleared * 0.5 };
+    };
+    let moves = binaryPlacements(board, pair).map((piece) => {
+      const { copy, gain } = tryPiece(board, piece);
+      return { piece, copy, gain, value: gain + duelShape(copy) + (rng() - 0.5) * 2 * level.noise };
+    });
+    if (!moves.length) return null;
+    moves.sort((a, b) => b.value - a.value);
+    if (level.ahead) {
+      moves = moves.slice(0, 6); // the most promising ones, to stay quick on a phone
+      for (const m of moves) {
+        let best = -2000;
+        for (const p of binaryPlacements(m.copy, next)) {
+          const t = tryPiece(m.copy, p);
+          best = Math.max(best, t.gain + duelShape(t.copy));
+        }
+        m.value = m.gain + best;
+      }
+      moves.sort((a, b) => b.value - a.value);
+    }
+    return moves[0].piece;
+  }
+
+  // The computer player. No timers and no drawing: call step(dt) with the passed milliseconds.
+  // opts: { level (from DUEL_LEVELS), rng, pair(i) -> i-th pair, onAttack(n), onLose(), onNova() }.
+  // Readable state: board, energy, pending, locks and phase, what it is doing now:
+  // { kind: 'fall' | 'clear' | 'nova' | 'rest', dur, left, ... }.
+  function duelOpponent(opts) {
+    const { level, rng } = opts;
+    const o = { board: binaryCreateBoard(), energy: 0, pending: 0, locks: 0, dead: false, phase: { kind: 'rest', dur: 1, left: 0 } };
+    const phase = (kind, dur, more) => ({ kind, dur, left: dur, ...more });
+    const attack = (n) => {
+      const res = duelOffset(o.pending, Math.floor(n * duelHeat(o.locks)));
+      o.pending = res.pending;
+      if (res.send) opts.onAttack(res.send);
+    };
+    function* cascade() {
+      let chain = 0;
+      let cleared = 0;
+      binaryGravity(o.board);
+      for (;;) {
+        const groups = binaryFindGroups(o.board);
+        if (!groups.length) break;
+        chain++;
+        const cells = groups.flatMap((g) => g.cells);
+        const dwarfs = binaryDwarfsNear(o.board, cells);
+        yield phase('clear', 380, { gems: new Set([...cells, ...dwarfs].map(({ r, c }) => o.board[r][c])), chain });
+        cleared += binaryClear(o.board, groups);
+        for (const { r, c } of dwarfs) o.board[r][c] = null;
+        binaryGravity(o.board);
+      }
+      if (chain) {
+        o.energy = Math.min(BINARY_ENERGY, o.energy + binaryAttack(chain, cleared));
+        attack(binaryGarbage(chain, cleared));
+      }
+      return chain;
+    }
+    const highest = () => {
+      const r = o.board.findIndex((row) => row.some(Boolean));
+      return r < 0 ? 0 : BINARY_H - r;
+    };
+    function* play() {
+      for (let i = 0; ; i++) {
+        const pair = opts.pair(i);
+        const spawn = { ...pair, r: 0, c: 2, dir: 2 };
+        const to = duelChoose(o.board, pair, opts.pair(i + 1), level, rng);
+        if (!to) { o.dead = true; opts.onLose(); return; }
+        yield phase('fall', level.pace, { from: spawn, to });
+        binaryLock(o.board, to);
+        o.locks++;
+        let acted = yield* cascade();
+        const t = o.energy >= BINARY_ENERGY && (highest() >= level.nova || o.pending >= 6) ? binaryNovaTargets(o.board) : null;
+        if (t) {
+          acted++;
+          o.energy = 0;
+          if (opts.onNova) opts.onNova();
+          yield phase('nova', 900, { gems: new Set([...t.cells, ...t.dwarfs].map((x) => x.gem)), type: t.type });
+          for (const { r, c } of [...t.cells, ...t.dwarfs]) o.board[r][c] = null;
+          attack(binaryNovaGarbage(t.cells.length));
+          yield* cascade();
+        }
+        if (!acted && o.pending) {
+          const n = Math.min(DUEL_DROP, o.pending);
+          o.pending -= n;
+          binaryAddDwarfs(o.board, n, rng);
+          yield phase('rest', 300);
+        }
+      }
+    }
+    const run = play();
+    o.step = (dt) => {
+      o.phase.left -= dt;
+      while (!o.dead && o.phase.left <= 0) {
+        const over = o.phase.left;
+        const { value, done } = run.next();
+        if (done) break;
+        o.phase = value;
+        o.phase.left += over;
+      }
+    };
+    return o;
   }
 
   // True when a spawning piece would collide (the caller spawns, then checks this).
@@ -1130,6 +1374,8 @@
     BINARY_W, BINARY_H, BINARY_DIRS,
     binaryCreateBoard, binarySpawn, binarySpawnRow, binaryPair, binaryCells, binaryCollides, binaryMove, binaryRotate, binaryDrop, binaryLock,
     binaryFindGroups, binaryClear, binaryGravity, binaryResolve, binaryAttack, binaryGameOver,
+    binaryDwarfsNear, binaryNovaTargets, BINARY_ENERGY, DUEL_DROP, DUEL_LEVELS, binaryGarbage, binaryNovaGarbage, duelHeat,
+    duelOffset, binaryAddDwarfs, binaryPlacements, duelChoose, duelOpponent,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

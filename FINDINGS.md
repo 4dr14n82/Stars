@@ -180,9 +180,13 @@ Przegląd, co daje wyjście albo pauza (2026-12-14):
 
 - **Binary (do v20 „Supernowa”): logika testowana w Node od pierwszego dnia (2026-12-17).** Czysta logika trybu
   (pary, kolizje, obrót z kopniakami, grawitacja, grupowanie) od razu trafiła do `www/logic.js`,
-  więc testy dało pisać bez przeglądarki: `node tools/binary-test.js`, 73 asercje, w tym determinizm
+  więc testy dało pisać bez przeglądarki: `node tools/binary-test.js`, 89 asercji, w tym determinizm
   z ziarna `mulberry32`. Późniejsza zmiana „pary z dwóch różnych klas" objęła tylko `binaryPair`,
   `binaryLock` i testy — reszta logiki bez zmian.
+- **Pojedynek: poziomy komputera w symulacji (2026-12-20).** `node tools/duel-sim.js` puszcza przeciw sobie dwóch komputerowych
+  graczy tym samym kodem, którego używa gra (po 30 gier). Średni wygrywa z łatwym 100%, trudny ze średnim 100%, a równe poziomy
+  37–57%. Mediana długości: 96 s (trudny z łatwym) do 301 s (średni ze średnim), bez remisów. To porównuje poziomy między sobą;
+  jak trudne są dla człowieka, trzeba sprawdzić w grze.
 - **Zielone testy logiki nie wystarczyły (2026-12-20).** 66 asercji przechodziło, a w grze połówka pary wisiała nad
   pustką (grawitacja ruszała dopiero po wyczyszczeniu grupy) i gra nie czekała na animację spadania (`await` na
   tablicy obietnic nie czeka, trzeba `Promise.all`). Kaskada w `www/binary.js` powtarza kroki `binaryResolve` z animacją,

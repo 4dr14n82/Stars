@@ -5,6 +5,16 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-20
 
+### Binary: pojedynek z komputerem (`stars-v27`)
+
+- Nowy przycisk „Pojedynek” w oknie trybu Binary. Komputer gra na małej planszy obok, tymi samymi parami co gracz.
+- Grupy od 6 gwiazd, łańcuchy i supernowa zrzucają przeciwnikowi czarne karły: łańcuch ×2 co najmniej 4, ×3 co najmniej 9,
+  supernowa pół karła za gwiazdę. Atak najpierw kasuje karły lecące na atakującego. Reszta spada (do 12 naraz) po parze,
+  która niczego nie wyczyściła. Karzeł znika, gdy tuż obok znikają gwiazdy.
+- Trzy poziomy: Łatwy, Średni i Trudny. Wygrane i przegrane zapisują się na urządzeniu; przerwany pojedynek się nie liczy,
+  a wynik z pojedynku nie wchodzi do rekordu gry bez końca.
+- Co 40 ułożonych par ataki rosną o połowę, żeby pojedynki się kończyły.
+
 ### Binary: supernowa na żądanie (`stars-v26`)
 
 - Pełny pasek energii nie odpala już supernowej sam. Robi to gracz przyciskiem „✦ Supernowa” pod planszą (Enter na

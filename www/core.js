@@ -1,5 +1,5 @@
 // Stars — shared core: state, persistence, audio, tweens, sprites, effects, screens,
-// the frame loop and the mode registry (mode files: board.js, comet.js, binary.js).
+// the frame loop and the mode registry (mode files: board.js, comet.js, binary.js with duel.js).
 (() => {
   'use strict';
 
@@ -89,6 +89,7 @@
     if (!p.cometLevels) p.cometLevels = freshMap();
     if (!p.binary) p.binary = p.puyo || { best: 0 }; // endless Binary record; older saves used another key
     delete p.puyo;
+    if (!p.duel) p.duel = { won: {}, lost: {} }; // Binary against the computer: results per level
     // a won last level of a shorter, older map unlocks the first new level (60 -> 61)
     for (const [m, count] of [[p, LEVEL_COUNT], [p.spinLevels, L.SPIN_LEVEL_COUNT], [p.cometLevels, L.COMET_LEVEL_COUNT]]) {
       if (m.unlocked < count && m.stars[m.unlocked]) m.unlocked++;
@@ -780,8 +781,10 @@
     comet.hidden = !cometStars;
     comet.textContent = `★ ${cometStars} / ${L.COMET_LEVEL_COUNT * 3}`;
     const binary = $('binary-record');
-    binary.hidden = !progress.binary.best;
-    binary.textContent = `Rekord ${progress.binary.best} pkt`;
+    const duels = Object.values(progress.duel.won).reduce((a, n) => a + n, 0);
+    binary.hidden = !progress.binary.best && !duels;
+    binary.textContent = [progress.binary.best ? `Rekord ${progress.binary.best} pkt` : '', duels ? `wygrane pojedynki: ${duels}` : '']
+      .filter(Boolean).join(' · ');
     const endless = $('spin-endless-record');
     endless.hidden = !progress.spin.best;
     endless.textContent = recText(progress.spin);

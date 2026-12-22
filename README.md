@@ -66,6 +66,10 @@ dalszy łańcuch daje więcej punktów i energii. Przy pełnym pasku energii (60
 czyści najliczniejszą klasę na planszy. Gra kończy się, gdy gwiazdy sięgną góry; rekord zapisuje
 się na urządzeniu.
 
+**Pojedynek (Binary):** przeciwnikiem jest komputer na jednym z trzech poziomów, z tymi samymi parami. Większe grupy, łańcuchy
+i supernowa zrzucają mu czarne karły, a on odpowiada tym samym. Karzeł znika, gdy tuż obok znikają gwiazdy. Przegrywa
+ten, komu zabraknie miejsca u góry.
+
 **Podpowiedzi:** do poziomu 9 gra sama podświetla możliwy ruch po 7 sekundach bezczynności. Od poziomu 10 ruchów
 trzeba szukać samemu, a przycisk „Podpowiedź” kosztuje 50 punktów i jest nieaktywny, dopóki masz mniej niż 50. Ponowne naciśnięcie,
 gdy podpowiedź jest już widoczna, nic nie kosztuje.
@@ -79,11 +83,13 @@ gdy podpowiedź jest już widoczna, nic nie kosztuje.
 | `www/board.js` | tryb główny: match-3 z poziomami, Infinity i Spin |
 | `www/comet.js` | tryb Comet |
 | `www/binary.js` | tryb Binary |
+| `www/duel.js` | pojedynek w Binary: plansza komputera i ataki |
 | `www/index.html`, `www/style.css` | menu, mapa poziomów, HUD, okna |
 | `www/manifest.webmanifest`, `www/sw.js` | PWA: instalacja z przeglądarki, gra offline |
 | `android/` | projekt Androida (Capacitor) |
 | `tools/balance.js` | symulacja do strojenia trudności poziomów |
 | `tools/binary-test.js` | testy logiki Binary w Node: `node tools/binary-test.js` |
+| `tools/duel-sim.js` | symulacja pojedynków: poziomy komputera przeciw sobie |
 | `tools/phone-save.py` | zapis gry na telefonie przez adb (APK debug): `backup PLIK`, `unlock` (wszystkie poziomy), `restore PLIK` |
 
 ## Zagraj

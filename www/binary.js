@@ -2,7 +2,8 @@
 // field; connect 4 of a class to clear them. Cascades (chains) build an energy meter; a full
 // meter lets the player fire a supernowa that clears the most frequent class. Endless: score and
 // record, no level map.
-// Depends on core.js (window.Stars) and the pure binary* functions in logic.js.
+// In a duel (duel.js) the field moves to the left and clears send black dwarfs to the computer.
+// Depends on core.js (window.Stars), duel.js and the pure binary* functions in logic.js.
 (() => {
   'use strict';
 
@@ -12,14 +13,16 @@
     $, boardCanvas, ctx, S, progress, saveProgress,
     sfx, tone, noise, vibrate,
     ease, tween, wait,
-    glow, drawSprite, hexA,
+    glow, drawSprite, drawDwarf, hexA, DWARF_COLOR,
     rings, spawnParticles, popup, drawEffects, clearEffects,
-    modal, hideModal, modalOpen, escapeHtml, show, syncMenuRecords, updateHUD,
+    modal, hideModal, modalOpen, escapeHtml, show, syncMenuRecords, updateHUD, duel,
   } = Stars;
 
   const BINARY_TYPES = 4; // star classes in play (of the six in CLASSES)
-  const BINARY_ATK_MAX = 60; // energy needed to fire the supernowa
-  const OFF = (SIZE - L.BINARY_W) / 2; // the 6-wide field sits centered in the 8-wide canvas
+  const BINARY_ATK_MAX = L.BINARY_ENERGY; // energy needed to fire the supernowa
+  // left edge of the 6-wide field in the 8-wide canvas: centered, or 0 in a duel (the computer sits on the right)
+  let OFF = (SIZE - L.BINARY_W) / 2;
+  const midX = () => (OFF + L.BINARY_W / 2) * S.cs;
   // Fall step: starts slow, one notch faster per locked pair, down to 250 ms after 100 pairs.
   const fallInterval = () => Math.max(250, 850 - S.plocks * 6);
 
@@ -152,10 +155,10 @@
     if (!progress.blur) { // sharp lines instead of the soft light
       ctx.fillStyle = `rgba(255,190,90,${Math.min(1, a * 2)})`;
       ctx.fillRect(OFF * cs, 0, 2, H);
-      ctx.fillRect((SIZE - OFF) * cs - 2, 0, 2, H);
+      ctx.fillRect((OFF + L.BINARY_W) * cs - 2, 0, 2, H);
       return;
     }
-    for (const [x0, x1] of [[OFF, OFF + 1.2], [SIZE - OFF, SIZE - OFF - 1.2]]) {
+    for (const [x0, x1] of [[OFF, OFF + 1.2], [OFF + L.BINARY_W, OFF + L.BINARY_W - 1.2]]) {
       const g = ctx.createLinearGradient(x0 * cs, 0, x1 * cs, 0);
       g.addColorStop(0, `rgba(255,190,90,${a})`);
       g.addColorStop(1, 'rgba(255,190,90,0)');
@@ -219,7 +222,12 @@
     if (S.piece) drawPair(S.piece, fx.nova ? 0.35 : 1);
 
     // next pair in the right margin column (two different classes)
-    const nx = (SIZE - 0.5) * cs;
+    if (duel.on) { // the computer's panel hides whatever the field throws over its edge
+      ctx.fillStyle = '#0a0f2a';
+      ctx.fillRect(L.BINARY_W * cs, -cs, (SIZE - L.BINARY_W + 1) * cs, H + 2 * cs);
+      duel.draw();
+    }
+    const nx = (duel.on ? L.BINARY_W + 1 : SIZE - 0.5) * cs;
     ctx.globalAlpha = 0.85;
     drawSprite(ctx, S.pnext, nx, cs * 1.5, cs * 0.62);
     drawSprite(ctx, S.pnext2, nx, cs * 2.5, cs * 0.62);
@@ -231,6 +239,7 @@
     ctx.fillText('NAST.', nx, cs * 3.4);
 
     drawEffects();
+    duel.drawShots();
 
     const fl = fade(fx.flash);
     if (fl) {
@@ -254,19 +263,22 @@
     const cs = S.cs;
     ctx.globalAlpha = Math.max(0, Math.min(1, g.a));
     const w = waveShift(g) || { x: 0, y: 0 };
-    drawSprite(ctx, g.type, (g.x + w.x + OFF + 0.5) * cs, (g.y + w.y + 0.5) * cs, cs * 0.92 * g.s);
+    const x = (g.x + w.x + OFF + 0.5) * cs;
+    const y = (g.y + w.y + 0.5) * cs;
+    if (g.obstacle) drawDwarf(ctx, x, y, cs * g.s, L.DWARF_HP);
+    else drawSprite(ctx, g.type, x, y, cs * 0.92 * g.s);
     ctx.globalAlpha = 1;
   }
 
   // ---------- HUD ----------
   function updateBinaryHUD() {
-    document.querySelector('.hud').classList.remove('comet');
+    document.querySelector('.hud').classList.toggle('comet', duel.on); // hides the "/ ∞" target
     $('btn-hint').hidden = true;
     // leftovers of the previous mode: obstacle counters, the clock style, the red "low" number
     for (const id of ['planets', 'dwarfs']) $(`hud-goal-${id}`).hidden = true;
     $('hud-moves').parentElement.classList.remove('timer', 'low');
-    $('hud-level-label').textContent = 'Rekord';
-    $('hud-level').textContent = progress.binary.best;
+    $('hud-level-label').textContent = duel.on ? 'Wygrane' : 'Rekord';
+    $('hud-level').textContent = duel.on ? progress.duel.won[duel.name] || 0 : progress.binary.best;
     $('hud-score').textContent = S.score;
     $('hud-target').textContent = '∞';
     $('hud-progress').style.width = `${Math.min(100, (S.patk / BINARY_ATK_MAX) * 100)}%`;
@@ -280,15 +292,32 @@
   }
 
   // ---------- game flow ----------
-  function spawnPiece() {
-    // same shape L.binarySpawn produces: pivot at (0, 2), child below it (dir 2), two classes
-    S.piece = { type: S.pnext, type2: S.pnext2, r: 0, c: 2, dir: 2 };
-    const pair = L.binaryPair(Math.random, BINARY_TYPES);
+  // The next pair to preview; in a duel both sides draw from one common sequence.
+  function drawNext() {
+    const pair = duel.on ? duel.pair(S.pidx++) : L.binaryPair(Math.random, BINARY_TYPES);
     S.pnext = pair.type;
     S.pnext2 = pair.type2;
   }
 
+  function spawnPiece() {
+    // same shape L.binarySpawn produces: pivot at (0, 2), child below it (dir 2), two classes
+    S.piece = { type: S.pnext, type2: S.pnext2, r: 0, c: 2, dir: 2 };
+    drawNext();
+  }
+
   function startBinary() {
+    duel.stop();
+    start();
+  }
+
+  function startDuel(name) {
+    duel.start(name, () => endDuel(true));
+    start();
+  }
+
+  function start() {
+    OFF = duel.on ? 0 : (SIZE - L.BINARY_W) / 2;
+    S.pidx = 0;
     Stars.setMode('binary');
     S.binary = true;
     S.comet = false;
@@ -309,9 +338,7 @@
     S.pdrag = null;
     clearEffects();
     resetFx();
-    const pair = L.binaryPair(Math.random, BINARY_TYPES);
-    S.pnext = pair.type;
-    S.pnext2 = pair.type2;
+    drawNext();
     spawnPiece();
     show('game');
     updateHUD();
@@ -330,7 +357,54 @@
       (rec.best ? `<br><br>Rekord: <b>${rec.best}</b> pkt` : ''),
       [
         { label: 'Menu', cls: 'ghost' },
-        { label: 'Start', cls: 'primary', onClick: startBinary },
+        { label: 'Pojedynek', cls: 'ghost', onClick: openDuel },
+        { label: 'Bez końca', cls: 'primary', onClick: startBinary },
+      ]);
+  }
+
+  // Duel: rules and the level of the computer. The first level not beaten yet is highlighted.
+  function openDuel() {
+    const { won, lost } = progress.duel;
+    const names = Object.keys(L.DUEL_LEVELS);
+    const goal = names.find((n) => !won[n]) || names[names.length - 1];
+    modal('✦ Pojedynek',
+      'Grasz przeciwko komputerowi. Dostajecie te same pary.<br>' +
+      'Większe grupy, <b>łańcuchy</b> i <b>supernowa</b> zrzucają przeciwnikowi <b>czarne karły</b>. ' +
+      'Karzeł znika, gdy tuż obok niego wyczyścisz gwiazdy.<br>' +
+      'Karły lecące na Ciebie widać obok planszy (×liczba). Spadną po parze, która niczego nie wyczyści, ' +
+      'a Twój atak najpierw je kasuje.<br>' +
+      'Przegrywa ten, komu zabraknie miejsca u góry.<br><br>' +
+      names.map((n) => `${duel.NAMES[n]}: <b>${won[n] || 0}</b> wygr. · ${lost[n] || 0} przegr.`).join('<br>'),
+      [
+        ...names.map((n) => ({ label: duel.NAMES[n], cls: n === goal ? 'primary' : 'ghost', onClick: () => startDuel(n) })),
+        { label: 'Wróć', cls: 'ghost', onClick: openBinary },
+      ]);
+  }
+
+  // The duel is decided: count it, let the running animations finish, then show the result.
+  async function endDuel(win) {
+    const foe = duel.foe;
+    const name = duel.name;
+    S.over = true;
+    const tally = win ? progress.duel.won : progress.duel.lost;
+    tally[name] = (tally[name] || 0) + 1;
+    saveProgress();
+    syncMenuRecords();
+    updateHUD();
+    if (win) { sfx.win(); vibrate([30, 60, 30]); } else sfx.lose();
+    await wait(700);
+    while (S.busy) await wait(50);
+    if (duel.foe !== foe || S.screen !== 'game' || Stars.active !== 'binary') return; // the player has left
+    const names = Object.keys(L.DUEL_LEVELS);
+    const harder = win && names[names.indexOf(name) + 1];
+    modal(win ? 'Wygrana!' : 'Przegrana',
+      (win ? `Komputer (${duel.NAMES[name].toLowerCase()}) nie ma już miejsca na planszy.` : 'Gwiazdy sięgnęły góry Twojej planszy.') +
+      (win && progress.name ? `<br>Brawo, <b>${escapeHtml(progress.name)}</b>!` : '') +
+      `<br>Wynik: <b>${S.score}</b> pkt<br><br>${duel.NAMES[name]}: <b>${progress.duel.won[name] || 0}</b> wygr. · ${progress.duel.lost[name] || 0} przegr.`,
+      [
+        { label: 'Menu', cls: 'ghost', onClick: () => show('menu') },
+        { label: 'Rewanż', cls: harder ? 'ghost' : 'primary', onClick: () => startDuel(name) },
+        ...(harder ? [{ label: duel.NAMES[harder], cls: 'primary', onClick: () => startDuel(harder) }] : []),
       ]);
   }
 
@@ -361,7 +435,17 @@
 
   // Back button: an endless run ends in the menu, recording the score first.
   function back() {
-    if (S.over) { show('menu'); return; }
+    if (S.over) {
+      if (!S.busy) show('menu'); // otherwise the result window is about to open
+      return;
+    }
+    if (duel.on) {
+      modal('Przerwać pojedynek?', 'Przerwany pojedynek się nie liczy.', [
+        { label: 'Zostań', cls: 'ghost' },
+        { label: 'Przerwij', cls: 'primary', onClick: () => { S.over = true; show('menu'); } },
+      ]);
+      return;
+    }
     modal('Zakończyć grę?', 'Wynik tej gry trafi do rekordu.', [
       { label: 'Zostań', cls: 'ghost' },
       { label: 'Zakończ', cls: 'primary', onClick: () => { S.over = true; saveBinaryRecord(); show('menu'); } },
@@ -387,6 +471,7 @@
         flash('#5fe0ff', Math.min(0.22, 0.06 * chain), 260);
       }
       const anims = [];
+      const dwarfs = new Map(); // black dwarfs beside the cleared stars go too
       for (const group of groups) {
         const color = CLASSES[group.type].color;
         let cr = 0;
@@ -401,6 +486,7 @@
           spawnParticles(x, y, color, Math.min(16, 6 + chain * 2));
           spawnParticles(x, y, '#ffffff', 2);
         }
+        for (const d of L.binaryDwarfsNear(S.pb, group.cells)) dwarfs.set(d.gem, d);
         cr /= group.cells.length;
         cc /= group.cells.length;
         const pts = group.cells.length * 10 * chain;
@@ -409,20 +495,27 @@
         rings.push({ x: (cc + OFF + 0.5) * S.cs, y: (cr + 0.5) * S.cs, r0: S.cs * 0.3, r1: S.cs * (1.4 + 0.4 * Math.min(chain, 5)), life: 0, max: 420, color });
       }
       if (chain >= 2) {
-        popup(`Łańcuch ×${chain}!`, SIZE * S.cs / 2, L.BINARY_H * S.cs * 0.35, '#5fe0ff', 0.62);
+        popup(`Łańcuch ×${chain}!`, midX(), L.BINARY_H * S.cs * 0.35, '#5fe0ff', 0.62);
       }
+      for (const { r, c, gem } of dwarfs.values()) {
+        anims.push(tween(gem, { s: 0, a: 0 }, 240, ease.inQuad));
+        spawnParticles((c + OFF + 0.5) * S.cs, (r + 0.5) * S.cs, DWARF_COLOR, 8);
+      }
+      if (dwarfs.size) sfx.shatter();
       await Promise.all(anims);
       clearedTotal += groups.reduce((a, g) => a + g.cells.length, 0);
       L.binaryClear(S.pb, groups);
+      for (const { r, c } of dwarfs.values()) S.pb[r][c] = null;
       await fallAnims(L.binaryGravity(S.pb));
       updateHUD();
     }
     if (chain) {
+      duel.attack(L.binaryGarbage(chain, clearedTotal));
       const before = S.patk;
       S.patk = Math.min(BINARY_ATK_MAX, before + L.binaryAttack(chain, clearedTotal)); // a full meter waits for the player
       if (before < BINARY_ATK_MAX && S.patk >= BINARY_ATK_MAX) {
         sfx.create();
-        popup('Supernowa gotowa!', SIZE * S.cs / 2, L.BINARY_H * S.cs * 0.2, '#ffe08a', 0.5);
+        popup('Supernowa gotowa!', midX(), L.BINARY_H * S.cs * 0.2, '#ffe08a', 0.5);
       }
       updateHUD();
     }
@@ -439,28 +532,14 @@
 
   // Fired by the player with a full meter: clear every gem of the most frequent class, then resolve again.
   async function supernova() {
-    const counts = new Array(BINARY_TYPES).fill(0);
-    for (let r = 0; r < L.BINARY_H; r++) {
-      for (let c = 0; c < L.BINARY_W; c++) {
-        const g = S.pb[r][c];
-        if (g) counts[g.type]++;
-      }
-    }
-    let type = -1;
-    for (let t = 0; t < BINARY_TYPES; t++) if (counts[t] > (type < 0 ? 0 : counts[type])) type = t;
-    if (type < 0) return; // an empty board: keep the energy
+    const targets = L.binaryNovaTargets(S.pb);
+    if (!targets) return; // no stars on the board: keep the energy
     S.patk = 0;
     $('btn-nova').disabled = true; // spent right away; the meter itself empties with the blast
     $('btn-nova').classList.remove('ready');
-    const cells = [];
-    for (let r = 0; r < L.BINARY_H; r++) {
-      for (let c = 0; c < L.BINARY_W; c++) {
-        const g = S.pb[r][c];
-        if (g && g.type === type) cells.push({ r, c, gem: g });
-      }
-    }
+    const { type, cells, dwarfs } = targets;
     const color = CLASSES[type].color;
-    const mx = SIZE * S.cs / 2;
+    const mx = midX();
     const my = L.BINARY_H * S.cs / 2;
     // every supernowa of a run is a bit stronger than the last one, up to the sixth
     const nth = ++fx.novas;
@@ -483,6 +562,11 @@
 
     // blast: boom with a long echo, flash, shock waves; the wave pushes the surviving stars aside
     for (const { r, c } of cells) S.pb[r][c] = null;
+    for (const { r, c } of dwarfs) {
+      S.pb[r][c] = null;
+      spawnParticles((c + OFF + 0.5) * S.cs, (r + 0.5) * S.cs, DWARF_COLOR, 8);
+    }
+    duel.attack(L.binaryNovaGarbage(cells.length));
     fx.nova.burst = S.time;
     tone(95, 0.9, 'sine', 0.34, 28);
     tone(190, 0.5, 'sawtooth', 0.12, 40);
@@ -563,19 +647,40 @@
     sfx.stick();
     S.plocks++;
     await wait(130);
-    await cascade();
+    const novas = fx.novas;
+    const chain = await cascade();
     await runNova();
+    if (!chain && fx.novas === novas) await dropDwarfs();
     if (!S.over) {
       spawnPiece();
-      if (L.binaryGameOver(S.pb, S.piece)) { await gameOver(); return; }
+      if (L.binaryGameOver(S.pb, S.piece)) { await (duel.on ? loseDuel() : gameOver()); return; }
     }
     S.pacc = 0;
     S.busy = false;
     updateHUD();
   }
 
+  function loseDuel() {
+    S.busy = false;
+    return endDuel(false);
+  }
+
+  // The computer's attack lands after a pair that cleared nothing.
+  async function dropDwarfs() {
+    const n = S.over ? 0 : duel.take();
+    if (!n) return;
+    const moves = L.binaryAddDwarfs(S.pb, n, Math.random);
+    for (const { c, gem, fromR } of moves) Object.assign(gem, { x: c, y: fromR, s: 1, a: 1 });
+    await fallAnims(moves);
+    sfx.crack();
+    shake(Math.min(0.2, 0.04 + n * 0.015), 260);
+    vibrate(30 + n * 5);
+  }
+
   // One gravity step of the fall clock; locks the pair when it cannot fall further.
   function binaryFrame(dt) {
+    // the computer plays on while the player's stars fall, but waits out the player's supernowa
+    if (duel.on && !S.over && !fx.nova && !modalOpen() && !document.hidden) duel.frame(dt);
     if (S.busy || S.over || modalOpen() || document.hidden || !S.piece) return;
     S.pacc += dt;
     const interval = fallInterval();
@@ -721,5 +826,7 @@
     rows: () => L.BINARY_H,
     openBinary,
     startBinary,
+    openDuel,
+    startDuel,
   };
 })();
