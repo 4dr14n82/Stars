@@ -19,7 +19,7 @@ Ten sam katalog `www/` trafia do APK na Androida (Capacitor 9) i na GitHub Pages
 
 ## Język
 
-Interfejs gry, README, ROADMAP, CHANGELOG, FINDINGS i komunikaty commitów są po polsku. Komentarze w kodzie i identyfikatory są po angielsku.
+Interfejs gry, README, ROADMAP, CHANGELOG, FINDINGS i komunikaty commitów są po polsku. Komentarze w kodzie, identyfikatory i skille agentów (`.github/skills/`, w `.claude/skills` jako dowiązanie) są po angielsku.
 
 ## Polecenia
 
