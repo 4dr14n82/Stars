@@ -5,6 +5,16 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-22
 
+### Menu i plansze w WebGL (`stars-v35`)
+
+- Gwiazdy to żywe kule z ruchomą powierzchnią i promieniami, takie same w menu i na planszach wszystkich trybów. Klasy różnią
+  się kolorem i liczbą promieni; litera klasy i pierścień białej gwiazdy zniknęły.
+- Nowy wygląd czarnej dziury, karłów (pęknięty żarzy się w szczelinach) i planet (gazowa ma pierścień).
+- Wybuchy wyginają obraz jak fala, czarna dziura zakrzywia otoczenie, a jasne miejsca świecą.
+- Menu: grube litery „Stars” nowym krojem (Titan One), wolno płynące mgławice i guziki z ciemnego szkła, na których krawędziach
+  odbija się światło krążących gwiazd. Guziki w oknach, na mapie i pod planszą mają ten sam styl.
+- Przycisk „WebGL: wł./wył.” w menu. Po wyłączeniu, a także na urządzeniu bez WebGL, gra rysuje się w 2D jak wcześniej.
+
 ### Menu z efektem 3D (`stars-v33`)
 
 - Gwiazdy wszystkich klas krążą wokół napisu „Stars”: z przodu większe, z tyłu mniejsze i zasłonięte literami.

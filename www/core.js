@@ -254,18 +254,6 @@
     c.save();
     c.translate(size / 2, size / 2);
 
-    if (cls.shape === 'orb') {
-      // ring behind the orb
-      c.save();
-      c.rotate(-0.35);
-      c.strokeStyle = cls.dark;
-      c.lineWidth = size * 0.05;
-      c.beginPath();
-      c.ellipse(0, 0, R * 1.08, R * 0.36, 0, Math.PI, Math.PI * 2);
-      c.stroke();
-      c.restore();
-    }
-
     glow(c, cls.color, size * 0.16);
     const g = c.createRadialGradient(-R * 0.3, -R * 0.35, R * 0.05, 0, 0, R * 1.05);
     g.addColorStop(0, cls.light);
@@ -284,17 +272,6 @@
       c.beginPath(); c.arc(-R * 0.2, R * 0.15, R * 0.12, 0, Math.PI * 2); c.fill();
       c.beginPath(); c.arc(R * 0.25, -R * 0.05, R * 0.08, 0, Math.PI * 2); c.fill();
     }
-    if (cls.shape === 'orb') {
-      c.save();
-      c.rotate(-0.35);
-      c.strokeStyle = cls.light;
-      c.lineWidth = size * 0.05;
-      c.beginPath();
-      c.ellipse(0, 0, R * 1.08, R * 0.36, 0, 0, Math.PI);
-      c.stroke();
-      c.restore();
-    }
-
     // glossy highlight
     c.fillStyle = 'rgba(255,255,255,0.45)';
     c.beginPath();
@@ -326,6 +303,7 @@
   function drawSpecial(c, gem, cx, cy, cs, t, scale) {
     const R = cs * 0.5 * scale;
     if (gem.special === L.HOLE) {
+      if (Stars.board3d && Stars.board3d.hole(c, cx, cy, cs * scale)) return;
       c.save();
       c.translate(cx, cy);
       // accretion disk
@@ -411,6 +389,7 @@
   // Black dwarf: a burnt-out, matte stellar remnant. Cracked (glowing seams) after the first hit.
   const DWARF_COLOR = '#8a8fb0';
   function drawDwarf(c, cx, cy, size, hp) {
+    if (Stars.board3d && Stars.board3d.dwarf(c, cx, cy, size, hp)) return;
     const R = size * 0.36;
     c.save();
     c.translate(cx, cy);
@@ -466,6 +445,7 @@
   ];
   const obstacleColor = (g) => (g.obstacle === L.PLANET ? PLANET_PALETTES[g.look || 0].mid : DWARF_COLOR);
   function drawPlanet(c, cx, cy, size, look) {
+    if (Stars.board3d && Stars.board3d.planet(c, cx, cy, size, look)) return;
     const pal = PLANET_PALETTES[look || 0];
     const R = size * 0.34;
     c.save();
@@ -527,6 +507,7 @@
   }
 
   function drawSprite(c, type, cx, cy, size) {
+    if (Stars.board3d && Stars.board3d.star(c, type, cx, cy, size)) return;
     c.drawImage(sprites[type], cx - size / 2, cy - size / 2, size, size);
   }
 
@@ -664,6 +645,7 @@
     c.globalAlpha = 1;
   }
   function drawSky() {
+    if (Stars.menu3d && Stars.menu3d.frame(calm.matches)) return; // WebGL drew the sky and the menu
     const c = sky.getContext('2d');
     const d = sky.width / window.innerWidth;
     const w = window.innerWidth;
@@ -997,7 +979,7 @@
       const fig = document.createElement('figure');
       const cv = document.createElement('canvas');
       cv.width = cv.height = 72;
-      cv.getContext('2d').drawImage(sprites[i], 0, 0, 72, 72);
+      drawSprite(cv.getContext('2d'), i, 36, 36, 72);
       fig.appendChild(cv);
       const cap = document.createElement('figcaption');
       cap.textContent = `klasa ${cls.name}`;
@@ -1045,7 +1027,10 @@
 
   function render() {
     const m = Stars.mode();
-    if (m && m.render) m.render();
+    if (!m || !m.render) return;
+    if (Stars.board3d) Stars.board3d.begin(calm.matches);
+    m.render();
+    if (Stars.board3d) Stars.board3d.end(calm.matches);
   }
 
   function updateHUD() {
@@ -1108,7 +1093,7 @@
     particles, rings, beams, popups, spawnParticles, popup, updateEffects, drawEffects, clearEffects,
     modal, intro, plural, hideModal, modalOpen, escapeHtml, howtoOpen, showHowto,
     show, renderMap, openMap, camp, CAMPAIGNS, starsOf, syncMenuRecords,
-    layout, render, updateHUD, openLevel, confirmExit,
+    layout, render, drawMenuIcons, updateHUD, openLevel, confirmExit,
     modes: {},
     active: 'board',
     setMode(name) { Stars.active = name; $('btn-nova').hidden = name !== 'binary'; },

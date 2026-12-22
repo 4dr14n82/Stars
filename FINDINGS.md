@@ -256,3 +256,9 @@ Przegląd, co daje wyjście albo pauza (2026-12-14):
 - **Telefon:** `adb` nie jest w `PATH` (`~/Android/Sdk/platform-tools/adb`). Po podłączeniu telefon bywa `unauthorized`,
   dopóki ktoś nie zaakceptuje na nim debugowania USB. Gradle buduje APK w niecałą sekundę; zawartość warto sprawdzić
   (`unzip -p stars-debug.apk assets/public/game.js | grep …`), czy na pewno ma nowy kod.
+- **WebGL na planszy (2026-12-22):** tryby dalej rysują przez kontekst 2D, a `board3d.js` raz na klatkę maluje po jednym kafelku
+  każdej figury i kopiuje je do zwykłego canvasa. Rysowanie wiele razy bierze się z tej kopii, więc koszt nie rośnie z liczbą gwiazd,
+  a kolejność rysowania, przezroczystość i przycinanie zostają bez zmian. Gotowa plansza idzie potem jako tekstura przez efekty.
+- **Szum w shaderze:** hash z samego iloczynu współrzędnych dawał lustrzane wzory („twarze”) na kulach. Pomógł hash z mieszaniem
+  osi (`dot(p, p.zyx + 31.32)`).
+- **WebGL na telefonie (Xperia 1 II):** menu ma 60 kl./s, najdłuższa klatka 17 ms. Płynności plansz i zużycia baterii nie zmierzono.

@@ -84,6 +84,10 @@ gdy podpowiedź jest już widoczna, nic nie kosztuje.
 |---|---|
 | `www/logic.js` | logika planszy (dopasowania, bonusy, grawitacja, poziomy, pary Binary); bez rysowania, działa też w Node |
 | `www/core.js` | rdzeń: stan, ekrany, dźwięk (WebAudio), animacje, rejestr trybów (`Stars.modes`) |
+| `www/gl.js` | wspólna część WebGL: przełącznik, shader gwiazdy, funkcje pomocnicze |
+| `www/menu3d.js` | niebo i menu w WebGL |
+| `www/board3d.js` | plansze w WebGL: gwiazdy, przeszkody i efekty; bez WebGL rysuje `core.js` w 2D |
+| `www/fonts/` | krój Titan One do napisu „Stars” (licencja SIL OFL 1.1 w `OFL.txt`) |
 | `www/board.js` | tryb główny: match-3 z poziomami, Infinity i Spin |
 | `www/comet.js` | tryb Comet |
 | `www/binary.js` | tryb Binary |

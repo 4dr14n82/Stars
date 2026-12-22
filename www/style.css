@@ -1,3 +1,5 @@
+@font-face { font-family: 'Titan One'; src: url('fonts/TitanOne-Regular.ttf') format('truetype'); font-display: block; } /* only the logo; licence: fonts/OFL.txt */
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
@@ -23,7 +25,10 @@ html, body {
   touch-action: none;
 }
 
-#sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; }
+#sky, #gl { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; }
+#gl { display: none; }
+.gl-sky #gl { display: block; }
+.gl-sky #sky { display: none; }
 
 .screen {
   position: fixed; inset: 0; z-index: 1;
@@ -68,7 +73,7 @@ html, body {
 #menu > :first-child { margin-top: auto; }
 #menu > :last-child { margin-bottom: auto; }
 .logo {
-  font-size: clamp(4rem, 14vw, 7rem); font-weight: 900; letter-spacing: .04em;
+  font-size: clamp(4rem, 14vw, 7rem); font-family: 'Titan One', system-ui, sans-serif; font-weight: 400; letter-spacing: .03em;
   background: linear-gradient(180deg, #ffffff 10%, #ffe27a 45%, #ff9a3c 75%, #ff5a4e);
   -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 0 22px rgba(255, 190, 80, .55));
@@ -78,6 +83,9 @@ html, body {
 .orbit { position: relative; isolation: isolate; perspective: 520px; padding: 22px 0 34px; }
 .orbit .logo { position: relative; z-index: 10; line-height: 1.15; animation: sway 9s ease-in-out infinite; }
 .menu-gems canvas { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; will-change: transform; }
+/* WebGL version (menu3d.js) draws the sky and the menu; the page keeps the layout and the taps, invisible */
+.gl-sky .orbit .logo { animation: none; }
+.gl-sky #menu > * { opacity: 0; }
 @keyframes sway { 0%, 100% { transform: rotateY(-20deg) rotateX(5deg); } 50% { transform: rotateY(20deg) rotateX(-5deg); } }
 @media (prefers-reduced-motion: reduce) { .orbit .logo { animation: none; } }
 .player { margin-top: 2px; }
@@ -229,7 +237,10 @@ svg.clock {
   fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
 }
 
-.board-wrap { display: flex; justify-content: center; }
+.board-wrap { display: flex; justify-content: center; position: relative; }
+/* the finished board with the WebGL effects (board3d.js) lies on the 2D one, which still takes the touches */
+#board-gl { display: none; position: absolute; top: 1px; border-radius: 17px; pointer-events: none; }
+.gl-board #board-gl { display: block; }
 #board {
   display: block; border-radius: 18px; cursor: pointer;
   touch-action: none; /* otherwise mobile browsers turn a swipe into a scroll and cancel it */
@@ -301,3 +312,19 @@ svg.clock {
 #modal-body .intro-record b { color: var(--accent); }
 .intro summary { cursor: pointer; padding: 8px 0; text-align: center; color: var(--accent2); font-weight: 600; }
 .intro details ul { margin-top: 6px; }
+
+/* ---------- buttons as thin dark glass, like the WebGL ones in the menu (menu3d.js) ---------- */
+.btn, .btn.ghost, .btn.primary, .btn.infinity {
+  --edge: 140, 165, 255; --fill: .1;
+  border: 1px solid rgba(var(--edge), .42); border-radius: 14px;
+  background: linear-gradient(180deg, rgba(var(--edge), var(--fill)), rgba(8, 11, 32, .62) 70%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .13), 0 0 16px rgba(var(--edge), .1);
+}
+.btn.primary, .btn.primary:hover:not(:disabled) { --edge: 255, 206, 96; --fill: .3; color: #ffe3a0; border-color: rgba(var(--edge), .85); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 0 20px rgba(var(--edge), .2); }
+.btn.infinity { --edge: 95, 224, 255; }
+#btn-spin, #btn-spin-endless { --edge: 178, 140, 255; }
+#btn-comet, #btn-comet-endless { --edge: 255, 164, 90; }
+#btn-binary { --edge: 255, 132, 222; }
+.btn:hover:not(:disabled), .btn.primary:hover:not(:disabled), .btn.infinity:hover:not(:disabled) { background: linear-gradient(180deg, rgba(var(--edge), calc(var(--fill) + .08)), rgba(8, 11, 32, .62) 80%); }
+.btn:active:not(:disabled) { transform: scale(.98); --fill: .4; }
+.btn:disabled { opacity: 1; color: rgba(190, 200, 240, .5); border-color: rgba(var(--edge), .2); }
