@@ -15,7 +15,7 @@
     ease, tween, wait,
     glow, drawSprite, drawDwarf, hexA, DWARF_COLOR,
     rings, spawnParticles, popup, drawEffects, clearEffects,
-    modal, hideModal, modalOpen, escapeHtml, show, syncMenuRecords, updateHUD, duel,
+    modal, intro, hideModal, modalOpen, escapeHtml, show, syncMenuRecords, updateHUD, duel,
   } = Stars;
 
   const BINARY_TYPES = 4; // star classes in play (of the six in CLASSES)
@@ -346,20 +346,24 @@
 
   function openBinary() {
     const rec = progress.binary;
-    modal('✦ Binary',
-      'Spadające pary — dwie różne gwiazdy — lądują na planszy 6×12.<br>' +
-      'Połącz <b>4 gwiazdy tej samej klasy</b>, znikną, a gwiazdy nad nimi opadają i tworzą łańcuchy — ' +
-      'każdy dalszy łańcuch daje więcej punktów i więcej energii.<br>' +
-      'Przy pełnym pasku energii odpalasz <b>supernową</b> przyciskiem pod planszą, kiedy chcesz: ' +
-      'czyści ona najliczniejszą klasę na planszy.<br><br>' +
-      '<small>Stuknij: obrót pary. Przeciągnij w bok: ruch. Przeciągnij w dół: przyspieszony spadek, ' +
-      'a szybki ruch w dół: natychmiastowe lądowanie. Gra kończy się, gdy gwiazdy sięgną góry.</small>' +
-      (rec.best ? `<br><br>Rekord: <b>${rec.best}</b> pkt` : ''),
-      [
-        { label: 'Menu', cls: 'ghost' },
-        { label: 'Pojedynek', cls: 'ghost', onClick: openDuel },
-        { label: 'Bez końca', cls: 'primary', onClick: startBinary },
-      ]);
+    intro('✦ Binary', {
+      rules: [
+        'Połącz <b>4 gwiazdy tej samej klasy</b>, a znikną.',
+        'Pełny pasek energii: odpal <b>supernową</b> przyciskiem pod planszą.',
+        'Koniec gry, gdy gwiazdy sięgną góry.',
+        '<b>Stuknij</b>: obrót. <b>Przeciągnij</b> w bok: ruch, w dół: szybciej.',
+      ],
+      more: [
+        'Szybki ruch w dół od razu kładzie parę.',
+        'Opadające gwiazdy tworzą łańcuchy: więcej punktów i energii.',
+        'Supernowa czyści najliczniejszą klasę na planszy.',
+      ],
+      record: rec.best ? `Rekord: <b>${rec.best}</b> pkt` : '',
+    }, [
+      { label: 'Menu', cls: 'ghost' },
+      { label: 'Pojedynek', cls: 'ghost', onClick: openDuel },
+      { label: 'Bez końca', cls: 'primary', onClick: startBinary },
+    ]);
   }
 
   // Duel: rules and the level of the computer. The first level not beaten yet is highlighted.
@@ -367,14 +371,20 @@
     const { won, lost } = progress.duel;
     const names = Object.keys(L.DUEL_LEVELS);
     const goal = names.find((n) => !won[n]) || names[names.length - 1];
-    modal('✦ Pojedynek',
-      'Grasz przeciwko komputerowi. Dostajecie te same pary.<br>' +
-      'Większe grupy, <b>łańcuchy</b> i <b>supernowa</b> zrzucają przeciwnikowi <b>czarne karły</b>. ' +
-      'Karzeł znika, gdy tuż obok niego wyczyścisz gwiazdy.<br>' +
-      'Karły lecące na Ciebie widać obok planszy (×liczba). Spadną po parze, która niczego nie wyczyści, ' +
-      'a Twój atak najpierw je kasuje.<br>' +
-      'Przegrywa ten, komu zabraknie miejsca u góry.<br><br>' +
-      names.map((n) => `${duel.NAMES[n]}: <b>${won[n] || 0}</b> wygr. · ${lost[n] || 0} przegr.`).join('<br>'),
+    intro('✦ Pojedynek', {
+      goals: names.map((n) => ({ n: `${won[n] || 0} : ${lost[n] || 0}`, label: duel.NAMES[n] })),
+      note: 'wygrane : przegrane',
+      rules: [
+        'Ty i komputer dostajecie te same pary.',
+        'Duże grupy, <b>łańcuchy</b> i <b>supernowa</b> zrzucają mu czarne karły.',
+        'Przegrywa ten, komu zabraknie miejsca u góry.',
+      ],
+      more: [
+        'Karzeł znika, gdy tuż obok wyczyścisz gwiazdy.',
+        'Karły lecące na Ciebie widać obok planszy (×liczba). Spadną po parze, która niczego nie wyczyści.',
+        'Twój atak najpierw kasuje karły lecące na Ciebie.',
+      ],
+    },
       [
         ...names.map((n) => ({ label: duel.NAMES[n], cls: n === goal ? 'primary' : 'ghost', onClick: () => startDuel(n) })),
         { label: 'Wróć', cls: 'ghost', onClick: openBinary },

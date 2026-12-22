@@ -11,7 +11,7 @@
     ease, tween, wait,
     glow, drawSprite, drawSpecial, drawDwarf, drawPlanet, hexA, DWARF_COLOR, PLANET_PALETTES, obstacleColor,
     particles, rings, beams, popups, spawnParticles, popup, drawEffects, clearEffects,
-    modal, hideModal, modalOpen, escapeHtml, show, openMap, camp, CAMPAIGNS, starsOf, syncMenuRecords, confirmExit,
+    modal, intro, plural, hideModal, modalOpen, escapeHtml, show, openMap, camp, CAMPAIGNS, starsOf, syncMenuRecords, confirmExit,
   } = Stars;
 
   // ---------- board rendering ----------
@@ -151,31 +151,35 @@
     return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
   };
 
-  const OBSTACLE_TEXT = {
-    dwarfs: (n) => `Rozbij wszystkie czarne karły: <b>${n}</b>.<br>` +
-      '<small>Karzeł pęka od dopasowania tuż obok albo wybuchu gwiazdy neutronowej (2 trafienia). ' +
-      'Czarna dziura wsysa sąsiednie karły od razu, a promień pulsara przez nie przechodzi.</small><br>',
-    planets: (n) => `Zbij wszystkie planety: <b>${n}</b>.<br>` +
-      '<small>Planeta pęka od jednego trafienia: dopasowania tuż obok, promienia pulsara, wybuchu gwiazdy ' +
-      'neutronowej albo czarnej dziury obok.</small><br>',
+  const OBSTACLE_RULES = {
+    dwarfs: '<b>Czarny karzeł</b>: 2 trafienia dopasowaniem tuż obok.',
+    planets: '<b>Planeta</b>: 1 trafienie dopasowaniem tuż obok.',
   };
+  const OBSTACLE_MORE = {
+    dwarfs: 'Karła trafia też wybuch gwiazdy neutronowej. Czarna dziura wsysa go od razu, promień pulsara przez niego przechodzi.',
+    planets: 'Planetę zbija też promień pulsara, wybuch gwiazdy neutronowej i czarna dziura.',
+  };
+  const SPIN_RULE = 'Stuknij punkt między 4 gwiazdami: blok 2×2 obróci się w prawo.';
   function openLevel(n) {
     const cfg = camp().config(n);
     const carry = camp().data().carry[n];
-    modal(`${S.campaign === 'spin' ? 'Spin · poziom' : 'Poziom'} ${n}`,
-      (cfg.spin ? '<small>Stuknij punkt, w którym stykają się 4 gwiazdy: blok 2×2 obróci się w prawo.</small><br>' : '') +
-      (cfg.time
-        ? `Zdobądź <b>${cfg.target}</b> punktów<br>w czasie <b>${fmtTime(cfg.time * 1000)}</b> ${CLOCK_SVG}<br>` +
-          '<small>Poziom na czas: ruchy bez limitu. Zegar stoi, gdy gwiazdy spadają i gdy otwarte jest okno. ' +
-          'Kaskady i wybuchy bonusów dodają sekundy.</small><br>'
-        : `Zdobądź <b>${cfg.target}</b> punktów<br>w <b>${cfg.moves}</b> ruchach.<br>`) +
-      (cfg.planets ? OBSTACLE_TEXT.planets(cfg.planets) : '') +
-      (cfg.dwarfs ? OBSTACLE_TEXT.dwarfs(cfg.dwarfs) : '') +
-      (cfg.autoShuffle ? '' : `<small>Bez tasowania: gdy zabraknie ruchów na planszy, przetasowanie kosztuje ` +
-        `${cfg.time ? `${cfg.shuffleCost} s` : `${cfg.shuffleCost} ruchy`}, inaczej poziom przegrany.</small><br>`) +
-      (carry && carry.length ? `Bonusy z poprzedniego poziomu:<br><b>${describeSpecials(carry)}</b><br>` : '') +
-      (cfg.hintCost ? `Szukasz ruchów sam: podpowiedź kosztuje <b>${cfg.hintCost}</b> pkt<br>(dostępna od ${cfg.hintCost} pkt).<br>` : '') +
-      `<small>Klasy gwiazd: ${CLASSES.slice(0, cfg.types).map((c) => c.name).join(' · ')}</small>`,
+    const goals = [
+      { n: cfg.target, label: 'punktów' },
+      cfg.time ? { n: fmtTime(cfg.time * 1000), label: 'czasu' } : { n: cfg.moves, label: plural(cfg.moves, 'ruch', 'ruchy', 'ruchów') },
+    ];
+    if (cfg.planets) goals.push({ n: cfg.planets, icon: 'planet', label: plural(cfg.planets, 'planeta', 'planety', 'planet') });
+    if (cfg.dwarfs) goals.push({ n: cfg.dwarfs, icon: 'dwarf', label: plural(cfg.dwarfs, 'karzeł', 'karły', 'karłów') });
+    const rules = [];
+    if (cfg.spin) rules.push(SPIN_RULE);
+    if (cfg.time) rules.push('Ruchy bez limitu. Kaskady i bonusy dodają sekundy.');
+    for (const kind of ['planets', 'dwarfs']) if (cfg[kind]) rules.push(OBSTACLE_RULES[kind]);
+    const more = [];
+    for (const kind of ['planets', 'dwarfs']) if (cfg[kind]) more.push(OBSTACLE_MORE[kind]);
+    if (cfg.time) more.push('Zegar stoi, gdy gwiazdy spadają i gdy otwarte jest okno.');
+    if (!cfg.autoShuffle) more.push(`Gdy zabraknie ruchów na planszy, przetasowanie kosztuje ${cfg.time ? `${cfg.shuffleCost} s` : `${cfg.shuffleCost} ruchy`}.`);
+    if (cfg.hintCost) more.push(`Podpowiedź kosztuje ${cfg.hintCost} pkt.`);
+    intro(`${S.campaign === 'spin' ? 'Spin · poziom' : 'Poziom'} ${n}`,
+      { goals, note: carry && carry.length ? `Masz z poprzedniego poziomu:<br><b>${describeSpecials(carry)}</b>` : '', rules, more },
       [
         { label: 'Mapa', cls: 'ghost', onClick: () => show('map') },
         { label: 'Start', cls: 'primary', onClick: () => startLevel(n) },
@@ -197,17 +201,19 @@
     beginBoard(camp().data().carry[n] || []);
   }
 
+  const WAVE_RULES = ['Zdobądź cel fali, a dostaniesz dodatkowe ruchy.', 'Każda kolejna fala jest trudniejsza.', 'Koniec gry, gdy skończą się ruchy.'];
+  const waveRecord = (rec) => (rec.best ? `Rekord: <b>${rec.best}</b> pkt · fala <b>${rec.wave}</b>` : '');
   function openInfinity() {
     const rec = progress.infinity;
-    modal('∞ Infinity',
-      `Jedna plansza i kolejne fale bez końca.<br>Zdobądź cel punktowy fali, a dostaniesz dodatkowe ruchy.<br>` +
-      `Od fali 3 dochodzą czarne karły.<br>Gra kończy się, gdy skończą się ruchy.<br>` +
-      `<small>Na start: <b>${L.INFINITY_START_MOVES}</b> ruchów. Podpowiedź kosztuje 50 pkt.</small>` +
-      (rec.best ? `<br><br>Rekord: <b>${rec.best}</b> pkt · najdalsza fala: <b>${rec.wave}</b>` : ''),
-      [
-        { label: 'Menu', cls: 'ghost' },
-        { label: 'Start', cls: 'primary', onClick: startInfinity },
-      ]);
+    intro('∞ Infinity', {
+      goals: [{ n: L.INFINITY_START_MOVES, label: 'ruchów na start' }, { n: L.infinityWave(1).target, label: 'punktów w fali 1' }],
+      rules: WAVE_RULES,
+      more: ['Od fali 3 dochodzą czarne karły: trzeba je rozbić, żeby zaliczyć falę.', 'Podpowiedź kosztuje 50 pkt.'],
+      record: waveRecord(rec),
+    }, [
+      { label: 'Menu', cls: 'ghost' },
+      { label: 'Start', cls: 'primary', onClick: startInfinity },
+    ]);
   }
 
   function startInfinity() {
@@ -226,18 +232,20 @@
 
   function openSpinEndless() {
     const rec = progress.spin;
-    modal('∞ Spin bez końca',
-      `Stuknij punkt, w którym stykają się 4 gwiazdy, a blok 2×2 obróci się w prawo.<br>` +
-      `Obrót musi ułożyć linię, inaczej wraca na miejsce.<br><br>` +
-      `Fale jak w Infinity: cel punktowy daje dodatkowe ruchy. Od fali 3 dochodzą czarne karły, ` +
-      `a blok z karłem się nie obraca.<br>` +
-      `<small>Czarna dziura w obracanym bloku pochłania klasę gwiazdy, która zajmie jej miejsce. ` +
-      `Na start: <b>${L.SPIN_START_MOVES}</b> ruchów. Podpowiedź kosztuje 50 pkt.</small>` +
-      (rec.best ? `<br><br>Rekord: <b>${rec.best}</b> pkt · najdalsza fala: <b>${rec.wave}</b>` : ''),
-      [
-        { label: 'Wróć', cls: 'ghost' },
-        { label: 'Start', cls: 'primary', onClick: startSpinEndless },
-      ]);
+    intro('∞ Spin bez końca', {
+      goals: [{ n: L.SPIN_START_MOVES, label: 'ruchów na start' }, { n: L.spinWave(1).target, label: 'punktów w fali 1' }],
+      rules: [SPIN_RULE, WAVE_RULES[0], WAVE_RULES[2]],
+      more: [
+        'Obrót musi ułożyć linię, inaczej wraca na miejsce.',
+        'Od fali 3 dochodzą czarne karły. Blok z karłem się nie obraca.',
+        'Czarna dziura pochłania klasę gwiazdy, która zajmie jej miejsce.',
+        'Podpowiedź kosztuje 50 pkt.',
+      ],
+      record: waveRecord(rec),
+    }, [
+      { label: 'Wróć', cls: 'ghost' },
+      { label: 'Start', cls: 'primary', onClick: startSpinEndless },
+    ]);
   }
 
   function startSpinEndless() {

@@ -755,6 +755,31 @@
     }
     $('modal').classList.remove('hidden');
   }
+  // The window before a game, the same layout in every mode: the goal in big numbers, a few short rules,
+  // the rest folded under "Szczegóły", the record.
+  // goals: [{ n, label, icon }] (icon: 'dwarf' or 'planet'); rules, more: lists of HTML lines.
+  function intro(title, { goals = [], note = '', rules = [], more = [], record = '' }, buttons) {
+    const list = (lines) => `<ul>${lines.map((t) => `<li>${t}</li>`).join('')}</ul>`;
+    modal(title, '<div class="intro">' +
+      (goals.length ? `<div class="intro-goals">${goals.map((g) => '<div class="intro-goal">' +
+        `<b>${g.icon ? `<canvas width="72" height="72" data-kind="${g.icon}"></canvas>` : ''}${g.n}</b><span>${g.label}</span></div>`).join('')}</div>` : '') +
+      (note ? `<p class="intro-note">${note}</p>` : '') +
+      (rules.length ? list(rules) : '') +
+      (more.length ? `<details><summary>Szczegóły</summary>${list(more)}</details>` : '') +
+      (record ? `<p class="intro-record">${record}</p>` : '') + '</div>', buttons);
+    for (const cv of $('modal-body').querySelectorAll('canvas')) {
+      const c = cv.getContext('2d');
+      if (cv.dataset.kind === 'planet') drawPlanet(c, 36, 36, 80, 1);
+      else drawDwarf(c, 36, 36, 80, L.DWARF_HP);
+    }
+    $('modal-body').scrollTop = 0;
+  }
+  // Polish plural: plural(3, 'ruch', 'ruchy', 'ruchów') -> 'ruchy'
+  function plural(n, one, few, many) {
+    if (n === 1) return one;
+    const d = n % 10;
+    return d >= 2 && d <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many;
+  }
   function hideModal() { $('modal').classList.add('hidden'); }
   const escapeHtml = (t) => t.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const modalOpen = () => !$('modal').classList.contains('hidden');
@@ -1047,7 +1072,7 @@
     glow, drawStarShape, buildSprites, drawSprite, drawSpecial, drawDwarf, drawPlanet, hexA,
     DWARF_COLOR, PLANET_PALETTES, obstacleColor,
     particles, rings, beams, popups, spawnParticles, popup, updateEffects, drawEffects, clearEffects,
-    modal, hideModal, modalOpen, escapeHtml, howtoOpen, showHowto,
+    modal, intro, plural, hideModal, modalOpen, escapeHtml, howtoOpen, showHowto,
     show, renderMap, openMap, camp, CAMPAIGNS, starsOf, syncMenuRecords,
     layout, render, updateHUD, openLevel, confirmExit,
     modes: {},

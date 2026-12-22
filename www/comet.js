@@ -10,7 +10,7 @@
     ease, tween, wait,
     drawSprite, drawSpecial, drawDwarf, hexA,
     particles, rings, beams, popups, spawnParticles, popup, drawEffects, clearEffects,
-    modal, hideModal, show, openMap, escapeHtml, syncMenuRecords, updateHUD, confirmExit,
+    modal, intro, plural, hideModal, show, openMap, escapeHtml, syncMenuRecords, updateHUD, confirmExit,
   } = Stars;
 
   // ---------- comet mode (bubble-shooter) ----------
@@ -21,19 +21,29 @@
   function openCometLevel(n) {
     const cfg = L.cometLevelConfig(n);
     const par = L.cometPar(L.createCometBoard(cfg));
-    modal(`Comet · poziom ${n}`,
-      'Wyczyść planszę z gwiazd.<br>' +
-      '<small>Przyłóż palec, wyceluj i puść: gwiazda leci, odbija się od ścian i przykleja do innych. ' +
-      '3 gwiazdy tej samej klasy znikają, a te, które nie wiszą już u sufitu, spadają za podwójne punkty. ' +
-      'Stuknij wyrzutnię, żeby zamienić gwiazdę na następną.</small><br>' +
-      `Sufit opada co <b>${cfg.dropEvery}</b> strzałów. Gwiazdy nie mogą przekroczyć czerwonej linii.<br>` +
-      (cfg.dwarfs ? `<small>Czarne karły (${cfg.dwarfs}) nie znikają od dopasowania: spadają, gdy odetniesz je od sufitu.</small><br>` : '') +
-      `★★★ za wyczyszczenie w <b>${par}</b> strzałach.<br>` +
-      `<small>Klasy gwiazd: ${CLASSES.slice(0, cfg.types).map((c) => c.name).join(' · ')}</small>`,
-      [
-        { label: 'Mapa', cls: 'ghost', onClick: () => show('map') },
-        { label: 'Start', cls: 'primary', onClick: () => startComet(n) },
-      ]);
+    const goals = [
+      { n: par, label: `${plural(par, 'strzał', 'strzały', 'strzałów')} na ★★★` },
+      { n: cfg.dropEvery, label: `${plural(cfg.dropEvery, 'strzał', 'strzały', 'strzałów')} do ruchu sufitu` },
+    ];
+    if (cfg.dwarfs) goals.push({ n: cfg.dwarfs, icon: 'dwarf', label: plural(cfg.dwarfs, 'karzeł', 'karły', 'karłów') });
+    intro(`Comet · poziom ${n}`, {
+      goals,
+      rules: [
+        'Wyczyść planszę: wyceluj palcem i puść.',
+        '3 gwiazdy tej samej klasy znikają.',
+        'Gwiazdy nie mogą przekroczyć czerwonej linii.',
+        ...(cfg.dwarfs ? ['<b>Czarny karzeł</b> spada dopiero, gdy odetniesz go od sufitu.'] : []),
+      ],
+      more: [
+        `Sufit opada co ${cfg.dropEvery} strzałów.`,
+        'Gwiazdy odcięte od sufitu spadają za podwójne punkty.',
+        'Strzał może odbić się od ściany.',
+        'Stuknij wyrzutnię, żeby zamienić gwiazdę na następną.',
+      ],
+    }, [
+      { label: 'Mapa', cls: 'ghost', onClick: () => show('map') },
+      { label: 'Start', cls: 'primary', onClick: () => startComet(n) },
+    ]);
   }
 
   const cometPick = () => {
@@ -43,18 +53,24 @@
 
   function openCometEndless() {
     const rec = progress.cometEndless;
-    modal('∞ Comet bez końca',
-      'Co kilka strzałów z góry wjeżdża nowy rząd gwiazd, z czasem coraz częściej. ' +
-      'Gra kończy się, gdy gwiazdy przekroczą czerwoną linię.<br><br>' +
-      `Strącisz naraz co najmniej <b>${L.COMET_PULSAR_AT}</b> gwiazd: dostajesz <b>pulsar</b>, który czyści rząd trafionej gwiazdy.<br>` +
-      `Co najmniej <b>${L.COMET_HOLE_AT}</b>: <b>czarną dziurę</b>, która pochłania całą klasę gwiazdy, której dotknie.<br>` +
-      `<small>Bonus trafia do wyrzutni jako następna gwiazda. Wyczyszczona plansza to ${L.COMET_EMPTY_POINTS} pkt. ` +
-      'Od 10. rzędu dochodzą czarne karły.</small>' +
-      (rec.best ? `<br><br>Rekord: <b>${rec.best}</b> pkt · rzędy: <b>${rec.row}</b>` : ''),
-      [
-        { label: 'Wróć', cls: 'ghost' },
-        { label: 'Start', cls: 'primary', onClick: startCometEndless },
-      ]);
+    intro('∞ Comet bez końca', {
+      goals: [{ n: `${L.COMET_PULSAR_AT}+`, label: 'gwiazd naraz: pulsar' }, { n: `${L.COMET_HOLE_AT}+`, label: 'gwiazd naraz: czarna dziura' }],
+      rules: [
+        'Co kilka strzałów z góry wjeżdża nowy rząd, coraz częściej.',
+        'Za duże strącenie dostajesz bonus do wyrzutni.',
+        'Koniec gry, gdy gwiazdy przekroczą czerwoną linię.',
+      ],
+      more: [
+        '<b>Pulsar</b> czyści rząd trafionej gwiazdy.',
+        '<b>Czarna dziura</b> pochłania całą klasę gwiazdy, której dotknie.',
+        `Wyczyszczona plansza to ${L.COMET_EMPTY_POINTS} pkt.`,
+        'Od 10. rzędu dochodzą czarne karły.',
+      ],
+      record: rec.best ? `Rekord: <b>${rec.best}</b> pkt · rzędy: <b>${rec.row}</b>` : '',
+    }, [
+      { label: 'Wróć', cls: 'ghost' },
+      { label: 'Start', cls: 'primary', onClick: startCometEndless },
+    ]);
   }
 
   function startComet(n) {

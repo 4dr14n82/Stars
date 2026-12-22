@@ -5,6 +5,12 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-22
 
+### Czytelniejsze okna przed startem gry (`stars-v31`)
+
+- Wszystkie okna przed grą mają jeden układ: cel dużymi liczbami (punkty, ruchy albo czas, przeszkody z ikoną), pod nim kilka
+  krótkich zasad. Rzadziej potrzebne informacje są pod „Szczegóły”, które rozwija się stuknięciem.
+- Zniknęła lista liter klas gwiazd, a w pojedynku wyniki z komputerem są obok siebie. Zasady gry bez zmian.
+
 ### Spin 91–99: rzadsze „Brak ruchów” (`stars-v30`)
 
 - Na poziomach Spin 91–99 spadające gwiazdy też zostawiają na planszy co najmniej 6 możliwych obrotów. Okno „Brak ruchów”

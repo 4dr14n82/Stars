@@ -48,6 +48,7 @@ html, body {
   color: #2a1a00; border: none;
   box-shadow: 0 0 24px rgba(255, 200, 60, .45);
 }
+.btn.primary:hover:not(:disabled) { background: linear-gradient(180deg, #ffe27a, #ffb52e); }
 .btn.primary:hover { box-shadow: 0 0 36px rgba(255, 200, 60, .7); }
 .btn.big { font-size: 1.4rem; padding: 14px 56px; }
 .btn.small { padding: 6px 14px; font-size: .9rem; }
@@ -262,3 +263,27 @@ svg.clock {
   box-shadow: none !important; text-shadow: none !important;
   filter: none !important; backdrop-filter: none !important;
 }
+
+/* ---------- the window before a game (intro() in core.js) ---------- */
+/* a long text scrolls inside the card, the buttons stay in view */
+#modal .modal-card { max-height: 92vh; display: flex; flex-direction: column; }
+#modal-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+#modal-title, #modal-buttons { flex: none; }
+.intro { display: grid; gap: 16px; text-align: left; width: min(90vw - 58px, 320px); }
+.intro-goals { display: flex; flex-wrap: wrap; gap: 8px; }
+.intro-goal {
+  flex: 1 1 40%; padding: 10px 8px; border-radius: 14px; text-align: center;
+  background: rgba(8, 12, 36, .55); border: 1px solid var(--panel-border);
+}
+.intro-goal b { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 1.7rem; line-height: 1.2; }
+#modal-body .intro-goal b { color: var(--accent); }
+.intro-goal:first-child:nth-last-child(3), .intro-goal:first-child:nth-last-child(3) ~ .intro-goal { flex-basis: 28%; }
+.intro-goal canvas { width: 30px; height: 30px; }
+.intro-goal span { display: block; font-size: .9rem; line-height: 1.3; color: var(--text); }
+.intro ul { list-style: none; display: grid; gap: 9px; color: var(--text); line-height: 1.4; }
+.intro li { position: relative; padding-left: 18px; }
+.intro li::before { content: '✦'; position: absolute; left: 0; color: var(--accent2); font-size: .75rem; line-height: 1.85; }
+.intro-note, .intro-record { text-align: center; color: var(--text); }
+#modal-body .intro-record b { color: var(--accent); }
+.intro summary { cursor: pointer; padding: 8px 0; text-align: center; color: var(--accent2); font-weight: 600; }
+.intro details ul { margin-top: 6px; }
