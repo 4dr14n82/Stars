@@ -11,7 +11,7 @@
     ease, tween, wait,
     glow, drawSprite, drawSpecial, drawDwarf, drawPlanet, hexA, DWARF_COLOR, PLANET_PALETTES, obstacleColor,
     particles, rings, beams, popups, spawnParticles, popup, drawEffects, clearEffects,
-    modal, hideModal, modalOpen, show, openMap, camp, CAMPAIGNS, starsOf, syncMenuRecords, confirmExit,
+    modal, hideModal, modalOpen, escapeHtml, show, openMap, camp, CAMPAIGNS, starsOf, syncMenuRecords, confirmExit,
   } = Stars;
 
   // ---------- board rendering ----------

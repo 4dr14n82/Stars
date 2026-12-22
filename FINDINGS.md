@@ -187,6 +187,11 @@ Przegląd, co daje wyjście albo pauza (2026-12-14):
   graczy tym samym kodem, którego używa gra (po 30 gier). Średni wygrywa z łatwym 100%, trudny ze średnim 100%, a równe poziomy
   37–57%. Mediana długości: 96 s (trudny z łatwym) do 301 s (średni ze średnim), bez remisów. To porównuje poziomy między sobą;
   jak trudne są dla człowieka, trzeba sprawdzić w grze.
+- **Testy w przeglądarce na pustym zapisie przeoczyły błąd (2026-12-22).** Po podziale na pliki trybów `www/board.js`
+  używał `escapeHtml`, ale nie brał go z `Stars`. Wywołanie jest tylko w oknie wygranej i rekordu, gdy gracz ma imię,
+  więc na świeżym zapisie wszystko działało. U gracza wyjątek w `endTurn` zostawiał `S.over = true` bez okna:
+  plansza i zegar stawały. Wyszło to dopiero po wczytaniu w Playwright kopii zapisu z telefonu (`backups/`).
+  Testy okien końca gry warto robić na prawdziwym zapisie, z imieniem.
 - **Zielone testy logiki nie wystarczyły (2026-12-20).** 66 asercji przechodziło, a w grze połówka pary wisiała nad
   pustką (grawitacja ruszała dopiero po wyczyszczeniu grupy) i gra nie czekała na animację spadania (`await` na
   tablicy obietnic nie czeka, trzeba `Promise.all`). Kaskada w `www/binary.js` powtarza kroki `binaryResolve` z animacją,

@@ -3,6 +3,14 @@
 Zmiany w grze Stars, od najnowszych. Wnioski z symulacji i testów są w [FINDINGS.md](FINDINGS.md), plany w [ROADMAP.md](ROADMAP.md).
 W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
+## 2026-12-22
+
+### Poprawka: okno „Poziom ukończony!” znowu się pokazuje (`stars-v28`)
+
+- Gracz z wpisanym imieniem po wygranej nie widział okna końca poziomu, a plansza i zegar stawały.
+  To samo dotyczyło okna nowego rekordu w Infinity i Spin bez końca. Wygrana zapisywała się mimo to,
+  więc następny poziom był już odblokowany.
+
 ## 2026-12-20
 
 ### Binary: pojedynek z komputerem (`stars-v27`)
