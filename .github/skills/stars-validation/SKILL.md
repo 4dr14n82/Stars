@@ -19,6 +19,7 @@ plain Node scripts that load `www/logic.js` check the logic, and only a browser 
 | Scoring, `levelConfig`, moves, obstacles | `npm run balance` on the changed range (`stars-balance` skill) |
 | Other board logic in `www/logic.js` | a short Node script in the scratchpad that does `require('<repo>/www/logic.js')` |
 | Drawing, HUD, windows, touch (`core.js`, `board.js`, `comet.js`, `binary.js`, `duel.js`, `style.css`) | play in a browser on a narrow, portrait screen |
+| WebGL (`gl.js`, `glass.js`, `menu3d.js`, `modal3d.js`, `board3d.js`) | the same with WebGL on, switched off in the menu (`progress.webgl = false`) and missing (`getContext('webgl')` returns null) |
 | Save handling (`loadProgress`, `saveProgress`) | an old `localStorage` save (`stars-progress-v1`) must still load |
 | Any file in `www/` | `VERSION` in `www/sw.js` bumped; a new file is listed in `FILES` |
 

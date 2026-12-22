@@ -308,7 +308,7 @@
     return layer.guard((gl) => {
       fit(gl);
       const t = still ? 1.1 : S.time / 1000;
-      if (S.screen !== seen) { openAt = S.time; dirty = true; seen = S.screen; bar = 0; }
+      if (S.screen !== seen || Stars.starting) { openAt = S.time; dirty = true; seen = S.screen; bar = 0; }
       drawSky(gl, t, still);
       if (dirty) readScreen(gl);
       if (S.screen === 'menu') drawMenu(gl, t, still);

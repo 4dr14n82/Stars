@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="pl" class="starting">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -68,39 +68,72 @@
   <div id="howto" class="modal hidden">
     <div class="modal-card howto">
       <h2>Jak grać</h2>
-      <p>Zamieniaj sąsiednie gwiazdy (klik&nbsp;+&nbsp;klik albo przeciągnięcie), aby ułożyć
-        w rzędzie lub kolumnie co najmniej 3 gwiazdy tej samej klasy widmowej.
-        Zdobądź wymagane punkty, zanim skończą się ruchy.</p>
-      <p>Od poziomu 16 co drugi poziom jest na czas: ruchy są bez limitu, a zegar stoi, gdy gwiazdy spadają.
-        Kaskady i wybuchy bonusów dodają sekundy (najwyżej 3 za jeden ruch).</p>
-      <p>Tryb <b>⟳ Spin</b>: zamiast zamieniać gwiazdy, stukasz miejsce, gdzie stykają się cztery, a blok 2×2
-        obraca się w prawo. Obrót musi ułożyć linię. Spin ma własne 99 poziomów i grę bez końca z falami jak w Infinity.</p>
-      <p>Tryb <b>☄ Comet</b>: celujesz palcem i wystrzeliwujesz gwiazdy z wyrzutni na dole. Odbijają się od ścian
-        i przyklejają do innych. 3 gwiazdy tej samej klasy znikają, a te, które nie wiszą już u sufitu, spadają.
-        Sufit co kilka strzałów opada, a gwiazdy nie mogą przekroczyć czerwonej linii. 99 poziomów i gra bez końca,
-        w której za duże strącenia dostajesz pulsar albo czarną dziurę do wyrzutni.</p>
-      <p>Tryb <b>✦ Binary</b>: pary dwóch różnych gwiazd spadają z góry na planszę 6×12. Połącz 4 gwiazdy
-        tej samej klasy, a znikną — sypiące się wyżej tworzą łańcuchy, które nabijają pasek energii. Przy pełnym
-        pasku odpalasz supernową przyciskiem pod planszą, kiedy chcesz: czyści najliczniejszą klasę na planszy. Stuknij: obrót, przeciągnij w bok: ruch,
-        przeciągnij w dół: szybszy spadek (szybki ruch w dół lokuje parę natychmiast). Gra bez końca — bij swój rekord.
-        Albo wybierz pojedynek z komputerem: łańcuchy i supernowe zrzucają przeciwnikowi czarne karły.</p>
-      <p>Od poziomu 21 plansza nie tasuje się sama. Gdy zabraknie możliwych ruchów, wybierasz: przetasowanie za 2 ruchy
-        (10 s na poziomach na czas) albo poddanie poziomu. Czarna dziura na planszy zawsze daje ruch.</p>
+      <p>Zamień miejscami dwie sąsiednie gwiazdy (przeciągnij albo stuknij obie), żeby ułożyć w rzędzie lub kolumnie
+        co najmniej <b>3 gwiazdy tej samej klasy</b>. Zdobądź wymagane punkty, zanim skończą się ruchy.</p>
+      <div class="classes" id="classes"></div>
+
+      <h3>Bonusy</h3>
       <ul class="legend">
         <li><canvas class="icon" data-icon="pulsar" width="96" height="96"></canvas>
-          <div><b>Pulsar</b> — 4 w linii.<br>Jego wiązka czyści cały rząd lub kolumnę.</div></li>
+          <div><b>Pulsar</b>: 4 w linii.<br>Jego wiązka czyści cały rząd lub kolumnę.</div></li>
         <li><canvas class="icon" data-icon="neutron" width="96" height="96"></canvas>
-          <div><b>Gwiazda neutronowa</b> — układ L lub T.<br>Zapada się i wybucha w polu 3×3.</div></li>
+          <div><b>Gwiazda neutronowa</b>: układ L lub T.<br>Wybucha w polu 3×3.</div></li>
         <li><canvas class="icon" data-icon="hole" width="96" height="96"></canvas>
-          <div><b>Czarna dziura</b> — 5 w linii.<br>Zamień ją z gwiazdą: pochłonie wszystkie gwiazdy tej klasy.</div></li>
-        <li><canvas class="icon" data-icon="dwarf" data-hp="1" width="96" height="96"></canvas>
-          <div><b>Czarny karzeł</b> — przeszkoda od poziomu 31.<br>Pęka od dopasowania tuż obok albo wybuchu gwiazdy
-            neutronowej (2 trafienia). Czarna dziura wsysa go od razu.</div></li>
-        <li><canvas class="icon" data-icon="planet" data-look="0" width="96" height="96"></canvas>
-          <div><b>Planeta</b> — przeszkoda od poziomu 61.<br>Pęka od jednego trafienia: dopasowania tuż obok,
-            promienia pulsara, wybuchu gwiazdy neutronowej albo czarnej dziury.</div></li>
+          <div><b>Czarna dziura</b>: 5 w linii.<br>Zamień ją z gwiazdą, a pochłonie całą jej klasę. Dwie czarne dziury czyszczą planszę.</div></li>
       </ul>
-      <div class="classes" id="classes"></div>
+      <p>Bonusy, które zostaną po wygranej, przechodzą na następny poziom.</p>
+
+      <h3>Przeszkody</h3>
+      <ul class="legend">
+        <li><canvas class="icon" data-icon="dwarf" data-hp="1" width="96" height="96"></canvas>
+          <div><b>Czarny karzeł</b>, od poziomu 31: 2 trafienia.<br>Pęka od dopasowania tuż obok i od gwiazdy neutronowej. Czarna dziura
+            wsysa sąsiednie od razu, a pulsar im nie szkodzi.</div></li>
+        <li><canvas class="icon" data-icon="planet" data-look="0" width="96" height="96"></canvas>
+          <div><b>Planeta</b>, od poziomu 61: 1 trafienie.<br>Pęka od dopasowania tuż obok i od każdego bonusu.</div></li>
+      </ul>
+      <p>Żeby wygrać, trzeba zdobyć punkty i rozbić wszystkie przeszkody.</p>
+
+      <h3>Poziomy</h3>
+      <ul class="points">
+        <li><b>Gwiazdki:</b> 3, gdy zostanie co najmniej 35% ruchów albo czasu, 2 od 15%, inaczej 1.</li>
+        <li><b>Na czas:</b> od poziomu 16 co drugi. Ruchów jest bez limitu, a zegar stoi, gdy gwiazdy spadają. Kaskady i wybuchy
+          bonusów dodają sekundy, najwyżej 3 za ruch.</li>
+        <li><b>Podpowiedź:</b> do poziomu 9 gra sama pokazuje ruch po 7 sekundach. Od poziomu 10 kosztuje 50 punktów.</li>
+        <li><b>Brak ruchów:</b> do poziomu 20 plansza tasuje się sama. Od poziomu 21 tasowanie kosztuje 2 ruchy albo 10 sekund.</li>
+      </ul>
+      <div class="gl-only">
+        <p>Kolory na mapie poziomów:</p>
+        <ul class="map-key">
+          <li><canvas class="icon" data-icon="star" data-type="0" width="96" height="96"></canvas>3 gwiazdki</li>
+          <li><canvas class="icon" data-icon="star" data-type="2" width="96" height="96"></canvas>2 gwiazdki</li>
+          <li><canvas class="icon" data-icon="star" data-type="1" width="96" height="96"></canvas>1 gwiazdka</li>
+          <li><canvas class="icon" data-icon="star" data-type="5" width="96" height="96"></canvas>następny</li>
+        </ul>
+      </div>
+
+      <h3>Inne tryby</h3>
+      <details><summary>∞ Infinity</summary>
+        <p>Jedna plansza i fale bez końca. Zaliczona fala dodaje ruchy, a niewykorzystane przechodzą dalej. Od fali 3 dochodzą
+          czarne karły. Gra kończy się razem z ruchami.</p></details>
+      <details><summary>⟳ Spin</summary>
+        <p>Stukasz punkt, w którym stykają się cztery gwiazdy, a blok 2×2 obraca się w prawo. Obrót musi ułożyć linię,
+          inaczej wraca i nie zabiera ruchu. Blok z przeszkodą się nie obraca. 99 poziomów i gra bez końca.</p></details>
+      <details><summary>☄ Comet</summary>
+        <p>Celujesz palcem i puszczasz, żeby wystrzelić gwiazdę. Odbija się od ścian i przykleja do innych. 3 połączone gwiazdy
+          tej samej klasy znikają, a te, które nie wiszą już u sufitu, spadają za podwójne punkty.</p>
+        <p>Stuknij wyrzutnię, żeby zamienić gwiazdę na następną. Co kilka strzałów sufit opada, a gwiazdy nie mogą przekroczyć czerwonej linii.</p>
+        <p>99 poziomów i gra bez końca: tam 8 strąconych naraz daje pulsar, a 14 czarną dziurę.</p></details>
+      <details><summary>✦ Binary</summary>
+        <p>Pary różnych gwiazd spadają z góry. Połącz 4 tej samej klasy, a znikną. Gwiazdy, które potem opadną, tworzą łańcuchy
+          i nabijają energię. Przy pełnym pasku odpal supernową: czyści najliczniejszą klasę.</p>
+        <p><b>Stuknij</b>: obrót. <b>Przeciągnij</b> w bok: ruch, w dół: szybciej. Szybki ruch w dół od razu kładzie parę.</p>
+        <p>Grasz o rekord albo w pojedynku z komputerem: duże grupy, łańcuchy i supernowe zrzucają mu czarne karły.</p></details>
+
+      <h3>Ustawienia w menu</h3>
+      <ul class="points">
+        <li><b>Rozmycie:</b> miękka poświata wokół gwiazd i guzików.</li>
+        <li><b>WebGL:</b> grafika 3D i efekty. Wyłącz, jeśli telefon się grzeje albo gra przycina.</li>
+      </ul>
       <div class="modal-buttons"><button class="btn primary" id="btn-howto-close">Zamknij</button></div>
     </div>
   </div>

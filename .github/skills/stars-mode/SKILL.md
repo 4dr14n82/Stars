@@ -30,7 +30,9 @@ The falling-pairs mode has one name everywhere: "Binary".
    leaving `S.busy` or `S.over` set without a window freezes the game. UI text is in Polish.
 4. Add new save data in `loadProgress` in `www/core.js` with a default for old saves. Changing the shape of existing fields must
    read old saves or change the `stars-progress-v1` key.
-5. Hook a new menu button and the mode's record into `syncMenuRecords`.
+5. Hook a new menu button and the mode's record into `syncMenuRecords`. In WebGL the menu tile also needs an icon (`ICON_FS` in
+   `www/glass.js`, `ICONS` in `www/menu3d.js`), and a new piece needs a tile in `www/board3d.js` next to its 2D drawing.
+6. Describe the rules in the "Jak grać" window (`#howto` in `www/index.html`) and in the mode's start window (`intro()`).
 
 ## Phase 3: Check and document
 

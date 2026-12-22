@@ -971,6 +971,7 @@
       S.cs = cv.width; S.dpr = 1;
       buildSprites();
       const kind = cv.dataset.icon;
+      if (kind === 'star') { drawSprite(c2, +cv.dataset.type, cv.width / 2, cv.width / 2, cv.width); continue; }
       if (kind === 'planet') {
         drawPlanet(c2, cv.width / 2, cv.width / 2, cv.width * 1.15, +(cv.dataset.look || 0));
         continue;
@@ -1011,6 +1012,8 @@
     buildSprites();
   }
   // ---------- main loop ----------
+  let drawn = 0;
+  let fontReady = !document.fonts;
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(50, now - last);
@@ -1021,6 +1024,8 @@
     updateEffects(dt);
     drawSky();
     if (Stars.modal3d) Stars.modal3d.frame(calm.matches);
+    // from the second frame on: the slow first one (shaders) is over and the logo has its font
+    if (Stars.starting && fontReady && ++drawn > 1) { Stars.starting = false; document.documentElement.classList.remove('starting'); }
     if (S.screen === 'game') {
       const m = Stars.mode();
       if (m && m.frame) m.frame(dt);
@@ -1125,6 +1130,12 @@
   };
 
   // ---------- boot ----------
+  Stars.starting = true; // the page is hidden (class "starting" in index.html) until frame() has drawn it
+  if (document.fonts) {
+    const ready = () => { fontReady = true; };
+    document.fonts.load("40px 'Titan One'").then(ready, ready);
+    setTimeout(ready, 1000);
+  }
   window.addEventListener('resize', layout);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', layout);
   layout();

@@ -5,6 +5,14 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-22
 
+### Nowe „Jak grać”, ikona i spokojny start (`stars-v38`)
+
+- Pomoc jest podzielona na krótkie części, a zasady pozostałych trybów rozwija się stuknięciem.
+- Doszło to, czego brakowało: progi gwiazdek, koszt podpowiedzi, przechodzenie bonusów na następny poziom, zamiana gwiazd w Comet,
+  kolory na mapie poziomów i opis ustawień „Rozmycie” i „WebGL”.
+- Nowa ikona aplikacji i obrazek startowy: ta sama złota gwiazda co w grze, na tle mgławicy.
+- Przy starcie nie miga już stare menu 2D. Ekran jest ciemny, dopóki WebGL nie narysuje pierwszego obrazu, a potem menu się rozjaśnia.
+
 ### Cała gra w WebGL i nowe menu (`stars-v37`)
 
 - Menu: złoty przycisk „Graj”, a pod nim cztery kafelki trybów z ruchomymi ikonami: wstęga nieskończoności, galaktyka, płonąca

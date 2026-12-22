@@ -13,8 +13,12 @@ Ten sam katalog `www/` trafia do APK na Androida (Capacitor 9) i na GitHub Pages
   `module.exports`. Nowa logika gry trafia tutaj, żeby dało się ją testować w Node.
 - `www/core.js` to rdzeń: stan (`S`), ekrany, dźwięk z WebAudio, animacje (tweeny na Promise) i rejestr trybów
   `Stars.modes`. Każdy tryb ma własny plik: `www/board.js` (match-3, poziomy, Infinity, Spin), `www/comet.js`,
-  `www/binary.js` (Binary; stronę komputera w pojedynku rysuje `www/duel.js`, a gra za niego `duelOpponent` z `www/logic.js`). WebGL jest dodatkiem: `www/gl.js` (wspólne), `www/glass.js` (panele, teksty, ikony), `www/menu3d.js` (niebo, menu, mapa, ramka gry), `www/modal3d.js` (okna) i `www/board3d.js` (figury i efekty plansz); bez niego wszystko rysuje rdzeń w 2D, więc nowa figura potrzebuje obu wersji. Rdzeń zajmuje się też zapisem postępu (`localStorage`, klucz `stars-progress-v1`).
+  `www/binary.js` (Binary; stronę komputera w pojedynku rysuje `www/duel.js`, a gra za niego `duelOpponent` z `www/logic.js`). Rdzeń zajmuje się też zapisem postępu (`localStorage`, klucz `stars-progress-v1`).
   Zmiana kształtu zapisu musi czytać stare zapisy albo zmienić klucz.
+- WebGL jest dodatkiem, bez niego wszystko rysuje rdzeń w 2D. `www/gl.js`: część wspólna, `www/glass.js`: panele, teksty i ikony,
+  `www/menu3d.js`: niebo, menu, mapa i ramka gry, `www/modal3d.js`: okna, `www/board3d.js`: figury i efekty plansz. Nowa figura
+  potrzebuje obu wersji, a HTML zostaje pod spodem i daje układ, teksty i dotyk.
+- Ikony (`www/icons/`, `mipmap-*` i `splash.png` Androida) rysuje shaderem gwiazdy `python3 tools/make-icons.py`. Nie edytuj ich ręcznie.
 - Do debugowania w przeglądarce służy `window.__starsDebug()`, który zwraca stan gry (plansza, wynik, ruchy, `L` = logika).
 
 ## Język
@@ -40,6 +44,8 @@ na wąskim, pionowym ekranie, bo to gra na telefon.
 
 - **Service worker:** po każdej zmianie plików w `www/` podbij `VERSION` w `www/sw.js`. Nowy plik, który ma działać offline,
   dopisz do listy `FILES`.
+- **Pomoc w grze:** zmiana zasad, przycisku albo ustawienia wymaga poprawki w oknie „Jak grać” (`#howto` w `www/index.html`),
+  w oknie przed grą (`intro()` w pliku trybu) i w README.
 - **Balans:** po zmianie punktacji, `levelConfig` albo liczby ruchów uruchom `npm run balance` i podaj wyniki.
 - **Changelog i wnioski:** każdą zmianę widoczną dla gracza dopisz do `CHANGELOG.md`. To, czego nauczyła symulacja albo test
   (zasada, która nie działała, liczby z balansu), dopisz do `FINDINGS.md`.
@@ -50,5 +56,6 @@ na wąskim, pionowym ekranie, bo to gra na telefon.
 
 ## Git
 
-- Push na `main` publikuje grę na https://4dr14n82.github.io/Stars/ (`.github/workflows/pages.yml`). Nie pushuj bez prośby.
+- Push na `main` publikuje grę na https://4dr14n82.github.io/Stars/ (`.github/workflows/pages.yml`, dopisuje do adresów skryptów
+  i stylów `?v=<commit>`, żeby przeglądarka nie mieszała starych plików z nowymi). Nie pushuj bez prośby.
 - Commity w tym repo mają adres noreply GitHuba (lokalne `user.email`). Nie zmieniaj go i nie commituj z innym adresem.

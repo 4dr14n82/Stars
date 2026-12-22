@@ -20,6 +20,7 @@
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
+        <item name="windowSplashScreenBackground">@color/night</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

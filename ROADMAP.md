@@ -45,6 +45,7 @@
   (`tools/duel-sim.js`).
 - „∞ Comet bez końca”: nowe rzędy z góry, pulsar i czarna dziura za duże strącenia, rekord.
 - Poziomy na czas: sekundy za kaskady i wybuchy bonusów. Poziomy 91–99 (główne i Spin): spadające gwiazdy zostawiają co najmniej 6 ruchów.
+- Cała gra w WebGL: gwiazdy jako kule, menu z kafelkami, mapa, okna, plansze i efekty; bez WebGL gra rysuje się w 2D.
 - APK na Androida (Capacitor) i wersja w przeglądarce na GitHub Pages, którą na iPhonie można dodać do ekranu początkowego.
 
 ## Pomysły na później
@@ -54,6 +55,9 @@
 
 - „Brak ruchów” w Spin na poziomach 81–90 zdarza się w ok. 58% gier. Na 91–99 pomogła gwarancja 6 obrotów (`keepMoves`) i 4 ruchy
   więcej; tu wymaga osobnej kalibracji.
+
+- WebGL: zmierzyć zużycie baterii na telefonie (menu i mapa mogłyby rysować się 30 razy na sekundę) i sprawdzić Safari na iPhonie
+  oraz Firefoksa.
 
 - Poziomy na czas: sprawdzić na ludziach, czy krótszy start z sekundami za kaskady gra się lepiej niż stały czas.
 

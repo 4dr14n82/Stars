@@ -1,6 +1,6 @@
 # Stars
 
-Kosmiczna gra logiczna typu match-3 (MVP na telefon z Androidem).
+Kosmiczna gra logiczna typu match-3 na telefon (Android, iPhone) i do przeglądarki.
 Zamieniasz sąsiednie gwiazdy, układając w linii co najmniej 3 gwiazdy tej samej klasy widmowej
 (O, B, A, F, G, K, M). Każdy poziom ma cel punktowy i limit ruchów.
 
@@ -12,11 +12,11 @@ Zamieniasz sąsiednie gwiazdy, układając w linii co najmniej 3 gwiazdy tej sam
 Bonusy, które zostaną na planszy po wygraniu poziomu, przechodzą na następny poziom i pojawiają się
 w losowych miejscach. Czekają tam do wygrania tego poziomu, więc po przegranej próbie dostajesz je ponownie.
 
-199 poziomów: od 5 klas gwiazd przy 26 ruchach do 7 klas przy 16 ruchach. Od poziomu 31 na planszy są czarne karły,
+199 poziomów: na początku 5 klas gwiazd i 26 ruchów, od poziomu 9 wszystkie 7 klas, a na poziomach 21–30 tylko 16 ruchów (z przeszkodami 18–23). Od poziomu 31 na planszy są czarne karły,
 od poziomu 61 planety (od 71 razem z karłami). Poziomy 100–199 to rozdziały po 10 poziomów, każdy z jednym motywem:
 same planety (6–9), same karły (3–5), bez przeszkód z wysokim celem albo planety z karłami. Rozdział zaczyna się
 łatwiej, niż kończy poprzedni, i trudnieje z każdym poziomem, a kolejne rozdziały są nieco trudniejsze.
-Od poziomu 16 co drugi poziom jest **na czas**: ruchy są bez limitu, a zegar (na start 50–75 s) stoi, gdy trwają animacje,
+Od poziomu 16 co drugi poziom jest **na czas**: ruchy są bez limitu, a zegar (na start 50–70 s, w Spin 55–75 s) stoi, gdy trwają animacje,
 gdy otwarte jest okno i gdy gra jest w tle. Gdy zegar stoi przez okno albo tło, plansza jest zasłonięta napisem „Pauza”,
 więc pauza nie daje dodatkowego czasu na szukanie ruchu. Każda kaskada i każdy wybuch bonusu dodaje sekundę (najwyżej 3 za ruch). Gwiazdki zależą wtedy od pozostałego czasu. Gwiazdki (1–3) zależą od liczby
 niewykorzystanych ruchów (≥35% to 3, ≥15% to 2). Postęp i imię gracza zapisują się lokalnie na urządzeniu.
@@ -54,7 +54,7 @@ i osobne przenoszenie bonusów.
 celujesz (linia pokazuje tor do drugiego odbicia) i puszczasz. Gwiazda leci, odbija się od bocznych ścian i przykleja
 do innych gwiazd albo sufitu. 3 lub więcej połączonych gwiazd tej samej klasy znika, a gwiazdy, które przestały wisieć
 u sufitu, spadają za podwójne punkty (więcej za każde 4 naraz). Stuknięcie wyrzutni zamienia gwiazdę na następną.
-Co kilka strzałów (10 na początku, 5–6 dalej) sufit opada o rząd. Poziom przegrywasz, gdy gwiazda przekroczy czerwoną
+Co kilka strzałów (10 na początku, od poziomu 25 co 6, na końcu co 5) sufit opada o rząd. Poziom przegrywasz, gdy gwiazda przekroczy czerwoną
 linię, wygrywasz po wyczyszczeniu planszy. Wyrzutnia ładuje tylko klasy, które są jeszcze na planszy. Od poziomu 16 są
 czarne karły, które nie znikają od dopasowania, tylko spadają po odcięciu od sufitu. Układ każdego poziomu jest stały.
 Gwiazdki zależą od liczby strzałów (3 za co najwyżej pół strzału na gwiazdę na starcie, 2 za 1,4 raza tyle).
@@ -77,6 +77,11 @@ ten, komu zabraknie miejsca u góry.
 **Podpowiedzi:** do poziomu 9 gra sama podświetla możliwy ruch po 7 sekundach bezczynności. Od poziomu 10 ruchów
 trzeba szukać samemu, a przycisk „Podpowiedź” kosztuje 50 punktów i jest nieaktywny, dopóki masz mniej niż 50. Ponowne naciśnięcie,
 gdy podpowiedź jest już widoczna, nic nie kosztuje.
+
+**Wygląd:** gwiazdy, menu, mapa, okna i efekty rysują się w WebGL. Klasy gwiazd różnią się kolorem i liczbą promieni. Na mapie
+przejdziony poziom to złota (3 gwiazdki), niebieska (2) albo czerwona gwiazda (1), następny świeci na biało, a zablokowane są
+wypalone. W menu można wyłączyć poświatę („Rozmycie”) i całe WebGL; wtedy, tak jak na urządzeniu bez WebGL, gra rysuje się w 2D.
+Gdy urządzenie nie nadąża, gra sama obniża rozdzielczość. Zasady wszystkich trybów są też w grze, w oknie „Jak grać”.
 
 ## Struktura
 
@@ -130,10 +135,14 @@ npm run install-phone
 
 Budowanie APK wymaga Android SDK i JDK 21 (ścieżka do JDK jest ustawiona w skrypcie `apk` w `package.json`).
 
-Po zmianie celów punktowych albo punktacji uruchom `npm run balance`, żeby zobaczyć, jak często przechodzi każdy poziom
-(poziomy na czas liczy jako 1 ruch na 3 s, a przy braku ruchów od poziomu 21 tasuje za 2 ruchy, jeśli może)
-gracz wykonujący losowe ruchy i gracz, który patrzy jeden ruch do przodu i celuje w czarne karły
-(`npm run balance -- 31 60` sprawdza tylko wybrane poziomy, `npm run balance -- infinity` to, do której fali dochodzą
-gracze w trybie nieskończonym, a `npm run balance -- spin` poziomy Spin i grę bez końca w trybie Spin, a `npm run balance -- comet` poziomy Comet
-(`npm run balance -- comet endless`: Comet bez końca).
+Po zmianie celów punktowych albo punktacji uruchom `npm run balance`. Pokazuje, jak często każdy poziom przechodzi gracz wykonujący
+losowe ruchy i gracz, który patrzy jeden ruch do przodu i celuje w przeszkody. Poziomy na czas liczy jako 1 ruch na 3 s, a przy
+braku ruchów od poziomu 21 tasuje za 2 ruchy, jeśli może.
 
+| Polecenie | Co sprawdza |
+|---|---|
+| `npm run balance -- 31 60` | wybrane poziomy główne |
+| `npm run balance -- infinity` | do której fali dochodzą gracze w Infinity |
+| `npm run balance -- spin` | poziomy Spin i Spin bez końca |
+| `npm run balance -- comet` | poziomy Comet |
+| `npm run balance -- comet endless` | Comet bez końca |
