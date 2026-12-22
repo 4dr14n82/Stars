@@ -261,7 +261,12 @@ Przegląd, co daje wyjście albo pauza (2026-12-14):
   a kolejność rysowania, przezroczystość i przycinanie zostają bez zmian. Gotowa plansza idzie potem jako tekstura przez efekty.
 - **Szum w shaderze:** hash z samego iloczynu współrzędnych dawał lustrzane wzory („twarze”) na kulach. Pomógł hash z mieszaniem
   osi (`dot(p, p.zyx + 31.32)`).
-- **WebGL na telefonie (Xperia 1 II):** menu ma 60 kl./s, najdłuższa klatka 17 ms. Płynności plansz i zużycia baterii nie zmierzono.
+- **WebGL na telefonie (Xperia 1 II, 2026-12-22):** v37 trzyma 60 kl./s w menu, na mapie, w oknie, na planszy i przy 4 promieniach,
+  4 falach i 160 iskrach naraz; najdłuższa klatka 17 ms, rozdzielczość 2,5. Zużycia baterii nie zmierzono.
+- **Optymalizacja WebGL:** szum 3D czytany z tekstury 256×256 (jeden odczyt zamiast ośmiu hashy na piksel), chmury 10 razy
+  na sekundę w 1/4 rozdzielczości, figury 30 razy na sekundę, niebo za otwartym oknem co drugą klatkę, bez pytania GPU w trakcie
+  klatki. Rozdzielczość spada, gdy klatki są za długie przez ponad sekundę, i nie wraca, żeby nie skakała. Zysku z pojedynczych
+  zmian nie mierzono, bo telefon miał 60 kl./s już wcześniej w menu.
 - **Stare pliki po publikacji (2026-12-22):** GitHub Pages wysyła `max-age=600`, a `fetch()` w service workerze korzysta z pamięci
   HTTP. Przez 10 minut po wydaniu nowy `index.html` działał ze starym `core.js` i WebGL się nie włączał. Samo `cache: 'no-cache'`
   w workerze nie pomogło (próba z podmianą plików przy odświeżeniu dalej dawała stary skrypt). Pomógł numer wersji w adresie,

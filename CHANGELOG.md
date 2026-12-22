@@ -5,6 +5,17 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-22
 
+### Cała gra w WebGL i nowe menu (`stars-v37`)
+
+- Menu: złoty przycisk „Graj”, a pod nim cztery kafelki trybów z ruchomymi ikonami: wstęga nieskończoności, galaktyka, płonąca
+  kometa i dwie gwiazdki.
+- Mapa poziomów: przejdziony poziom to gwiazda (złota za 3 gwiazdki, niebieska za 2, czerwona za 1), następny świeci na biało,
+  a zablokowane są wypalone.
+- Okna, pasek z punktami, ramka planszy i guziki pod nią są ze szkła jak w menu. Pasek postępu wypełnia płynąca plazma,
+  a po wygranej zdobyte gwiazdki to świecące kule.
+- Pulsar, gwiazda neutronowa, promienie, fale i iskry są narysowane od nowa.
+- Mniej pracy dla telefonu: powolne rzeczy rysują się rzadziej, a gdy urządzenie nie nadąża, spada rozdzielczość, nie płynność.
+
 ### Spokojniejsza poświata i pewna aktualizacja w przeglądarce (`stars-v36`)
 
 - Gwiazdy przy włączonym rozmyciu są ciemniejsze i mają mniejszą poświatę, więc widać ich powierzchnię i nie męczą oczu.

@@ -13,7 +13,7 @@ Ten sam katalog `www/` trafia do APK na Androida (Capacitor 9) i na GitHub Pages
   `module.exports`. Nowa logika gry trafia tutaj, żeby dało się ją testować w Node.
 - `www/core.js` to rdzeń: stan (`S`), ekrany, dźwięk z WebAudio, animacje (tweeny na Promise) i rejestr trybów
   `Stars.modes`. Każdy tryb ma własny plik: `www/board.js` (match-3, poziomy, Infinity, Spin), `www/comet.js`,
-  `www/binary.js` (Binary; stronę komputera w pojedynku rysuje `www/duel.js`, a gra za niego `duelOpponent` z `www/logic.js`). WebGL jest dodatkiem: `www/gl.js` (wspólne), `www/menu3d.js` (niebo i menu) i `www/board3d.js` (figury i efekty plansz); bez niego wszystko rysuje rdzeń w 2D, więc nowa figura potrzebuje obu wersji. Rdzeń zajmuje się też zapisem postępu (`localStorage`, klucz `stars-progress-v1`).
+  `www/binary.js` (Binary; stronę komputera w pojedynku rysuje `www/duel.js`, a gra za niego `duelOpponent` z `www/logic.js`). WebGL jest dodatkiem: `www/gl.js` (wspólne), `www/glass.js` (panele, teksty, ikony), `www/menu3d.js` (niebo, menu, mapa, ramka gry), `www/modal3d.js` (okna) i `www/board3d.js` (figury i efekty plansz); bez niego wszystko rysuje rdzeń w 2D, więc nowa figura potrzebuje obu wersji. Rdzeń zajmuje się też zapisem postępu (`localStorage`, klucz `stars-progress-v1`).
   Zmiana kształtu zapisu musi czytać stare zapisy albo zmienić klucz.
 - Do debugowania w przeglądarce służy `window.__starsDebug()`, który zwraca stan gry (plansza, wynik, ruchy, `L` = logika).
 

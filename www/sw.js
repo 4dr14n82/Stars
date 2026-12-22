@@ -1,7 +1,7 @@
 // Offline cache for Stars. Bump VERSION when shipping changes.
-const VERSION = 'stars-v36';
+const VERSION = 'stars-v37';
 const FILES = [
-  './', './index.html', './style.css', './logic.js', './core.js', './gl.js', './menu3d.js', './board3d.js', './fonts/TitanOne-Regular.ttf', './board.js', './comet.js', './duel.js', './binary.js', './manifest.webmanifest',
+  './', './index.html', './style.css', './logic.js', './core.js', './gl.js', './glass.js', './menu3d.js', './modal3d.js', './board3d.js', './fonts/TitanOne-Regular.ttf', './board.js', './comet.js', './duel.js', './binary.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/apple-touch-icon.png', './icons/icon-512.png', './icons/maskable-512.png',
 ];
 

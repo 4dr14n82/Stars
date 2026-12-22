@@ -302,8 +302,8 @@
   // Special overlays are drawn live (animated). (cx, cy) = cell centre, cs = cell size.
   function drawSpecial(c, gem, cx, cy, cs, t, scale) {
     const R = cs * 0.5 * scale;
+    if (Stars.board3d && Stars.board3d.special(c, gem, cx, cy, cs * scale, t)) return;
     if (gem.special === L.HOLE) {
-      if (Stars.board3d && Stars.board3d.hole(c, cx, cy, cs * scale)) return;
       c.save();
       c.translate(cx, cy);
       // accretion disk
@@ -548,6 +548,7 @@
     }
   }
   function drawEffects() {
+    if (Stars.board3d && Stars.board3d.live) return; // WebGL draws them over the finished board
     const cs = S.cs;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -828,11 +829,12 @@
   }
   // Second line of the menu's mode buttons and of the endless spin button on the spin map.
   function syncMenuRecords() {
+    const nb = (s) => s.replace(/ /g, '\u00a0'); // a narrow tile breaks the line only between the parts
     const play = $('play-progress');
     const mainStars = starsOf(progress);
     play.hidden = !mainStars;
     play.textContent = `Poziom ${progress.unlocked} · ★ ${mainStars} / ${LEVEL_COUNT * 3}`;
-    const recText = (rec) => `Rekord ${rec.best} pkt · fala ${rec.wave}`;
+    const recText = (rec) => `${nb(`Rekord ${rec.best} pkt`)} · ${nb(`fala ${rec.wave}`)}`;
     const inf = $('infinity-record');
     inf.hidden = !progress.infinity.best;
     inf.textContent = recText(progress.infinity);
@@ -840,20 +842,20 @@
     const spin = $('spin-record');
     spin.hidden = !spinStars && !progress.spin.best;
     spin.textContent = [spinStars ? `★ ${spinStars} / ${L.SPIN_LEVEL_COUNT * 3}` : '', progress.spin.best ? `rekord ${progress.spin.best} pkt` : '']
-      .filter(Boolean).join(' · ');
+      .filter(Boolean).map(nb).join(' · ');
     const cometStars = starsOf(progress.cometLevels);
     const comet = $('comet-record');
     const cometBest = progress.cometEndless.best;
     comet.hidden = !cometStars && !cometBest;
     comet.textContent = [cometStars ? `★ ${cometStars} / ${L.COMET_LEVEL_COUNT * 3}` : '', cometBest ? `rekord ${cometBest} pkt` : '']
-      .filter(Boolean).join(' · ');
+      .filter(Boolean).map(nb).join(' · ');
     $('comet-endless-record').hidden = !cometBest;
     $('comet-endless-record').textContent = `Rekord ${cometBest} pkt · rzędy ${progress.cometEndless.row}`;
     const binary = $('binary-record');
     const duels = Object.values(progress.duel.won).reduce((a, n) => a + n, 0);
     binary.hidden = !progress.binary.best && !duels;
     binary.textContent = [progress.binary.best ? `Rekord ${progress.binary.best} pkt` : '', duels ? `wygrane pojedynki: ${duels}` : '']
-      .filter(Boolean).join(' · ');
+      .filter(Boolean).map(nb).join(' · ');
     const endless = $('spin-endless-record');
     endless.hidden = !progress.spin.best;
     endless.textContent = recText(progress.spin);
@@ -1014,9 +1016,11 @@
     const dt = Math.min(50, now - last);
     last = now;
     S.time += dt;
+    if (Stars.gl) Stars.gl.quality.tick(now);
     updateTweens(dt);
     updateEffects(dt);
     drawSky();
+    if (Stars.modal3d) Stars.modal3d.frame(calm.matches);
     if (S.screen === 'game') {
       const m = Stars.mode();
       if (m && m.frame) m.frame(dt);

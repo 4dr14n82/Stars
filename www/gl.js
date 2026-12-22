@@ -6,12 +6,14 @@
   const Stars = window.Stars;
   const { $, CLASSES, progress } = Stars;
 
+  // Smooth 3D noise read from a small texture: one lookup instead of eight hashes per pixel. Its green channel is the red
+  // one moved by (37, 239), so one linear lookup gives two layers of z at once.
   const NOISE = `
-    float hash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+    uniform sampler2D uNoise;
     float noise(vec3 x) {
       vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
-      return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
-                 mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+      vec2 rg = texture2D(uNoise, (i.xy + vec2(37.0, 239.0) * i.z + f.xy + 0.5) / 256.0).rg;
+      return mix(rg.x, rg.y, f.z);
     }
     float fbm(vec3 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * noise(p); p = p * 2.1 + 3.7; a *= 0.5; } return s; }`;
 
@@ -44,10 +46,76 @@
       gl_FragColor = col * uDim;
     }`;
 
+  // burnt-out dwarf: dark rock with craters; after the first hit glowing cracks open
+  const DWARF_FS = `
+    precision highp float; varying vec2 vUv; uniform float uTime, uGlow, uCrack, uDim; ${NOISE}
+    float rock(vec3 q) { float v = fbm(q * 1.8 + 40.0); float c = noise(q * 3.0 + 70.0); return v * 0.9 - smoothstep(0.62, 0.82, c) * 0.35; }
+    void main() {
+      float r = length(vUv);
+      float halo = exp(-max(r - 0.97, 0.0) * 6.0) * mix(0.28, 0.7, uCrack) * mix(0.4, 1.0, uGlow) * smoothstep(1.8, 1.1, r);
+      vec4 col = vec4(vec3(1.0, 0.3, 0.16) * halo, halo * 0.5);
+      if (r < 1.03) {
+        vec3 n = vec3(vUv, sqrt(max(1.0 - r * r, 0.0)));
+        float c = cos(uTime * 0.12), s = sin(uTime * 0.12);
+        vec3 q = vec3(c * n.x + s * n.z, n.y, c * n.z - s * n.x);
+        float h = rock(q);
+        vec3 bump = vec3(rock(q + vec3(0.04, 0.0, 0.0)) - h, rock(q + vec3(0.0, 0.04, 0.0)) - h, 0.0) * 5.0;
+        float lit = max(dot(normalize(n - bump), normalize(vec3(-0.5, 0.6, 0.62))), 0.0);
+        vec3 body = mix(vec3(0.13, 0.14, 0.2), vec3(0.5, 0.52, 0.64), h) * (0.22 + 1.15 * lit);
+        body += vec3(1.0, 0.42, 0.3) * pow(1.0 - n.z, 3.0) * 0.55;
+        float seam = abs(fbm(q * 1.7 + 11.0) - 0.47);
+        float fire = 0.75 + 0.25 * sin(uTime * 3.0 + q.x * 5.0);
+        body += (vec3(1.0, 0.32, 0.06) * smoothstep(0.075, 0.0, seam) + vec3(1.0, 0.85, 0.5) * smoothstep(0.022, 0.0, seam)) * uCrack * fire * 1.25;
+        col = mix(col, vec4(body, 1.0), smoothstep(1.03, 0.97, r));
+      }
+      gl_FragColor = col * uDim;
+    }`;
+
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
   // the number of rays tells the classes apart without colour
   const LOOKS = { star5: { rays: 5 }, giant: { rays: 0, size: 1.2 }, star6: { rays: 6 }, sun: { rays: 14 }, sparkle: { rays: 4 }, orb: { rays: 3 }, star8: { rays: 8 } };
   const looks = CLASSES.map((cls, i) => ({ color: rgb(cls.color), light: rgb(cls.light), dark: rgb(cls.dark), size: 1, seed: i * 7.3, ...LOOKS[cls.shape] }));
+
+  const NOISE_UNIT = 7; // kept for the noise in every context
+  const noiseData = (() => {
+    const n = 256;
+    let seed = 1234567;
+    const v = new Uint8Array(n * n).map(() => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed >> 16; });
+    const d = new Uint8Array(n * n * 4);
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        d[(y * n + x) * 4] = v[y * n + x];
+        d[(y * n + x) * 4 + 1] = v[((y + 239) % n) * n + ((x + 37) % n)];
+        d[(y * n + x) * 4 + 3] = 255;
+      }
+    }
+    return d;
+  })();
+  function noiseTexture(gl) {
+    gl.activeTexture(gl.TEXTURE0 + NOISE_UNIT);
+    texture(gl);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, noiseData);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+
+  // Resolution: at most 2.5 px per CSS px. When the device cannot keep up for over a second it drops, and never goes back
+  // up in the same session, so it does not swing.
+  const STEPS = [2.5, 2, 1.5];
+  let step = 0;
+  let slow = 0;
+  let last = 0;
+  const quality = {
+    dpr: () => Math.min(window.devicePixelRatio || 1, STEPS[step]),
+    tick(now) { // once a frame, real time
+      const dt = now - last;
+      last = now;
+      if (dt > 250) { slow = 0; return; } // back from the background
+      slow = dt > 24 ? slow + dt : Math.max(0, slow - dt * 1.5);
+      if (slow > 1200 && step < STEPS.length - 1) { step++; slow = 0; }
+    },
+  };
 
   // Every program draws the same quad (-1..1, attribute aPos at 0); u holds the uniform locations by name.
   function program(gl, vs, fs) {
@@ -67,13 +135,15 @@
       const name = gl.getActiveUniform(p, i).name.replace('[0]', '');
       u[name] = gl.getUniformLocation(p, name);
     }
+    if (u.uNoise) { gl.useProgram(p); gl.uniform1i(u.uNoise, NOISE_UNIT); }
     return { p, u };
   }
-  function context(canvas) {
-    const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
+  function context(canvas, opaque) {
+    const gl = canvas.getContext('webgl', { alpha: !opaque, depth: false, premultipliedAlpha: true, antialias: false });
     if (!gl) throw new Error('no WebGL');
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    noiseTexture(gl);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     return gl;
   }
@@ -116,13 +186,13 @@
   // A layer is one canvas with its own context. guard() runs its drawing; on an error or a lost context the layer
   // reports false and core.js draws in 2D instead.
   const layers = [];
-  function layer(canvas, cls, init) {
+  function layer(canvas, cls, init, opaque = false) {
     const me = { gl: null, failed: false, on: false };
     const set = (on) => { if (me.on !== on) { me.on = on; document.body.classList.toggle(cls, on); } return on; };
     me.guard = (draw) => {
       if (progress.webgl === false || me.failed) return set(false);
       try {
-        if (!me.gl) { me.gl = context(canvas); init(me.gl); }
+        if (!me.gl) { me.gl = context(canvas, opaque); init(me.gl); }
         if (me.gl.isContextLost()) return set(false);
         draw(me.gl);
         return set(true);
@@ -133,6 +203,7 @@
         return set(false);
       }
     };
+    me.off = () => set(false);
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); set(false); });
     canvas.addEventListener('webglcontextrestored', () => { me.gl = null; });
     layers.push(me);
@@ -148,11 +219,13 @@
   }
   btn.addEventListener('click', () => {
     progress.webgl = progress.webgl === false;
+    if (!progress.webgl) for (const l of layers) l.off();
     Stars.saveProgress();
     Stars.sfx.select();
     sync();
+    Stars.drawMenuIcons(); // the icons in the windows follow the switch
   });
   sync();
 
-  Stars.gl = { NOISE, STAR_FS, looks, rgb, program, quad, texture, target, setLook, layer, layers };
+  Stars.gl = { NOISE, STAR_FS, DWARF_FS, looks, rgb, program, quad, texture, target, setLook, layer, layers, quality };
 })();
