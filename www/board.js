@@ -5,13 +5,13 @@
 
   const Stars = window.Stars;
   const {
-    L, SIZE, LEVEL_COUNT, CLASSES, CHAPTER_NAMES, CLOCK_SVG,
+    L, SIZE, CLASSES,
     $, boardCanvas, ctx, S, progress, saveProgress,
-    sfx, tone, noise, vibrate,
+    sfx, tone, vibrate,
     ease, tween, wait,
-    glow, drawSprite, drawSpecial, drawDwarf, drawPlanet, hexA, DWARF_COLOR, PLANET_PALETTES, obstacleColor,
-    particles, rings, beams, popups, spawnParticles, popup, drawEffects, clearEffects,
-    modal, intro, plural, hideModal, modalOpen, escapeHtml, show, openMap, camp, CAMPAIGNS, starsOf, syncMenuRecords, confirmExit,
+    glow, drawSprite, drawSpecial, drawDwarf, drawPlanet, DWARF_COLOR, obstacleColor,
+    particles, rings, beams, popups, spawnParticles, popup, drawEffects,
+    modal, intro, plural, modalOpen, escapeHtml, show, openMap, camp, syncMenuRecords, confirmExit,
   } = Stars;
 
   // ---------- board rendering ----------
@@ -134,7 +134,6 @@
     return g;
   }
 
-  // ---------- sky background ----------
   // ---------- level flow ----------
   const SPECIAL_NAMES = { pulsar: 'pulsar', neutron: 'gwiazda neutronowa', hole: 'czarna dziura' };
   function describeSpecials(list) {
@@ -267,6 +266,7 @@
   const allMoves = (grid) => (S.spin ? L.allPossibleTwists(grid) : L.allPossibleMoves(grid));
 
   function beginBoard(carry) {
+    S.runBest = S.infinity ? endlessRecord().best : 0;
     S.score = 0;
     S.base = 0;
     S.displayScore = 0;
@@ -279,7 +279,7 @@
     particles.length = rings.length = beams.length = popups.length = 0;
     S.grid = L.createBoard(S.cfg.types, Math.random, hasMove);
     if (S.cfg.dwarfs || S.cfg.planets) L.placeObstacles(S.grid, S.cfg, Math.random, hasMove);
-    const carried = carry.length ? L.placeSpecials(S.grid, carry, S.cfg.types, Math.random) : [];
+    const carried = carry.length ? L.placeSpecials(S.grid, carry, S.cfg.types, Math.random, hasMove) : [];
     show('game');
     updateHUD();
     // intro: stars drop in column by column
@@ -474,10 +474,10 @@
     if (S.score - S.base >= S.cfg.target && L.countObstacles(S.grid) === 0) await nextWave();
     if (S.moves <= 0) {
       S.over = true;
-      await wait(350);
       const newRecord = recordInfinity();
+      await wait(350);
       if (newRecord) sfx.win(); else sfx.lose();
-      const rec = S.spin ? progress.spin : progress.infinity;
+      const rec = endlessRecord();
       modal(newRecord ? 'Nowy rekord!' : 'Koniec ruchów',
         (newRecord && progress.name ? `Brawo, <b>${escapeHtml(progress.name)}</b>!<br>` : '') +
         `Wynik: <b>${S.score}</b><br>Fala: <b>${S.wave}</b><br><br>` +
@@ -530,10 +530,11 @@
     updateHUD();
   }
 
-  // Saves the run's score and wave if they beat the record. Returns true for a new best score.
+  // Saves the run's score and wave if they beat the record. Returns true when the run beats the record it started with.
+  const endlessRecord = () => (S.spin ? progress.spin : progress.infinity);
   function recordInfinity() {
-    const rec = S.spin ? progress.spin : progress.infinity;
-    const newRecord = S.score > rec.best;
+    const rec = endlessRecord();
+    const newRecord = S.score > S.runBest;
     rec.best = Math.max(rec.best, S.score);
     rec.wave = Math.max(rec.wave, S.wave);
     saveProgress();
@@ -888,7 +889,6 @@
   // Back button: endless modes save their record first, campaign levels ask.
   function back() {
     if (S.infinity) {
-      if (S.over) return leaveEndless();
       modal('Zakończyć grę?', 'Wynik tej gry trafi do rekordu.', [
         { label: 'Zostań', cls: 'ghost' },
         { label: 'Zakończ', cls: 'primary', onClick: () => { S.over = true; recordInfinity(); leaveEndless(); } },
@@ -905,6 +905,7 @@
     down, move, up, cancel,
     frame: gridFrame,
     back,
+    keep() { if (S.infinity && !S.over) recordInfinity(); },
     rows: () => SIZE,
     openLevel,
     startLevel,

@@ -13,6 +13,8 @@ plain Node scripts that load `www/logic.js` check the logic, and only a browser 
 | Change | Check |
 | --- | --- |
 | Binary logic in `www/logic.js` | `node tools/binary-test.js` (exit code 0 = all pass) |
+| Boards at the start of a level (`createBoard`, `placeObstacles`, `placeSpecials`) | `node tools/board-test.js` |
+| Frame loop, `quality` in `gl.js`, `sw.js`, records saved in the background (`keep`) | `python3 tools/browser-test.py` |
 | Duel computer player (`duelOpponent`) | `node tools/duel-sim.js` |
 | Endless Comet, timed-level seconds, refill (`keepMoves`) | `node tools/comet-test.js` |
 | End of a game in any mode (win, loss, record windows) | `python3 tools/end-screens-test.py` (add `--save backups/<file>` for a real save) |

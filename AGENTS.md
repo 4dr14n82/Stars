@@ -36,7 +36,8 @@ npm run install-phone  # adb install na podłączony telefon
 
 Repo nie ma frameworka testów. Logikę trybu Binary sprawdza `node tools/binary-test.js` (czyta `www/logic.js`),
 a poziomy komputera w pojedynku `node tools/duel-sim.js`. Comet bez końca, sekundy za kaskady i dosypywanie gwiazd sprawdza
-`node tools/comet-test.js`, a okna końca gry w każdym trybie `python3 tools/end-screens-test.py` (Playwright, ok. 20 s).
+`node tools/comet-test.js`, plansze na starcie poziomu `node tools/board-test.js`, zapis w tle, błędy serwera i wolny ekran
+`python3 tools/browser-test.py` (Playwright, ok. 10 s), a okna końca gry w każdym trybie `python3 tools/end-screens-test.py` (Playwright, ok. 20 s).
 Resztę logiki sprawdzaj skryptem w Node, który wczytuje `www/logic.js`. Grę sprawdzaj w przeglądarce
 na wąskim, pionowym ekranie, bo to gra na telefon.
 
@@ -50,6 +51,7 @@ na wąskim, pionowym ekranie, bo to gra na telefon.
 - **Changelog i wnioski:** każdą zmianę widoczną dla gracza dopisz do `CHANGELOG.md`. To, czego nauczyła symulacja albo test
   (zasada, która nie działała, liczby z balansu), dopisz do `FINDINGS.md`.
 - **Dotyk:** `#board` i `#game` mają `touch-action: none`. Bez tego przeciąganie na Androidzie nie zamienia gwiazd.
+- **Wersja APK** bierze się z `VERSION` w `www/sw.js` (`android/app/build.gradle`), więc nie zmieniaj jej osobno ani formatu `stars-vN`.
 - **Android:** po zmianie w `www/` uruchom `npm run sync` przed budowaniem. Nie edytuj
   `android/app/src/main/assets/public/`, bo to kopia generowana z `www/`.
 - **Pliki generowane** (`*.apk`, katalogi build Androida, `node_modules/`) są w `.gitignore` i nie trafiają do repo.
@@ -57,5 +59,5 @@ na wąskim, pionowym ekranie, bo to gra na telefon.
 ## Git
 
 - Push na `main` publikuje grę na https://4dr14n82.github.io/Stars/ (`.github/workflows/pages.yml`, dopisuje do adresów skryptów
-  i stylów `?v=<commit>`, żeby przeglądarka nie mieszała starych plików z nowymi). Nie pushuj bez prośby.
+  i stylów `?v=<commit>`, żeby przeglądarka nie mieszała starych plików z nowymi). Najpierw uruchamia testy w Node: gdy nie przejdą, strona się nie zmienia. Nie pushuj bez prośby.
 - Commity w tym repo mają adres noreply GitHuba (lokalne `user.email`). Nie zmieniaj go i nie commituj z innym adresem.

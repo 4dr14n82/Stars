@@ -15,7 +15,7 @@
     ease, tween, wait,
     glow, drawSprite, drawDwarf, hexA, DWARF_COLOR,
     rings, spawnParticles, popup, drawEffects, clearEffects,
-    modal, intro, hideModal, modalOpen, escapeHtml, show, syncMenuRecords, updateHUD, duel,
+    modal, intro, modalOpen, escapeHtml, show, syncMenuRecords, updateHUD, duel,
   } = Stars;
 
   const BINARY_TYPES = 4; // star classes in play (of the six in CLASSES)
@@ -327,6 +327,7 @@
     S.cb = null;
     S.pb = L.binaryCreateBoard();
     S.score = 0;
+    S.runBest = progress.binary.best;
     S.patk = 0;
     S.pfire = false;
     S.plocks = 0;
@@ -418,9 +419,9 @@
       ]);
   }
 
-  // Saves the run's score if it beats the record. Returns true for a new best score.
+  // Saves the run's score if it beats the record. Returns true when the run beats the record it started with.
   function saveBinaryRecord() {
-    const newRecord = S.score > progress.binary.best;
+    const newRecord = S.score > S.runBest;
     progress.binary.best = Math.max(progress.binary.best, S.score);
     saveProgress();
     syncMenuRecords();
@@ -833,6 +834,7 @@
     down, move, up, cancel,
     frame: binaryFrame,
     back,
+    keep() { if (!duel.on && !S.over) saveBinaryRecord(); },
     rows: () => L.BINARY_H,
     openBinary,
     startBinary,

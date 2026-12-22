@@ -8,9 +8,9 @@
     L, SIZE, CLASSES, $, boardCanvas, ctx, S, progress, saveProgress,
     sfx, tone, vibrate,
     ease, tween, wait,
-    drawSprite, drawSpecial, drawDwarf, hexA,
-    particles, rings, beams, popups, spawnParticles, popup, drawEffects, clearEffects,
-    modal, intro, plural, hideModal, show, openMap, escapeHtml, syncMenuRecords, updateHUD, confirmExit,
+    drawSprite, drawSpecial, drawDwarf,
+    particles, rings, beams, popups, spawnParticles, popup, drawEffects,
+    modal, intro, plural, show, openMap, escapeHtml, syncMenuRecords, updateHUD, confirmExit,
   } = Stars;
 
   // ---------- comet mode (bubble-shooter) ----------
@@ -95,6 +95,7 @@
     S.spin = false;
     S.cb = board;
     S.rowsAdded = 0;
+    S.runBest = progress.cometEndless.best;
     S.par = L.cometPar(S.cb);
     S.cometTotal = L.cometCells(S.cb).filter((x) => x.gem.type >= 0).length;
     S.score = 0;
@@ -321,10 +322,10 @@
     await Promise.all(L.cometCells(S.cb).map(({ gem: g }) => tween(g, { y: g.y + L.COMET_ROW_H }, 320, ease.outQuad)));
   }
 
-  // Saves the run's score and rows if they beat the record. Returns true for a new best score.
+  // Saves the run's score and rows if they beat the record. Returns true when the run beats the record it started with.
   function recordEndless() {
     const rec = progress.cometEndless;
-    const newRecord = S.score > rec.best;
+    const newRecord = S.score > S.runBest;
     rec.best = Math.max(rec.best, S.score);
     rec.row = Math.max(rec.row, S.rowsAdded);
     saveProgress();
@@ -351,7 +352,6 @@
   // Back button: the endless game saves its record first, levels ask.
   function back() {
     if (!S.cometEndless) return confirmExit();
-    if (S.over) return openMap('comet');
     modal('Zakończyć grę?', 'Wynik tej gry trafi do rekordu.', [
       { label: 'Zostań', cls: 'ghost' },
       { label: 'Zakończ', cls: 'primary', onClick: () => { S.over = true; recordEndless(); openMap('comet'); } },
@@ -494,6 +494,7 @@
     up: cometUp,
     cancel,
     back,
+    keep() { if (S.cometEndless && !S.over) recordEndless(); },
     rows: () => L.COMET_HEIGHT,
     openLevel: openCometLevel,
     startLevel: startComet,

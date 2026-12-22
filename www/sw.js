@@ -1,5 +1,5 @@
 // Offline cache for Stars. Bump VERSION when shipping changes.
-const VERSION = 'stars-v38';
+const VERSION = 'stars-v39';
 const FILES = [
   './', './index.html', './style.css', './logic.js', './core.js', './gl.js', './glass.js', './menu3d.js', './modal3d.js', './board3d.js', './fonts/TitanOne-Regular.ttf', './board.js', './comet.js', './duel.js', './binary.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/apple-touch-icon.png', './icons/icon-512.png', './icons/maskable-512.png',
@@ -24,8 +24,10 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     fetch(e.request, { cache: 'no-cache' })
       .then((res) => {
+        // an error page (e.g. 503) must not replace the saved game, and the saved game is better than showing it
+        if (!res.ok) return caches.match(e.request, { ignoreSearch: true }).then((old) => old || res);
         const copy = res.clone();
-        caches.open(VERSION).then((c) => c.put(e.request, copy));
+        e.waitUntil(caches.open(VERSION).then((c) => c.put(e.request, copy)));
         return res;
       })
       .catch(() => caches.match(e.request, { ignoreSearch: true })) // published pages ask for core.js?v=…,

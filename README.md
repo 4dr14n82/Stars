@@ -104,6 +104,8 @@ Gdy urządzenie nie nadąża, gra sama obniża rozdzielczość. Zasady wszystkic
 | `android/` | projekt Androida (Capacitor) |
 | `tools/balance.js` | symulacja do strojenia trudności poziomów |
 | `tools/binary-test.js` | testy logiki Binary w Node: `node tools/binary-test.js` |
+| `tools/board-test.js` | testy plansz na starcie poziomu (zawsze jest ruch, także z bonusami): `node tools/board-test.js` |
+| `tools/browser-test.py` | testy w przeglądarce: błąd serwera, tło, zły obraz, wolny ekran: `python3 tools/browser-test.py` |
 | `tools/comet-test.js` | testy zasad Comet bez końca, sekund za kaskady i dosypywania gwiazd: `node tools/comet-test.js` |
 | `tools/end-screens-test.py` | okna końca gry w każdym trybie, w przeglądarce (Playwright): `python3 tools/end-screens-test.py` |
 | `tools/duel-sim.js` | symulacja pojedynków: poziomy komputera przeciw sobie |

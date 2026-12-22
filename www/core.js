@@ -69,6 +69,7 @@
     par: 0, // shots for 3 stars
     ceilY: 0, // drawn ceiling (rows), follows S.cb.top
     wave: 0,
+    runBest: 0, // the endless record before this run
     base: 0, // score when the current wave started (0 on levels)
     cs: 60, // cell size in CSS px
     dpr: 1,
@@ -80,7 +81,7 @@
   const freshMap = () => ({ unlocked: 1, stars: {}, best: {}, carry: {} });
   function loadProgress() {
     let p = null;
-    try { p = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { /* ignore */ }
+    try { p = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { /* ignore */ }
     if (!p || !p.unlocked) p = {};
     // infinity / spin: best score and furthest wave in that endless mode (may come from different runs).
     // Older saves: the main map's fields sit at the top level; `twist` was the endless spin record.
@@ -101,7 +102,7 @@
   }
   const progress = loadProgress();
   function saveProgress() {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(progress)); } catch (e) { /* ignore */ }
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(progress)); } catch { /* ignore */ }
   }
 
   // ---------- sound (WebAudio, generated) ----------
@@ -707,7 +708,7 @@
     const m = Stars.mode();
     const rows = m && m.rows ? m.rows() : SIZE;
     const cs = Math.max(24, Math.floor(Math.min((vw - 16) / SIZE, (vh - used) / rows, 620 / SIZE)));
-    S.dpr = Math.min(window.devicePixelRatio || 1, 3);
+    S.dpr = Stars.gl ? Stars.gl.quality.board() : Math.min(window.devicePixelRatio || 1, 3);
     const h = Math.round(cs * rows);
     if (cs !== S.cs || boardCanvas.width !== Math.round(cs * SIZE * S.dpr) || boardCanvas.height !== Math.round(h * S.dpr)) {
       S.cs = cs;
@@ -968,8 +969,7 @@
     for (const cv of document.querySelectorAll('canvas.icon')) {
       const c2 = cv.getContext('2d');
       c2.clearRect(0, 0, cv.width, cv.height);
-      S.cs = cv.width; S.dpr = 1;
-      buildSprites();
+      if (S.cs !== cv.width || S.dpr !== 1) { S.cs = cv.width; S.dpr = 1; buildSprites(); }
       const kind = cv.dataset.icon;
       if (kind === 'star') { drawSprite(c2, +cv.dataset.type, cv.width / 2, cv.width / 2, cv.width); continue; }
       if (kind === 'planet') {
@@ -1016,6 +1016,7 @@
   let fontReady = !document.fonts;
   let last = performance.now();
   function frame(now) {
+    requestAnimationFrame(frame); // first, so an error in one frame does not stop the game
     const dt = Math.min(50, now - last);
     last = now;
     S.time += dt;
@@ -1031,7 +1032,6 @@
       if (m && m.frame) m.frame(dt);
       render();
     }
-    requestAnimationFrame(frame);
   }
 
   // debug hook for automated tests (harmless in production)
@@ -1040,12 +1040,18 @@
     comet: S.comet, cb: S.cb, cur: S.cur, next: S.next, shots: S.shots, par: S.par, sinceDrop: S.sinceDrop, cometEndless: S.cometEndless, rowsAdded: S.rowsAdded, wave: S.wave, base: S.base, grid: S.grid,
     binary: S.binary, pb: S.pb || null, piece: S.piece, pnext: S.pnext, pnext2: S.pnext2, patk: S.patk, plocks: S.plocks, active: Stars.active, modes: Object.keys(Stars.modes), L });
 
-  // the frame loop stops in the background: draw the pause cover now, before the app switcher takes its snapshot
-  document.addEventListener('visibilitychange', () => { if (document.hidden && S.screen === 'game') render(); });
+  // the frame loop stops in the background: draw the pause cover now, before the app switcher takes its snapshot, and
+  // save the record of an endless game, because the system may close the app
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden || S.screen !== 'game') return;
+    const m = Stars.mode();
+    if (m && m.keep) m.keep();
+    render();
+  });
 
   // ---------- mode registry ----------
   // Each mode file (board.js, comet.js, binary.js) registers itself in Stars.modes:
-  // { render, hud, down, move, up, cancel, frame, back, rows, openLevel, startLevel, ... }.
+  // { render, hud, down, move, up, cancel, frame, back, keep, rows, openLevel, startLevel, ... }.
   // Core dispatches rendering, input, HUD and per-frame work to Stars.mode() —
   // the mode set by the last start* call (Stars.setMode).
 
@@ -1103,7 +1109,7 @@
     if (m && m.cancel) m.cancel();
   });
   $('btn-game-back').addEventListener('click', () => {
-    if (S.busy && !S.over) return;
+    if (S.busy) return; // also between the last move and the result window
     const m = Stars.mode();
     if (m && m.back) m.back();
     else confirmExit();

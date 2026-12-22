@@ -554,8 +554,9 @@
 
   // Puts carried specials on random cells of a fresh board. A special keeps its star class
   // when that does not create a ready-made match (and the class exists on this level);
-  // otherwise it takes the class of the cell it lands on. Returns the cells holding specials.
-  function placeSpecials(grid, specials, nTypes, rng) {
+  // otherwise it takes the class of the cell it lands on. hasMove: as in createBoard. Returns the cells holding specials.
+  function placeSpecials(grid, specials, nTypes, rng, hasMove) {
+    hasMove = hasMove || findPossibleMove;
     const free = [];
     for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) if (!isObstacle(grid[r][c])) free.push({ r, c });
     for (let i = free.length - 1; i > 0; i--) {
@@ -582,7 +583,7 @@
       const { r, c } = free.splice(idx, 1)[0];
       grid[r][c] = hole ? makeHole() : makeGem(type, sp.special, sp.orient);
     }
-    if (!findPossibleMove(grid)) shuffle(grid, rng);
+    if (!hasMove(grid)) shuffle(grid, rng, hasMove);
     const cells = [];
     for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) if (grid[r][c].special) cells.push({ r, c });
     return cells;

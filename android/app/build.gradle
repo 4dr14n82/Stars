@@ -7,14 +7,17 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// the app has the number of the web version: VERSION in www/sw.js
+def gameVersion = (file('../../www/sw.js').text =~ /'stars-v(\d+)'/)[0][1].toInteger()
+
 android {
     namespace = "app.stars.game"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "app.stars.game"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode gameVersion
+        versionName "$gameVersion"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

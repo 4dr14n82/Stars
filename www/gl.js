@@ -100,20 +100,34 @@
     gl.activeTexture(gl.TEXTURE0);
   }
 
-  // Resolution: at most 2.5 px per CSS px. When the device cannot keep up for over a second it drops, and never goes back
-  // up in the same session, so it does not swing.
+  // Resolution, in px per CSS px. When the device cannot keep up for over a second it drops a step. If the lowest step is
+  // no faster than the first one was, the pixels are not the reason (a phone that saves power shows 30 frames a second
+  // whatever we draw): the full resolution comes back and stays. Otherwise it never goes up again, so it does not swing.
   const STEPS = [2.5, 2, 1.5];
+  const BOARD_STEPS = [3, 2, 1.5];
   let step = 0;
   let slow = 0;
   let last = 0;
+  let mean = 16; // of the frame time
+  let first = 0; // the mean at the first drop
+  let settled = false;
+  const pick = (steps) => Math.min(window.devicePixelRatio || 1, steps[step]);
+  function setStep(n) { step = n; slow = 0; Stars.layout(); }
   const quality = {
-    dpr: () => Math.min(window.devicePixelRatio || 1, STEPS[step]),
+    dpr: () => pick(STEPS),
+    board: () => pick(BOARD_STEPS),
     tick(now) { // once a frame, real time
       const dt = now - last;
       last = now;
+      if (settled) return;
       if (dt > 250) { slow = 0; return; } // back from the background
+      mean += (dt - mean) * 0.05;
       slow = dt > 24 ? slow + dt : Math.max(0, slow - dt * 1.5);
-      if (slow > 1200 && step < STEPS.length - 1) { step++; slow = 0; }
+      if (slow <= 1200) return;
+      if (step === 0) first = mean;
+      if (step < STEPS.length - 1) { setStep(step + 1); return; }
+      settled = true;
+      if (mean > first * 0.9) setStep(0);
     },
   };
 

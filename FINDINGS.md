@@ -271,3 +271,11 @@ Przegląd, co daje wyjście albo pauza (2026-12-14):
   HTTP. Przez 10 minut po wydaniu nowy `index.html` działał ze starym `core.js` i WebGL się nie włączał. Samo `cache: 'no-cache'`
   w workerze nie pomogło (próba z podmianą plików przy odświeżeniu dalej dawała stary skrypt). Pomógł numer wersji w adresie,
   który dopisuje `pages.yml` przy publikacji (`core.js?v=…`); w repo i APK adresy są bez numeru.
+
+### Przegląd kodu 2026-12-22: czego nie widziały testy
+
+- Każda funkcja, która układa planszę, musi dostać regułę ruchu swojego trybu (`hasMove`). `placeSpecials` sprawdzała zawsze zamianę,
+  więc Spin z 1–3 bonusami z poprzedniego poziomu zaczynał się bez żadnego obrotu w ok. 1,3% gier na poziomach 81–99 i 0,4% na 61–80.
+  Okno „Brak ruchów” pojawia się dopiero po udanym ruchu, więc gra stała. Pilnuje tego `tools/board-test.js`.
+- Długi czas klatki nie znaczy, że jest za dużo pikseli: telefon oszczędzający energię pokazuje 30 klatek na sekundę niezależnie od
+  rozdzielczości. Dlatego gra sprawdza, czy niższa rozdzielczość coś dała, i jeśli nie, wraca do pełnej.

@@ -5,6 +5,17 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-22
 
+### Poprawki po przeglądzie kodu (`stars-v39`)
+
+- Spin: poziom z bonusami z poprzedniego zawsze zaczyna się planszą, na której da się wykonać obrót. Wcześniej gra mogła się zablokować.
+- Infinity, Spin bez końca, Comet bez końca i Binary zapisują rekord także wtedy, gdy gra schodzi w tło, więc zamknięcie jej przez
+  telefon nie kasuje wyniku.
+- „Wróć” tuż po ostatnim ruchu nie wychodzi już do menu przed oknem z wynikiem.
+- Błąd serwera nie zastępuje zapisanej gry: strona otwiera wtedy ostatnią dobrą wersję, także offline.
+- Pojedynczy błąd rysowania nie zatrzymuje gry.
+- Na słabszym telefonie rozdzielczość obniża się także na planszy, a przy oszczędzaniu energii (30 klatek na sekundę) wraca do pełnej.
+- Aplikacja na Androida ma numer wersji taki jak strona.
+
 ### Nowe „Jak grać”, ikona i spokojny start (`stars-v38`)
 
 - Pomoc jest podzielona na krótkie części, a zasady pozostałych trybów rozwija się stuknięciem.

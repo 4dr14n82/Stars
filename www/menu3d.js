@@ -5,9 +5,9 @@
   'use strict';
 
   const Stars = window.Stars;
-  const { $, S, progress } = Stars;
+  const { $, S } = Stars;
   const G = Stars.gl;
-  const { make, turnOf, tintOf, isGold, feel, EYE, BOX_VS, LIGHTS } = Stars.glass;
+  const { make, turnOf, tintOf, isGold, feel, BOX_VS, LIGHTS } = Stars.glass;
   const canvas = $('gl');
   const logo = document.querySelector('.orbit .logo');
   const SLICES = 14; // layers that make the letters thick
