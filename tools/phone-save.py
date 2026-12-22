@@ -18,24 +18,34 @@ PORT = 9333
 KEY = 'stars-progress-v1'
 
 
-def adb(*args):
-    return subprocess.run([ADB, '-s', SERIAL, *args], capture_output=True, text=True, check=True).stdout.strip()
+def adb(*args, check=True):
+    return subprocess.run([ADB, '-s', SERIAL, *args], capture_output=True, text=True, check=check).stdout.strip()
 
 
 def page_ws():
     adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1')
     pid = ''
     for _ in range(20):
-        pid = adb('shell', 'pidof', PKG)
+        # pidof exits with 1 while the process does not exist yet (e.g. the first start after an install)
+        pid = adb('shell', 'pidof', PKG, check=False)
         if pid:
             break
         time.sleep(0.5)
     if not pid:
         sys.exit('the app did not start')
-    time.sleep(2)  # the WebView opens its DevTools socket a moment after start
     adb('forward', f'tcp:{PORT}', f'localabstract:webview_devtools_remote_{pid}')
-    pages = json.load(urllib.request.urlopen(f'http://localhost:{PORT}/json'))
-    return next(p for p in pages if p.get('type') == 'page')['webSocketDebuggerUrl']
+    # the WebView opens its DevTools socket and page a moment after start, longer after an install
+    for _ in range(30):
+        try:
+            pages = json.load(urllib.request.urlopen(f'http://localhost:{PORT}/json', timeout=2))
+            # before the game loads the page is about:blank, which has no localStorage
+            page = next((p for p in pages if p.get('type') == 'page' and p.get('url', '').startswith('http')), None)
+            if page:
+                return page['webSocketDebuggerUrl']
+        except OSError:
+            pass
+        time.sleep(0.5)
+    sys.exit('the game page did not open in WebView DevTools')
 
 
 async def evaluate(url, js):
