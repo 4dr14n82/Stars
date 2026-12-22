@@ -345,7 +345,12 @@
     return { removed, created, damaged };
   }
 
-  function gravity(grid, nTypes, rng) {
+  // keep (optional): { min, count(grid) }. When the board settles with fewer than `min` possible moves, the new stars
+  // are drawn again, up to REFILL_TRIES times; the draw with the most moves stays. A board that still has matches is
+  // left alone: the cascade goes on. One guaranteed move is not enough (FINDINGS.md): on a nearly dead board the
+  // player passes less often than after a paid shuffle.
+  const REFILL_TRIES = 40;
+  function gravity(grid, nTypes, rng, keep) {
     const moves = [];
     for (let c = 0; c < SIZE; c++) {
       let write = SIZE - 1;
@@ -365,6 +370,18 @@
         grid[r][c] = g;
         moves.push({ gem: g, fromR: r - empty, toR: r, c, isNew: true });
       }
+    }
+    const fresh = keep ? moves.filter((m) => m.isNew).map((m) => m.gem) : [];
+    if (fresh.length && !findRuns(grid).length) {
+      let n = keep.count(grid);
+      let best = fresh.map((g) => g.type);
+      for (let i = 0; i < REFILL_TRIES && n < keep.min; i++) {
+        for (const g of fresh) g.type = Math.floor(rng() * nTypes);
+        if (findRuns(grid).length) continue;
+        const n2 = keep.count(grid);
+        if (n2 > n) { n = n2; best = fresh.map((g) => g.type); }
+      }
+      fresh.forEach((g, i) => { g.type = best[i]; });
     }
     return moves;
   }
@@ -579,6 +596,17 @@
     return pts * combo;
   }
 
+  // Timed levels: seconds won by one step of a cascade. A combo step (x2 and further) and a step that sets off
+  // a bonus (pulsar, neutron star, black hole) give 1 s each; one move wins at most TIME_BONUS_MAX seconds.
+  const TIME_BONUS_MAX = 3;
+  // The clock starts this much lower, which keeps timed levels as hard as their neighbours. Chapters with only a high
+  // target are played for bonuses, so they win more time back and start lower still.
+  const TIME_BONUS_CUT = 5;
+  const TIME_BONUS_CUT_SCORE = 15;
+  function timeBonus(combo, effects, won) {
+    return Math.min(TIME_BONUS_MAX - won, (combo >= 2 ? 1 : 0) + (effects.length ? 1 : 0));
+  }
+
   // Level design: more star classes = fewer cascades = harder.
   // Targets calibrated with tools/balance.js (a random-move player clears early levels easily,
   // later levels need the player to aim for pulsars, neutron stars and black holes).
@@ -653,7 +681,10 @@
     const autoShuffle = n <= 20;
     const shuffleCost = time ? 10 : 2;
     const shuffleMin = time ? 15 : 3;
-    return { level: n, chapter: ch ? ch.theme : null, types, moves, time, target, dwarfs, planets, autoHint, hintCost, autoShuffle, shuffleCost, shuffleMin };
+    // Levels 91-99 have the most obstacles and used to run out of moves in 35-45% of games: there the falling stars
+    // leave at least this many possible moves (see gravity). Six keeps the pass rate where it was.
+    const keepMoves = n >= 91 && n <= 99 ? 6 : 0;
+    return { level: n, chapter: ch ? ch.theme : null, keepMoves, types, moves, time: time && time - (ch && ch.theme === 'score' ? TIME_BONUS_CUT_SCORE : TIME_BONUS_CUT), target, dwarfs, planets, autoHint, hintCost, autoShuffle, shuffleCost, shuffleMin };
   }
 
   // Spin levels (1-99): the player turns 2x2 blocks instead of swapping. Levels 1-30 follow the
@@ -681,6 +712,7 @@
   function spinLevelConfig(n) {
     const cfg = levelConfig(n);
     cfg.spin = true;
+    cfg.keepMoves = 0; // spin levels are calibrated without it
     const seg = SPIN_LEVELS.find(([from, to]) => n >= from && n <= to);
     if (seg) {
       const [, , dwarfs, planets, moves, difficulty] = seg;
@@ -690,8 +722,9 @@
       if (moves !== null) {
         if (cfg.time) {
           // timed level: same conversion as levelConfig (3 s per move with obstacles, 4 without)
-          cfg.time = Math.min(90, Math.max(60, Math.round((moves * (obstacles ? 3 : 4)) / 5) * 5));
-          cfg.moves = Math.floor(cfg.time / SECONDS_PER_MOVE);
+          const time = Math.min(90, Math.max(60, Math.round((moves * (obstacles ? 3 : 4)) / 5) * 5));
+          cfg.moves = Math.floor(time / SECONDS_PER_MOVE);
+          cfg.time = time - TIME_BONUS_CUT;
         } else cfg.moves = moves;
       }
       if (difficulty !== null) {
@@ -736,16 +769,18 @@
   const COMET_HIT = 0.8; // a flying star sticks when it comes this close to a star (slightly forgiving)
   const COMET_PAR = 0.5; // shots per starting star for 3 stars (tools/balance.js comet)
 
-  const cometRowLen = (r) => (r % 2 ? COMET_COLS - 1 : COMET_COLS);
-  const cometInside = (r, c) => r >= 0 && r < COMET_ROWS && c >= 0 && c < cometRowLen(r);
+  // b.odd: 1 when row 0 is a short row. It flips every time a row is added at the top (endless game), so the
+  // stars already on the board keep their columns. Levels never add rows: odd is 0 there.
+  const cometRowLen = (r, odd = 0) => ((r + odd) % 2 ? COMET_COLS - 1 : COMET_COLS);
+  const cometInside = (r, c, odd) => r >= 0 && r < COMET_ROWS && c >= 0 && c < cometRowLen(r, odd);
   function cometCenter(b, r, c) {
-    return { x: c + 0.5 + (r % 2) * 0.5, y: (b.top + r) * COMET_ROW_H + 0.5 };
+    return { x: c + 0.5 + ((r + b.odd) % 2) * 0.5, y: (b.top + r) * COMET_ROW_H + 0.5 };
   }
-  function cometNeighbours(r, c) {
-    const d = r % 2 ? [0, 1] : [-1, 0]; // columns of the touching cells in the rows above and below
+  function cometNeighbours(r, c, odd = 0) {
+    const d = (r + odd) % 2 ? [0, 1] : [-1, 0]; // columns of the touching cells in the rows above and below
     const out = [[r, c - 1], [r, c + 1]];
     for (const dr of [-1, 1]) for (const dc of d) out.push([r + dr, c + dc]);
-    return out.filter(([rr, cc]) => cometInside(rr, cc));
+    return out.filter(([rr, cc]) => cometInside(rr, cc, odd));
   }
 
   // Levels 31-99: six classes, eight rows, a ceiling drop every 5-6 shots, black dwarfs as the main knob.
@@ -794,7 +829,7 @@
     rng = rng || mulberry32(cfg.seed);
     const rows = [];
     for (let r = 0; r < COMET_ROWS; r++) rows.push(new Array(cometRowLen(r)).fill(null));
-    const b = { rows, top: 0 };
+    const b = { rows, top: 0, odd: 0 };
     for (let r = 0; r < cfg.rows; r++) {
       for (let c = 0; c < cometRowLen(r); c++) {
         const near = cometNeighbours(r, c).map(([rr, cc]) => rows[rr][cc]).filter((g) => g && g.type >= 0);
@@ -850,7 +885,7 @@
         const rr = Math.round((y - 0.5) / COMET_ROW_H) - b.top;
         for (let r = rr - 1; r <= rr + 1 && !hit; r++) {
           if (r < 0 || r >= COMET_ROWS) continue;
-          for (let c = 0; c < cometRowLen(r) && !hit; c++) {
+          for (let c = 0; c < cometRowLen(r, b.odd) && !hit; c++) {
             if (!b.rows[r][c]) continue;
             const p = cometCenter(b, r, c);
             if ((p.x - x) ** 2 + (p.y - y) ** 2 < COMET_HIT * COMET_HIT) hit = true;
@@ -870,9 +905,9 @@
     let best = null;
     let bestD = Infinity;
     for (let r = 0; r < COMET_ROWS; r++) {
-      for (let c = 0; c < cometRowLen(r); c++) {
+      for (let c = 0; c < cometRowLen(r, b.odd); c++) {
         if (b.rows[r][c]) continue;
-        if (r > 0 && !cometNeighbours(r, c).some(([rr, cc]) => b.rows[rr][cc])) continue;
+        if (r > 0 && !cometNeighbours(r, c, b.odd).some(([rr, cc]) => b.rows[rr][cc])) continue;
         const p = cometCenter(b, r, c);
         const d = (p.x - x) ** 2 + (p.y - y) ** 2;
         if (d < bestD) { bestD = d; best = { r, c }; }
@@ -893,7 +928,7 @@
       while (queue.length) {
         const [qr, qc] = queue.pop();
         group.push([qr, qc]);
-        for (const [nr, nc] of cometNeighbours(qr, qc)) {
+        for (const [nr, nc] of cometNeighbours(qr, qc, b.odd)) {
           const g = b.rows[nr][nc];
           if (g && g.type === gem.type && !seen.has(key(nr, nc))) { seen.add(key(nr, nc)); queue.push([nr, nc]); }
         }
@@ -905,12 +940,16 @@
         }
       }
     }
+    return { popped, fallen: cometFall(b) };
+  }
+  // Takes every star that no longer hangs from the ceiling off the board (black dwarfs too) and returns those cells.
+  function cometFall(b) {
     const held = new Set();
     const queue = [];
     b.rows[0].forEach((g, cc) => { if (g) { held.add(key(0, cc)); queue.push([0, cc]); } });
     while (queue.length) {
       const [qr, qc] = queue.pop();
-      for (const [nr, nc] of cometNeighbours(qr, qc)) {
+      for (const [nr, nc] of cometNeighbours(qr, qc, b.odd)) {
         if (b.rows[nr][nc] && !held.has(key(nr, nc))) { held.add(key(nr, nc)); queue.push([nr, nc]); }
       }
     }
@@ -924,7 +963,7 @@
     if (!cometTypesLeft(b).length) {
       for (const cell of cometCells(b)) { fallen.push(cell); b.rows[cell.r][cell.c] = null; }
     }
-    return { popped, fallen };
+    return fallen;
   }
   // 10 points per popped star; fallen stars double with every 4 of them.
   function cometScore(popped, fallen) {
@@ -933,6 +972,67 @@
   // Stars: 3 at most par shots (COMET_PAR per starting star), 2 at most 1.4 x par.
   function cometPar(b) {
     return Math.ceil(cometCells(b).filter((x) => x.gem.type >= 0).length * COMET_PAR);
+  }
+
+  // Endless comet: a row of stars is pushed in from the top every `dropEvery` shots, until the stars reach the red
+  // line. n = rows added so far. The classes, the pace and the black dwarfs grow with n (tools/balance.js comet endless).
+  const COMET_START_ROWS = 5;
+  function cometEndlessConfig(n) {
+    return {
+      endless: true, rows: COMET_START_ROWS,
+      types: n < 4 ? 4 : n < 12 ? 5 : 6,
+      dropEvery: Math.max(3, 6 - Math.floor(n / 8)),
+      dwarfChance: n < 10 ? 0 : Math.min(0.12, 0.04 + (n - 10) * 0.002), // for every cell of a new row
+    };
+  }
+  // Pushes a new row in at the top. Everything else moves one row down, in the same column.
+  function cometAddRow(b, cfg, rng) {
+    b.rows.pop(); // storage below the red line, always empty while the game is on
+    b.odd = 1 - b.odd;
+    b.rows.unshift(new Array(cometRowLen(0, b.odd)).fill(null));
+    const row = b.rows[0];
+    for (let c = 0; c < row.length; c++) {
+      if (rng() < cfg.dwarfChance) { row[c] = makeDwarf(); continue; }
+      const near = [...(c ? [row[c - 1]] : []), ...cometNeighbours(0, c, b.odd).filter(([rr]) => rr === 1).map(([rr, cc]) => b.rows[rr][cc])]
+        .filter((g) => g && g.type >= 0);
+      row[c] = makeGem(near.length && rng() < 0.35 ? near[Math.floor(rng() * near.length)].type : Math.floor(rng() * cfg.types));
+    }
+    return row;
+  }
+  // A big clear loads a bonus into the launcher as the next star: enough stars gone in one shot give a pulsar,
+  // a lot of them a black hole.
+  const COMET_PULSAR_AT = 8;
+  const COMET_HOLE_AT = 14;
+  const COMET_EMPTY_POINTS = 200; // for clearing the whole board; COMET_EMPTY_ROWS new rows follow at once
+  const COMET_EMPTY_ROWS = 3;
+  function cometBonus(gone) {
+    return gone >= COMET_HOLE_AT ? HOLE : gone >= COMET_PULSAR_AT ? PULSAR : null;
+  }
+  // A bonus star reaches (r, c). Pulsar: its beam clears the row of the star it hit, not its own: a shot from below stops
+  // in the empty row under the stars. Black dwarfs let the beam through. Black hole: swallows every
+  // star of the class it touches (the most common of them; of the whole board when it touches none).
+  function cometFire(b, r, c, special) {
+    const count = (cells) => {
+      const n = {};
+      for (const { gem } of cells) if (gem.type >= 0) n[gem.type] = (n[gem.type] || 0) + 1;
+      return n;
+    };
+    let hit;
+    let type = null;
+    let row = r;
+    if (special === PULSAR) {
+      for (const [rr, cc] of cometNeighbours(r, c, b.odd)) if (b.rows[rr][cc] && b.rows[rr][cc].type >= 0) row = Math.min(row, rr);
+      hit = (x) => x.r === row;
+    } else {
+      const all = count(cometCells(b));
+      const near = count(cometNeighbours(r, c, b.odd).filter(([rr, cc]) => b.rows[rr][cc]).map(([rr, cc]) => ({ gem: b.rows[rr][cc] })));
+      const pick = Object.keys(near).length ? near : all;
+      type = Object.keys(pick).map(Number).sort((x, y) => pick[y] - pick[x] || all[y] - all[x])[0];
+      hit = ({ gem }) => gem.type === type;
+    }
+    const popped = cometCells(b).filter((x) => x.gem.type >= 0 && hit(x));
+    for (const x of popped) b.rows[x.r][x.c] = null;
+    return { popped, fallen: cometFall(b), type, row };
   }
 
   // ---------- binary mode: pairs of stars fall on a 6x12 board ----------
@@ -1365,12 +1465,13 @@
     createBoard, findRuns, computeMatches, expandClears, clearMatches, holeActivation,
     applyClear, gravity, allPossibleMoves, findPossibleMove, shuffle, swap,
     collectSpecials, placeSpecials, placeObstacles, placeDwarfs, countObstacles, countDwarfs, countPlanets,
-    scoreFor, levelConfig, spinLevelConfig,
+    scoreFor, timeBonus, TIME_BONUS_MAX, levelConfig, spinLevelConfig,
     INFINITY_START_MOVES, infinityWave,
     twistCells, canTwist, twist, twistHole, allPossibleTwists, findPossibleTwist, SPIN_START_MOVES, spinWave,
     COMET_COLS, COMET_ROWS, COMET_DEATH, COMET_ROW_H, COMET_LAUNCH, COMET_HEIGHT, COMET_LEVEL_COUNT,
     cometRowLen, cometCenter, cometNeighbours, cometLevelConfig, createCometBoard, cometCells, cometTypesLeft,
     cometLowest, cometTrace, cometSnap, cometPlace, cometScore, cometPar,
+    COMET_START_ROWS, COMET_PULSAR_AT, COMET_HOLE_AT, COMET_EMPTY_POINTS, COMET_EMPTY_ROWS, cometEndlessConfig, cometAddRow, cometBonus, cometFire,
     BINARY_W, BINARY_H, BINARY_DIRS,
     binaryCreateBoard, binarySpawn, binarySpawnRow, binaryPair, binaryCells, binaryCollides, binaryMove, binaryRotate, binaryDrop, binaryLock,
     binaryFindGroups, binaryClear, binaryGravity, binaryResolve, binaryAttack, binaryGameOver,

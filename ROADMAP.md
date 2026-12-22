@@ -43,19 +43,19 @@
   w Node (`tools/binary-test.js`, 89 asercji).
 - Pojedynek z komputerem w Binary: mała plansza przeciwnika, ataki czarnymi karłami, trzy poziomy trudności
   (`tools/duel-sim.js`).
+- „∞ Comet bez końca”: nowe rzędy z góry, pulsar i czarna dziura za duże strącenia, rekord.
+- Poziomy na czas: sekundy za kaskady i wybuchy bonusów. Poziomy 91–99: spadające gwiazdy zostawiają co najmniej 6 ruchów.
 - APK na Androida (Capacitor) i wersja w przeglądarce na GitHub Pages, którą na iPhonie można dodać do ekranu początkowego.
 
 ## Pomysły na później
 
-- Comet: gra bez końca (nowy rząd z góry co kilka strzałów, rekord), bonusy (pulsar czyszczący rząd, czarna dziura
-  pochłaniająca klasę) i planety. Sprawdzić na telefonie, czy celowanie palcem jest wystarczająco dokładne
-  (symulacja zakłada błąd ok. 2°).
+- Comet: planety i bonusy także na poziomach (wymaga ponownej kalibracji 99 poziomów). Sprawdzić na telefonie, czy celowanie
+  palcem jest wystarczająco dokładne (symulacja zakłada błąd ok. 2°).
 
-- Okno „Brak ruchów” pokazuje się w 35–45% gier na poziomach 91–99 (11 przeszkód). Jeśli w praktyce irytuje,
-  mniej przeszkód albo plansza, która po ruchu sama dba o istnienie ruchu.
+- „Brak ruchów” w Spin na poziomach 91–99 zdarza się w ok. 70% gier. Gwarancja ruchów z głównego trybu (`keepMoves`) by pomogła,
+  ale wymaga osobnej kalibracji.
 
-- Na poziomach na czas kaskada albo bonus mogłyby dodawać 1–2 sekundy. Najpierw warto zobaczyć, czy obecny czas
-  (cel liczony z 1 ruchu na 3 s) nie jest za krótki dla zwykłego gracza.
+- Poziomy na czas: sprawdzić na ludziach, czy krótszy start z sekundami za kaskady gra się lepiej niż stały czas.
 
 - Ranking graczy online. Imię już jest, ale ranking wymaga serwera (np. darmowy plan Firebase lub Supabase) i ochrony
   przed oszukiwaniem wyników. Postęp i rekordy są w `localStorage`, więc każdy może je zmienić (tak działa też

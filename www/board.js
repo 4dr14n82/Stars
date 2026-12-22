@@ -166,7 +166,8 @@
       (cfg.spin ? '<small>Stuknij punkt, w którym stykają się 4 gwiazdy: blok 2×2 obróci się w prawo.</small><br>' : '') +
       (cfg.time
         ? `Zdobądź <b>${cfg.target}</b> punktów<br>w czasie <b>${fmtTime(cfg.time * 1000)}</b> ${CLOCK_SVG}<br>` +
-          '<small>Poziom na czas: ruchy bez limitu. Zegar stoi, gdy gwiazdy spadają i gdy otwarte jest okno.</small><br>'
+          '<small>Poziom na czas: ruchy bez limitu. Zegar stoi, gdy gwiazdy spadają i gdy otwarte jest okno. ' +
+          'Kaskady i wybuchy bonusów dodają sekundy.</small><br>'
         : `Zdobądź <b>${cfg.target}</b> punktów<br>w <b>${cfg.moves}</b> ruchach.<br>`) +
       (cfg.planets ? OBSTACLE_TEXT.planets(cfg.planets) : '') +
       (cfg.dwarfs ? OBSTACLE_TEXT.dwarfs(cfg.dwarfs) : '') +
@@ -657,6 +658,7 @@
     const cs = S.cs;
     let combo = 0;
     let first = true;
+    let won = 0; // seconds this move has won on a timed level
     for (;;) {
       let exp;
       let creates = [];
@@ -675,6 +677,12 @@
 
       const pts = L.scoreFor(exp.cells.size, runs, combo);
       S.score += pts;
+      const sec = S.cfg.time ? L.timeBonus(combo, exp.effects, won) : 0;
+      if (sec) {
+        won += sec;
+        S.timeLeft += sec * 1000;
+        popup(`+${sec} s`, SIZE * cs - cs, cs * 0.9, '#8dffb0', 0.5);
+      }
       updateHUD();
 
       // centre of the cleared area for the score popup
@@ -764,7 +772,8 @@
         await wait(200);
       }
 
-      const moves = L.gravity(S.grid, S.cfg.types, Math.random);
+      const keep = S.cfg.keepMoves ? { min: S.cfg.keepMoves, count: (grid) => allMoves(grid).length } : null;
+      const moves = L.gravity(S.grid, S.cfg.types, Math.random, keep);
       const falls = moves.map((m) => {
         if (m.isNew) initGemVisual(m.gem, m.fromR, m.c);
         const dist = m.toR - m.fromR;

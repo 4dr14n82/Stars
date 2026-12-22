@@ -58,7 +58,9 @@
     pfire: false, // the player asked for the supernowa; it goes off as soon as the board is still
     plocks: 0, // pairs locked this run (drives the fall speed)
     pacc: 0, // ms accumulator for the fall step
-    cur: null, // star in the launcher: { type, gem } ...
+    cometEndless: false, // comet without levels: new rows come in at the top, S.rowsAdded of them so far
+    rowsAdded: 0,
+    cur: null, // star in the launcher: its class, or a bonus (L.PULSAR, L.HOLE) in the endless game ...
     next: null, // ... and the one after it
     aim: null, // aiming angle while the finger is down (radians, PI/2 = straight up)
     flying: null, // star in flight: { x, y, type }
@@ -87,6 +89,7 @@
     delete p.twist;
     if (!p.spinLevels) p.spinLevels = freshMap();
     if (!p.cometLevels) p.cometLevels = freshMap();
+    if (!p.cometEndless) p.cometEndless = { best: 0, row: 0 }; // best score and most rows survived
     if (!p.binary) p.binary = p.puyo || { best: 0 }; // endless Binary record; older saves used another key
     delete p.puyo;
     if (!p.duel) p.duel = { won: {}, lost: {} }; // Binary against the computer: results per level
@@ -710,6 +713,7 @@
     const data = camp().data();
     $('map-title').textContent = title;
     $('btn-spin-endless').hidden = S.campaign !== 'spin';
+    $('btn-comet-endless').hidden = S.campaign !== 'comet';
     box.classList.toggle('spin', S.campaign === 'spin');
     let total = 0;
     for (let n = 1; n <= count; n++) {
@@ -778,8 +782,12 @@
       .filter(Boolean).join(' · ');
     const cometStars = starsOf(progress.cometLevels);
     const comet = $('comet-record');
-    comet.hidden = !cometStars;
-    comet.textContent = `★ ${cometStars} / ${L.COMET_LEVEL_COUNT * 3}`;
+    const cometBest = progress.cometEndless.best;
+    comet.hidden = !cometStars && !cometBest;
+    comet.textContent = [cometStars ? `★ ${cometStars} / ${L.COMET_LEVEL_COUNT * 3}` : '', cometBest ? `rekord ${cometBest} pkt` : '']
+      .filter(Boolean).join(' · ');
+    $('comet-endless-record').hidden = !cometBest;
+    $('comet-endless-record').textContent = `Rekord ${cometBest} pkt · rzędy ${progress.cometEndless.row}`;
     const binary = $('binary-record');
     const duels = Object.values(progress.duel.won).reduce((a, n) => a + n, 0);
     binary.hidden = !progress.binary.best && !duels;
@@ -849,6 +857,7 @@
     else Stars.modes.binary.openBinary();
   });
   $('btn-spin-endless').addEventListener('click', () => { sfx.select(); Stars.modes.board.openSpinEndless(); });
+  $('btn-comet-endless').addEventListener('click', () => { sfx.select(); Stars.modes.comet.openEndless(); });
   syncMenuRecords();
   $('btn-howto').addEventListener('click', () => { sfx.select(); showHowto(true); });
   $('btn-howto-close').addEventListener('click', () => showHowto(false));
@@ -959,7 +968,7 @@
   // debug hook for automated tests (harmless in production)
   window.__starsDebug = () => ({ hint: S.hint, score: S.score, moves: S.moves, level: S.level, busy: S.busy, over: S.over,
     timeLeft: S.timeLeft, infinity: S.infinity, spin: S.spin, campaign: S.campaign,
-    comet: S.comet, cb: S.cb, cur: S.cur, next: S.next, shots: S.shots, par: S.par, sinceDrop: S.sinceDrop, wave: S.wave, base: S.base, grid: S.grid,
+    comet: S.comet, cb: S.cb, cur: S.cur, next: S.next, shots: S.shots, par: S.par, sinceDrop: S.sinceDrop, cometEndless: S.cometEndless, rowsAdded: S.rowsAdded, wave: S.wave, base: S.base, grid: S.grid,
     binary: S.binary, pb: S.pb || null, piece: S.piece, pnext: S.pnext, pnext2: S.pnext2, patk: S.patk, plocks: S.plocks, active: Stars.active, modes: Object.keys(Stars.modes), L });
 
   // the frame loop stops in the background: draw the pause cover now, before the app switcher takes its snapshot

@@ -5,6 +5,19 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-22
 
+### Comet bez końca, sekundy za kaskady i rzadsze „Brak ruchów” (`stars-v29`)
+
+- Nowa gra „∞ Comet bez końca” (przycisk na mapie Comet). Co 6 strzałów, a z czasem co 3, z góry wjeżdża nowy rząd gwiazd.
+  Od 10. rzędu są czarne karły. Gra kończy się, gdy gwiazdy przekroczą czerwoną linię. Rekord (punkty i rzędy) zapisuje się
+  na urządzeniu.
+- Bonusy w tej grze: co najmniej 8 gwiazd strąconych jednym strzałem daje pulsar (czyści rząd trafionej gwiazdy), co najmniej
+  14 czarną dziurę (pochłania całą klasę gwiazdy, której dotknie). Bonus czeka w wyrzutni jako następna gwiazda.
+  Wyczyszczenie planszy to 200 punktów i trzy nowe rzędy. 99 poziomów Comet bez zmian.
+- Poziomy na czas (główne i Spin): każda kaskada i każdy wybuch bonusu dodaje 1 sekundę, najwyżej 3 za ruch. Zegar startuje
+  za to o 5 s niżej, a w rozdziałach „bez przeszkód, wysoki cel” o 15 s.
+- Poziomy 91–99: spadające gwiazdy zostawiają na planszy co najmniej 6 możliwych ruchów, więc okno „Brak ruchów” praktycznie
+  się tam nie pojawia (było w ok. 35–40% gier). Trudność bez zmian.
+
 ### Poprawka: okno „Poziom ukończony!” znowu się pokazuje (`stars-v28`)
 
 - Gracz z wpisanym imieniem po wygranej nie widział okna końca poziomu, a plansza i zegar stawały.

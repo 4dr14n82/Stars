@@ -31,7 +31,8 @@ npm run install-phone  # adb install na podłączony telefon
 ```
 
 Repo nie ma frameworka testów. Logikę trybu Binary sprawdza `node tools/binary-test.js` (czyta `www/logic.js`),
-a poziomy komputera w pojedynku `node tools/duel-sim.js`.
+a poziomy komputera w pojedynku `node tools/duel-sim.js`. Comet bez końca, sekundy za kaskady i dosypywanie gwiazd sprawdza
+`node tools/comet-test.js`, a okna końca gry w każdym trybie `python3 tools/end-screens-test.py` (Playwright, ok. 20 s).
 Resztę logiki sprawdzaj skryptem w Node, który wczytuje `www/logic.js`. Grę sprawdzaj w przeglądarce
 na wąskim, pionowym ekranie, bo to gra na telefon.
 

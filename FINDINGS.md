@@ -166,6 +166,42 @@ poniżej 25% i bez skoku trudności na granicy planet (60→61).
   70 = 60%, 99 = 42,5% (suma trzech runów ~38 ± 2), najniższy poziom 32,8%. Poziomów 1–30 nie zmieniano —
   ich krzywa (100%→85%) była zdrowa. Gracz losowy pada poniżej 25% dopiero od 91; to casual twardo w ogonie.
 
+### „Brak ruchów” na 91–99: gwarancja jednego ruchu pogarszała sprawę (2026-12-22)
+
+Dosypywane gwiazdy losuje się od nowa, gdy plansza zostałaby bez ruchu (`keepMoves`, `gravity` w `www/logic.js`). Okno znika
+już przy gwarancji jednego ruchu, ale zdawalność spada: na prawie martwej planszy gracz ma mało do wyboru, a płatne tasowanie
+(−2 ruchy) dawało mu świeżą planszę. Gracz celujący, poziomy 91–99, 300 gier na poziom (na ruchy / na czas):
+
+| Gwarantowane ruchy | Zdawalność | Gry z brakiem ruchów |
+|---|---|---|
+| brak (dotąd) | 44% / 53% | 34% / 40% |
+| 1 | 38% / 46% | 0% |
+| 3 | 34% / 48% | 0% |
+| 5 | 40% / 54% | 0% |
+| **6** (wybrane) | **45% / 55%** | 0% |
+
+W 1000 gier na poziom: 45% / 54% bez gwarancji, 43% / 55% z sześcioma ruchami, więc celów i ruchów nie trzeba było zmieniać.
+(Kolumna „na czas” już z sekundami za kaskady, ale bez krótszego startu.) W Spin na 91–99 brak ruchów zdarza się w ok. 70% gier;
+tam zasada nie działa, bo Spin wymagałby osobnej kalibracji.
+
+### Sekundy za kaskady: +8 punktów procentowych, więc zegar startuje niżej (2026-12-22)
+
+1 s za krok kaskady i 1 s za wybuch bonusu (najwyżej 3 s za ruch) podniosły zdawalność poziomów na czas u gracza celującego
+o ok. 8 pkt proc. ponad sąsiednie poziomy na ruchy. Start niższy o 5 s zostawia średnio ok. 3–4 pkt proc. różnicy, o 10 s robi
+je już trudniejszymi (losowy na 21–30: 26%). Wyjątek to rozdziały „wysoki cel”: gra się tam pod bonusy, więc z −5 s było 63% na
+czas wobec 46% na ruchy (120–129) i 59% wobec 38% (160–169). Dopiero −15 s je wyrównuje (46/48% i 41/41%).
+Symulacja liczy teraz poziomy na czas w sekundach, a nie w przeliczonych ruchach; `NO_TIME_BONUS=1` wyłącza dodatkowe sekundy.
+
+### Comet bez końca: długość gry i pulsar w pustym rzędzie (2026-12-22)
+
+`npm run balance -- comet endless`, celujący z błędem ~2°: mediana 104–118 strzałów (10% gier poniżej 77–88), 31–37 rzędów,
+6–8 tys. punktów, na grę ok. 6 pulsarów, 1–2 czarne dziury i 3 wyczyszczone plansze. Z błędem ~4° gra trwa niewiele krócej
+(89–105 strzałów), więc tryb nie karze mocno za niedokładne celowanie palcem.
+
+Pierwsza zasada pulsara (czyści rząd, w którym się zatrzymał) w symulacji wyglądała dobrze, bo symulowany gracz wybierał
+kąty, które coś dają. Test w przeglądarce strzelił prosto w górę i pulsar nie zrobił nic: przykleił się pod gwiazdami, w pustym rzędzie.
+Teraz wiązka czyści rząd trafionej gwiazdy.
+
 ### Oszukiwanie przez wyjście z planszy
 
 Przegląd, co daje wyjście albo pauza (2026-12-14):
@@ -178,6 +214,10 @@ Przegląd, co daje wyjście albo pauza (2026-12-14):
 
 ## Testy i narzędzia
 
+- **Test okien końca gry (2026-12-22).** `python3 tools/end-screens-test.py` rozgrywa w Chromium ostatni ruch każdego trybu
+  (23 przypadki) na zapisie z imieniem i bez; `--save backups/…` używa prawdziwego zapisu. Na kopii gry z usuniętym `escapeHtml` pada
+  8 przypadków z imieniem (wygrane i rekordy) i żaden bez imienia, czyli łapie dokładnie ten błąd, który przeszedł wcześniej.
+  Przypadki idą równolegle: ok. 20 s zamiast ponad 2 minut.
 - **Binary (do v20 „Supernowa”): logika testowana w Node od pierwszego dnia (2026-12-17).** Czysta logika trybu
   (pary, kolizje, obrót z kopniakami, grawitacja, grupowanie) od razu trafiła do `www/logic.js`,
   więc testy dało pisać bez przeglądarki: `node tools/binary-test.js`, 89 asercji, w tym determinizm

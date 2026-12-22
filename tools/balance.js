@@ -3,9 +3,9 @@
 // - greedy: tries every move one step ahead and picks the one that hits the most obstacles
 //   (black dwarfs, planets), then the most points (roughly a player who aims, but does not plan two moves ahead).
 // Prints average points per move for 5/6/7 star classes and the pass rate of every level.
-// Timed levels count as cfg.moves = time / SECONDS_PER_MOVE (levelConfig does the conversion).
+// Timed levels are played on the clock: SECONDS_PER_MOVE per move, cascades and bonuses give seconds back (timeBonus).
 // No moves left: free shuffle up to level 20; from 21 the player shuffles for cfg.shuffleCost
-// (seconds converted to moves on timed levels) when allowed, otherwise the level is lost.
+// (seconds on timed levels) when allowed, otherwise the level is lost.
 // stuck = games that ran out of moves on the board at least once.
 // Usage: npm run balance            (all levels)
 //        npm run balance -- 31 60   (only levels 31-60)
@@ -14,10 +14,16 @@
 //        npm run balance -- spin 21 30 (only spin levels 21-30)
 //        npm run balance -- comet    (comet levels: a bubble-shooter, see cometRun)
 //        npm run balance -- comet 31 99 (only comet levels 31-99)
+//        npm run balance -- comet endless (the endless game: how long it lasts, how many bonuses)
+//        GAMES=400 npm run balance -- 91 99   (more games per level: +-5 points instead of +-10)
+//        NO_TIME_BONUS=1 npm run balance -- 16 30   (timed levels without seconds for cascades and bonuses)
 const L = require('../www/logic.js');
 
+// Seconds won by cascades and bonuses in the last playMove (timed levels only use them).
+let wonTime = 0;
 // mv: a swap [a, b], or a twist (the 4 cells of a 2x2 block, top-left first).
-function playMove(grid, nTypes, rng, mv) {
+function playMove(grid, nTypes, rng, mv, keepMoves) {
+  wonTime = 0;
   let holeClear = null;
   if (mv.length === 4) {
     L.twist(grid, mv[0].r, mv[0].c, 1);
@@ -41,7 +47,8 @@ function playMove(grid, nTypes, rng, mv) {
     first = false; combo++;
     score += L.scoreFor(exp.cells.size, runs, combo);
     L.applyClear(grid, exp.cells, creates, exp.damage);
-    L.gravity(grid, nTypes, rng);
+    wonTime += L.timeBonus(combo, exp.effects, wonTime);
+    L.gravity(grid, nTypes, rng, keepMoves ? { min: keepMoves, count: (g) => allMoves(g).length } : null);
     for (const row of grid) for (const g of row) if (!g) throw new Error('hole in grid');
   }
   return score;
@@ -69,21 +76,21 @@ function pickGreedy(grid, nTypes, rng) {
 }
 
 function passRate(cfg, pick, games, rng) {
-  const perMove = cfg.time ? L.SECONDS_PER_MOVE : 1; // shuffle cost and minimum in moves
-  const cost = Math.round(cfg.shuffleCost / perMove);
-  const min = Math.ceil(cfg.shuffleMin / perMove);
+  // a timed level is played on the clock: SECONDS_PER_MOVE per move, cascades and bonuses give seconds back
+  const perMove = cfg.time ? L.SECONDS_PER_MOVE : 1;
   let pass = 0, stuck = 0;
   for (let g = 0; g < games; g++) {
     const grid = L.createBoard(cfg.types, rng, hasMove);
     if (cfg.dwarfs || cfg.planets) L.placeObstacles(grid, cfg, rng, hasMove);
-    let s = 0, left = cfg.moves, wasStuck = false;
-    while (left > 0 && (s < cfg.target || L.countObstacles(grid))) {
-      s += playMove(grid, cfg.types, rng, pick(grid, cfg.types, rng));
-      left--;
+    let s = 0, left = cfg.time || cfg.moves, wasStuck = false;
+    while (left >= perMove && (s < cfg.target || L.countObstacles(grid))) {
+      s += playMove(grid, cfg.types, rng, pick(grid, cfg.types, rng), cfg.keepMoves);
+      left -= perMove;
+      if (cfg.time && !process.env.NO_TIME_BONUS) left += wonTime;
       if (hasMove(grid) || (s >= cfg.target && !L.countObstacles(grid))) continue;
       wasStuck = true;
       if (cfg.autoShuffle) freeShuffle(grid, rng);
-      else if (left >= min) { freeShuffle(grid, rng); left -= cost; }
+      else if (left >= cfg.shuffleMin) { freeShuffle(grid, rng); left -= cfg.shuffleCost; }
       else break;
     }
     if (wasStuck) stuck++;
@@ -126,9 +133,10 @@ if (process.argv[2] === 'infinity') {
   infinityReport('greedy', pickGreedy, 100, rng);
   process.exit(0);
 }
+const GAMES = +process.env.GAMES || 100; // per level for the aiming player, twice as many for the random one
 function levelReport(n, cfg) {
-  const random = passRate(cfg, pickRandom, 200, rng);
-  const greedy = passRate(cfg, pickGreedy, 100, rng);
+  const random = passRate(cfg, pickRandom, GAMES * 2, rng);
+  const greedy = passRate(cfg, pickGreedy, GAMES, rng);
   console.log(`${cfg.spin ? 'S' : 'L'}${n} types=${cfg.types} ${cfg.time ? `time=${cfg.time}s` : `moves=${cfg.moves}`} target=${cfg.target}` +
     (cfg.dwarfs ? ` dwarfs=${cfg.dwarfs}` : '') + (cfg.planets ? ` planets=${cfg.planets}` : '') +
     ` random=${random.pass}% greedy=${greedy.pass}% stuck=${random.stuck}%/${greedy.stuck}%`);
@@ -139,12 +147,16 @@ function levelReport(n, cfg) {
 // shot goes off by a random error (standard deviation `noise` radians, ~2 degrees), closer to a person aiming with
 // a finger. A random-angle player almost never clears a level, so it is not reported.
 // Returns shots used, or null when the level is lost.
-const cometClone = (b) => ({ top: b.top, rows: b.rows.map((row) => row.map((g) => g && { ...g })) });
+const cometClone = (b) => ({ top: b.top, odd: b.odd, rows: b.rows.map((row) => row.map((g) => g && { ...g })) });
 const COMET_ANGLES = Array.from({ length: 61 }, (_, i) => 0.17 + (i / 60) * (Math.PI - 0.34));
 function cometValue(b, angle, type) {
   const t = L.cometTrace(b, angle);
   if (!t.cell) return -1;
-  const same = L.cometNeighbours(t.cell.r, t.cell.c).filter(([r, c]) => b.rows[r][c] && b.rows[r][c].type === type).length;
+  if (typeof type === 'string') { // a bonus star
+    const res = L.cometFire(cometClone(b), t.cell.r, t.cell.c, type);
+    return (res.popped.length + res.fallen.length * 2) * 10;
+  }
+  const same = L.cometNeighbours(t.cell.r, t.cell.c, b.odd).filter(([r, c]) => b.rows[r][c] && b.rows[r][c].type === type).length;
   const b2 = cometClone(b);
   const res = L.cometPlace(b2, t.cell.r, t.cell.c, { type });
   return (res.popped.length + res.fallen.length * 2) * 10 + same - (b.top + t.cell.r) * 0.01;
@@ -175,6 +187,49 @@ function cometRun(cfg, noise, rng) {
     cur = left.includes(next) ? next : pick();
     next = pick();
   }
+}
+// The endless game with the same player. A bonus star is fired as soon as it is the better of the two loaded stars.
+function cometEndlessRun(noise, rng) {
+  let rows = 0, cfg = L.cometEndlessConfig(0), shots = 0, sinceDrop = 0, score = 0;
+  const got = { pulsar: 0, hole: 0, empty: 0 };
+  const b = L.createCometBoard(cfg, rng);
+  const pick = () => { const t = L.cometTypesLeft(b); return t[Math.floor(rng() * t.length)]; };
+  const addRow = () => { cfg = L.cometEndlessConfig(++rows); L.cometAddRow(b, cfg, rng); };
+  let cur = pick(), next = pick();
+  while (shots < 2000) {
+    let angle = 0, swap = false, best = -Infinity;
+    for (const [type, sw] of [[cur, false], [next, true]]) {
+      for (const a of COMET_ANGLES) {
+        const v = cometValue(b, a, type) + rng() * 0.001;
+        if (v > best) { best = v; angle = a; swap = sw; }
+      }
+    }
+    if (swap) [cur, next] = [next, cur];
+    const { cell } = L.cometTrace(b, Math.min(Math.PI - 0.17, Math.max(0.17, angle + gauss(rng) * noise)));
+    shots++;
+    const special = typeof cur === 'string';
+    const res = special ? L.cometFire(b, cell.r, cell.c, cur) : L.cometPlace(b, cell.r, cell.c, { type: cur });
+    score += L.cometScore(res.popped.length, res.fallen.length);
+    const bonus = special ? null : L.cometBonus(res.popped.length + res.fallen.length);
+    if (bonus) got[bonus]++;
+    if (!L.cometTypesLeft(b).length) { got.empty++; score += L.COMET_EMPTY_POINTS; for (let i = 0; i < L.COMET_EMPTY_ROWS; i++) addRow(); sinceDrop = 0; }
+    else if (++sinceDrop >= cfg.dropEvery) { sinceDrop = 0; addRow(); }
+    if (L.cometLowest(b) >= L.COMET_DEATH) break;
+    const left = L.cometTypesLeft(b);
+    cur = typeof next === 'string' || left.includes(next) ? next : pick();
+    next = bonus || pick();
+  }
+  return { shots, rows, score, ...got };
+}
+if (process.argv[2] === 'comet' && process.argv[3] === 'endless') {
+  for (const [name, noise, games] of [['aimer', 0.035, GAMES], ['poor aimer', 0.07, GAMES], ['greedy', 0, Math.ceil(GAMES / 4)]]) {
+    const runs = Array.from({ length: games }, () => cometEndlessRun(noise, rng));
+    const at = (k, q) => runs.map((x) => x[k]).sort((a, b) => a - b)[Math.floor(games * q)];
+    const avg = (k) => (runs.reduce((a, x) => a + x[k], 0) / games).toFixed(1);
+    console.log(`comet endless ${name}: shots median=${at('shots', 0.5)} p10=${at('shots', 0.1)} p90=${at('shots', 0.9)} | rows median=${at('rows', 0.5)} ` +
+      `| score median=${at('score', 0.5)} p90=${at('score', 0.9)} | per game: pulsars ${avg('pulsar')}, black holes ${avg('hole')}, empty boards ${avg('empty')}`);
+  }
+  process.exit(0);
 }
 if (process.argv[2] === 'comet') {
   const cFrom = +process.argv[3] || 1;

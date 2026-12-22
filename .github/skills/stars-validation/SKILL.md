@@ -14,6 +14,8 @@ plain Node scripts that load `www/logic.js` check the logic, and only a browser 
 | --- | --- |
 | Binary logic in `www/logic.js` | `node tools/binary-test.js` (exit code 0 = all pass) |
 | Duel computer player (`duelOpponent`) | `node tools/duel-sim.js` |
+| Endless Comet, timed-level seconds, refill (`keepMoves`) | `node tools/comet-test.js` |
+| End of a game in any mode (win, loss, record windows) | `python3 tools/end-screens-test.py` (add `--save backups/<file>` for a real save) |
 | Scoring, `levelConfig`, moves, obstacles | `npm run balance` on the changed range (`stars-balance` skill) |
 | Other board logic in `www/logic.js` | a short Node script in the scratchpad that does `require('<repo>/www/logic.js')` |
 | Drawing, HUD, windows, touch (`core.js`, `board.js`, `comet.js`, `binary.js`, `duel.js`, `style.css`) | play in a browser on a narrow, portrait screen |

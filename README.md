@@ -16,14 +16,15 @@ w losowych miejscach. Czekają tam do wygrania tego poziomu, więc po przegranej
 od poziomu 61 planety (od 71 razem z karłami). Poziomy 100–199 to rozdziały po 10 poziomów, każdy z jednym motywem:
 same planety (6–9), same karły (3–5), bez przeszkód z wysokim celem albo planety z karłami. Rozdział zaczyna się
 łatwiej, niż kończy poprzedni, i trudnieje z każdym poziomem, a kolejne rozdziały są nieco trudniejsze.
-Od poziomu 16 co drugi poziom jest **na czas**: ruchy są bez limitu, a zegar (60–90 s) stoi, gdy trwają animacje,
+Od poziomu 16 co drugi poziom jest **na czas**: ruchy są bez limitu, a zegar (na start 50–75 s) stoi, gdy trwają animacje,
 gdy otwarte jest okno i gdy gra jest w tle. Gdy zegar stoi przez okno albo tło, plansza jest zasłonięta napisem „Pauza”,
-więc pauza nie daje dodatkowego czasu na szukanie ruchu. Gwiazdki zależą wtedy od pozostałego czasu. Gwiazdki (1–3) zależą od liczby
+więc pauza nie daje dodatkowego czasu na szukanie ruchu. Każda kaskada i każdy wybuch bonusu dodaje sekundę (najwyżej 3 za ruch). Gwiazdki zależą wtedy od pozostałego czasu. Gwiazdki (1–3) zależą od liczby
 niewykorzystanych ruchów (≥35% to 3, ≥15% to 2). Postęp i imię gracza zapisują się lokalnie na urządzeniu.
 
 **Bez tasowania** (od poziomu 21): do poziomu 20 plansza bez możliwych ruchów tasuje się sama. Od poziomu 21 gra pyta:
 przetasować za 2 ruchy (10 s na poziomach na czas, tylko gdy zostały co najmniej 3 ruchy albo 15 s) albo poddać poziom.
-Czarna dziura na planszy zawsze daje ruch.
+Czarna dziura na planszy zawsze daje ruch. Na poziomach 91–99, gdzie przeszkód jest najwięcej, spadające gwiazdy
+zostawiają co najmniej 6 możliwych ruchów.
 
 **Czarny karzeł** (od poziomu 31): przeszkoda, która nigdy nie tworzy linii i nie da się jej przesunąć, ale spada
 razem z gwiazdami. Pęka od dopasowania na sąsiednim polu albo od wybuchu gwiazdy neutronowej; po pierwszym trafieniu
@@ -57,6 +58,9 @@ Co kilka strzałów (10 na początku, 5–6 dalej) sufit opada o rząd. Poziom p
 linię, wygrywasz po wyczyszczeniu planszy. Wyrzutnia ładuje tylko klasy, które są jeszcze na planszy. Od poziomu 16 są
 czarne karły, które nie znikają od dopasowania, tylko spadają po odcięciu od sufitu. Układ każdego poziomu jest stały.
 Gwiazdki zależą od liczby strzałów (3 za co najwyżej pół strzału na gwiazdę na starcie, 2 za 1,4 raza tyle).
+„∞ Comet bez końca” (przycisk na mapie Comet): co 6 strzałów, a z czasem co 3, z góry wjeżdża nowy rząd. Co najmniej 8 gwiazd
+strąconych naraz daje do wyrzutni pulsar (czyści rząd trafionej gwiazdy), co najmniej 14 czarną dziurę (pochłania klasę gwiazdy,
+której dotknie). Rekord zapisuje się na urządzeniu.
 
 **✦ Binary:** osobny tryb z menu, gra bez końca. Pary dwóch różnych gwiazd spadają
 z góry na planszę 6×12: stuknięcie obraca parę, przeciągnięcie w bok przesuwa, w dół przyspiesza
@@ -89,6 +93,8 @@ gdy podpowiedź jest już widoczna, nic nie kosztuje.
 | `android/` | projekt Androida (Capacitor) |
 | `tools/balance.js` | symulacja do strojenia trudności poziomów |
 | `tools/binary-test.js` | testy logiki Binary w Node: `node tools/binary-test.js` |
+| `tools/comet-test.js` | testy zasad Comet bez końca, sekund za kaskady i dosypywania gwiazd: `node tools/comet-test.js` |
+| `tools/end-screens-test.py` | okna końca gry w każdym trybie, w przeglądarce (Playwright): `python3 tools/end-screens-test.py` |
 | `tools/duel-sim.js` | symulacja pojedynków: poziomy komputera przeciw sobie |
 | `tools/phone-save.py` | zapis gry na telefonie przez adb (APK debug): `backup PLIK`, `unlock` (wszystkie poziomy), `restore PLIK` |
 
@@ -122,5 +128,6 @@ Po zmianie celów punktowych albo punktacji uruchom `npm run balance`, żeby zob
 (poziomy na czas liczy jako 1 ruch na 3 s, a przy braku ruchów od poziomu 21 tasuje za 2 ruchy, jeśli może)
 gracz wykonujący losowe ruchy i gracz, który patrzy jeden ruch do przodu i celuje w czarne karły
 (`npm run balance -- 31 60` sprawdza tylko wybrane poziomy, `npm run balance -- infinity` to, do której fali dochodzą
-gracze w trybie nieskończonym, a `npm run balance -- spin` poziomy Spin i grę bez końca w trybie Spin, a `npm run balance -- comet` poziomy Comet).
+gracze w trybie nieskończonym, a `npm run balance -- spin` poziomy Spin i grę bez końca w trybie Spin, a `npm run balance -- comet` poziomy Comet
+(`npm run balance -- comet endless`: Comet bez końca).
 
