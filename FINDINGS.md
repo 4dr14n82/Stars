@@ -181,8 +181,14 @@ już przy gwarancji jednego ruchu, ale zdawalność spada: na prawie martwej pla
 | **6** (wybrane) | **45% / 55%** | 0% |
 
 W 1000 gier na poziom: 45% / 54% bez gwarancji, 43% / 55% z sześcioma ruchami, więc celów i ruchów nie trzeba było zmieniać.
-(Kolumna „na czas” już z sekundami za kaskady, ale bez krótszego startu.) W Spin na 91–99 brak ruchów zdarza się w ok. 70% gier;
-tam zasada nie działa, bo Spin wymagałby osobnej kalibracji.
+(Kolumna „na czas” już z sekundami za kaskady, ale bez krótszego startu.)
+
+**Spin 91–99.** Ta sama zasada z obrotami usuwa okno (z ok. 70% do ok. 1% gier), ale tu kosztuje więcej. Gracz celujący,
+na ruchy / na czas: bez gwarancji 40% / 45%, 1 obrót 28% / 36%, 4 obroty 31% / 41%, 6 obrotów 34% / 46%. Poziomy na czas
+wychodzą więc na zero, a poziomom na ruchy trzeba było dołożyć ruchów przy tym samym celu: +2 dają 36%, +4 42% (wybrane),
++5 44%, +6 45%. Obniżenie celu o 7% przy +2 ruchach daje 39%, więc też by wystarczyło.
+Przy 1000 gier na wariant +2 wyglądało na 41%, a 2500 gier pokazało 36%: różnic rzędu 3–5 pkt proc. nie da się rozstrzygać na
+małej próbie. Poziomy Spin 81–90 mają brak ruchów w ok. 58% gier i zostały bez zmian.
 
 ### Sekundy za kaskady: +8 punktów procentowych, więc zegar startuje niżej (2026-12-22)
 

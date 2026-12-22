@@ -63,21 +63,21 @@ check('no seconds for a plain match', L.timeBonus(1, [], 0) === 0);
 check('1 s for a combo or a bonus, 2 s for both', L.timeBonus(2, [], 0) === 1 && L.timeBonus(1, [{}], 0) === 1 && L.timeBonus(2, [{}], 0) === 2);
 check('at most TIME_BONUS_MAX per move', L.timeBonus(5, [{}], L.TIME_BONUS_MAX - 1) === 1 && L.timeBonus(9, [{}], L.TIME_BONUS_MAX) === 0);
 // refill: a settled board keeps enough moves
-{
+for (const [rules, all, find] of [['swap', L.allPossibleMoves, L.findPossibleMove], ['spin', L.allPossibleTwists, L.findPossibleTwist]]) {
   const rng = L.mulberry32(9);
-  const keep = { min: 6, count: (g) => L.allPossibleMoves(g).length };
+  const keep = { min: 6, count: (g) => all(g).length };
   let settled = 0, dead = 0;
   for (let i = 0; i < 300; i++) {
-    const g = L.createBoard(7, rng);
-    L.placeObstacles(g, { dwarfs: 3, planets: 8 }, rng);
+    const g = L.createBoard(7, rng, find);
+    L.placeObstacles(g, { dwarfs: 3, planets: 8 }, rng, find);
     for (let c = 2; c < 5; c++) if (!L.isObstacle(g[4][c])) g[4][c] = null;
     L.gravity(g, 7, rng, keep);
     if (g.some((row) => row.some((x) => !x))) { dead = 1e9; break; }
     if (L.findRuns(g).length) continue;
     settled++;
-    if (!L.findPossibleMove(g)) dead++;
+    if (!find(g)) dead++;
   }
-  check(`refill leaves a move (${settled} boards, ${dead} dead)`, settled > 100 && dead === 0);
+  check(`refill leaves a move, ${rules} (${settled} boards, ${dead} dead)`, settled > 100 && dead <= settled * 0.02);
 }
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

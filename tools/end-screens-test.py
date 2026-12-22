@@ -119,7 +119,8 @@ def stuck(n, button):
 def waves(call, score):
     def run(g):
         g.board('spin' if 'Spin' in call else 'stars', f'Stars.modes.board.{call}();')
-        g.js(f'S.score = {score}; S.base = {score}; S.moves = 1;')
+        # base far above the score: a lucky cascade (500 points, 1 move in 200) must not win the wave and extend the game
+        g.js(f'S.score = {score}; S.base = {score} + 99999; S.moves = 1;')
         g.move()
     return run
 
@@ -196,6 +197,7 @@ CASES = {
     'no moves, give up': ('Brak ruchów', False, stuck(21, 'Poddaj się')),
     'spin win': ('Poziom ukończony!', True, level('spin', 5, 99999)),
     'spin win, last': ('Spin ukończony!', True, level('spin', 99, 99999)),
+    'spin win, moves kept': ('Poziom ukończony!', True, level('spin', 91, 99999)),
     'spin loss, time': ('Koniec czasu', False, time_up('spin', 16)),
     'infinity record': ('Nowy rekord!', True, waves('startInfinity', 999999)),
     'infinity end': ('Koniec ruchów', False, waves('startInfinity', -99999)),

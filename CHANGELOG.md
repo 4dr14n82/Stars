@@ -5,6 +5,12 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-22
 
+### Spin 91–99: rzadsze „Brak ruchów” (`stars-v30`)
+
+- Na poziomach Spin 91–99 spadające gwiazdy też zostawiają na planszy co najmniej 6 możliwych obrotów. Okno „Brak ruchów”
+  pojawiało się tam w ok. 70% gier, teraz w ok. 1%.
+- Poziomy bez zegara (91, 93, 95, 97, 99) mają 30 ruchów zamiast 26, przy tym samym celu. Trudność prawie bez zmian.
+
 ### Comet bez końca, sekundy za kaskady i rzadsze „Brak ruchów” (`stars-v29`)
 
 - Nowa gra „∞ Comet bez końca” (przycisk na mapie Comet). Co 6 strzałów, a z czasem co 3, z góry wjeżdża nowy rząd gwiazd.

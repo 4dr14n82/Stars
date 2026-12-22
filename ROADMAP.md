@@ -44,7 +44,7 @@
 - Pojedynek z komputerem w Binary: mała plansza przeciwnika, ataki czarnymi karłami, trzy poziomy trudności
   (`tools/duel-sim.js`).
 - „∞ Comet bez końca”: nowe rzędy z góry, pulsar i czarna dziura za duże strącenia, rekord.
-- Poziomy na czas: sekundy za kaskady i wybuchy bonusów. Poziomy 91–99: spadające gwiazdy zostawiają co najmniej 6 ruchów.
+- Poziomy na czas: sekundy za kaskady i wybuchy bonusów. Poziomy 91–99 (główne i Spin): spadające gwiazdy zostawiają co najmniej 6 ruchów.
 - APK na Androida (Capacitor) i wersja w przeglądarce na GitHub Pages, którą na iPhonie można dodać do ekranu początkowego.
 
 ## Pomysły na później
@@ -52,8 +52,8 @@
 - Comet: planety i bonusy także na poziomach (wymaga ponownej kalibracji 99 poziomów). Sprawdzić na telefonie, czy celowanie
   palcem jest wystarczająco dokładne (symulacja zakłada błąd ok. 2°).
 
-- „Brak ruchów” w Spin na poziomach 91–99 zdarza się w ok. 70% gier. Gwarancja ruchów z głównego trybu (`keepMoves`) by pomogła,
-  ale wymaga osobnej kalibracji.
+- „Brak ruchów” w Spin na poziomach 81–90 zdarza się w ok. 58% gier. Na 91–99 pomogła gwarancja 6 obrotów (`keepMoves`) i 4 ruchy
+  więcej; tu wymaga osobnej kalibracji.
 
 - Poziomy na czas: sprawdzić na ludziach, czy krótszy start z sekundami za kaskady gra się lepiej niż stały czas.
 

@@ -709,10 +709,12 @@
     [99, 99, null, null, 26, 0.81], // final level lands ~38%, centered in the 33-43% band
   ];
   const SPIN_TARGET = 1;
+  // Levels 91-99 keep at least 6 possible turns on the board, like the main levels (keepMoves). Here that alone costs
+  // levels with a move limit ~6 points of pass rate (the paid shuffle gave a better board), so they get extra moves.
+  const SPIN_KEEP_EXTRA_MOVES = 4;
   function spinLevelConfig(n) {
     const cfg = levelConfig(n);
     cfg.spin = true;
-    cfg.keepMoves = 0; // spin levels are calibrated without it
     const seg = SPIN_LEVELS.find(([from, to]) => n >= from && n <= to);
     if (seg) {
       const [, , dwarfs, planets, moves, difficulty] = seg;
@@ -733,6 +735,7 @@
       }
     }
     cfg.target = Math.round((cfg.target * SPIN_TARGET) / 50) * 50;
+    if (cfg.keepMoves && !cfg.time) cfg.moves += SPIN_KEEP_EXTRA_MOVES; // after the target, which stays
     return cfg;
   }
 
