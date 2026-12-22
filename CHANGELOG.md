@@ -5,6 +5,12 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-22
 
+### Menu z efektem 3D (`stars-v33`)
+
+- Gwiazdy wszystkich klas krążą wokół napisu „Stars”: z przodu większe, z tyłu mniejsze i zasłonięte literami.
+  Napis lekko obraca się w perspektywie, a gwiazdy w tle lecą w stronę gracza. Przy systemowym ograniczaniu ruchu menu stoi.
+- Przyciski trybów mają lekki gradient, każdy w innym odcieniu.
+
 ### Równe guziki w oknach (`stars-v32`)
 
 - Guziki w oknach przed grą i po niej są tej samej wielkości, na całą szerokość okna, z rogami jak kafelki z celem.

@@ -74,10 +74,12 @@ html, body {
   filter: drop-shadow(0 0 22px rgba(255, 190, 80, .55));
 }
 .tagline { color: var(--muted); text-align: center; font-size: clamp(.85rem, 3.9vw, 1rem); }
-.menu-gems { display: flex; gap: 6px; justify-content: center; }
-.menu-gems canvas { width: 32px; height: 32px; animation: bob 2.8s ease-in-out infinite; }
-@keyframes bob { 50% { transform: translateY(-6px); } }
-@media (prefers-reduced-motion: reduce) { .menu-gems canvas { animation: none; } }
+/* 3D: the stars circle the logo, behind it and in front of it (moveOrbit() in core.js sets their place and z-index) */
+.orbit { position: relative; isolation: isolate; perspective: 520px; padding: 22px 0 34px; }
+.orbit .logo { position: relative; z-index: 10; line-height: 1.15; animation: sway 9s ease-in-out infinite; }
+.menu-gems canvas { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; will-change: transform; }
+@keyframes sway { 0%, 100% { transform: rotateY(-20deg) rotateX(5deg); } 50% { transform: rotateY(20deg) rotateX(-5deg); } }
+@media (prefers-reduced-motion: reduce) { .orbit .logo { animation: none; } }
 .player { margin-top: 2px; }
 .menu-buttons { display: flex; flex-direction: column; align-items: stretch; gap: 12px; width: min(78vw, 300px); }
 .menu-buttons .btn.big { padding: 12px 0; }
@@ -91,6 +93,14 @@ html, body {
   display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 0;
   border-color: rgba(95, 224, 255, .45); box-shadow: 0 0 18px rgba(95, 224, 255, .18);
 }
+/* a faint tint, a different one for every mode */
+.btn.infinity, .btn.infinity:hover:not(:disabled) {
+  --mode: 95, 224, 255;
+  background: linear-gradient(100deg, rgba(var(--mode), .2), rgba(10, 14, 40, .45) 60%);
+}
+#btn-spin, #btn-spin-endless { --mode: 178, 140, 255; }
+#btn-comet, #btn-comet-endless { --mode: 255, 154, 60; }
+#btn-binary { --mode: 255, 122, 217; }
 .btn.infinity:hover:not(:disabled) { box-shadow: 0 0 26px rgba(95, 224, 255, .35); }
 .infinity-title { font-size: 1.15rem; display: flex; align-items: center; gap: 8px; }
 .infinity-sign { color: var(--accent2); font-size: 1.5rem; line-height: 1; text-shadow: 0 0 10px rgba(95, 224, 255, .7); }

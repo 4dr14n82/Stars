@@ -632,6 +632,37 @@
       r: Math.random() * 1.3 + 0.2, tw: Math.random() * Math.PI * 2, sp: 0.5 + Math.random() * 2,
     }));
   }
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)'); // the system setting: nothing moves in the menu
+  // Menu: the stars of all classes on a tilted ring around the logo. The far half is smaller, dimmer and behind the letters.
+  function moveOrbit() {
+    const gems = $('menu-gems').children;
+    const rx = Math.min(window.innerWidth * 0.41, 210);
+    const ry = rx * 0.34;
+    const turn = calm.matches ? 0.4 : S.time / 2600;
+    for (let i = 0; i < gems.length; i++) {
+      const a = turn + (i / gems.length) * Math.PI * 2;
+      const depth = Math.sin(a); // -1 far, 1 near
+      const x = Math.cos(a) * rx;
+      const y = depth * ry - Math.cos(a) * ry * 0.35;
+      const st = gems[i].style;
+      st.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${(0.78 + depth * 0.32).toFixed(3)})`;
+      st.opacity = (0.72 + depth * 0.28).toFixed(2);
+      st.zIndex = depth > 0 ? 20 : 1;
+    }
+  }
+  // Menu: the sky flies towards the player. Every star keeps its direction and comes closer until it leaves the screen.
+  function drawFlight(c, w, h) {
+    c.fillStyle = '#fff';
+    skyStars.forEach((s, i) => {
+      const z = 1 - ((s.tw / (Math.PI * 2) + S.time / 26000) % 1) * 0.92; // 1 far, 0.08 near
+      const x = w / 2 + (s.x - w / 2) * 0.55 / z;
+      const y = h * 0.4 + (s.y - h * 0.4) * 0.55 / z;
+      if (x < -5 || x > w + 5 || y < -5 || y > h + 5) return;
+      c.globalAlpha = Math.min(1, (1 - z) * 2.2) * (i % 3 ? 0.65 : 1);
+      c.beginPath(); c.arc(x, y, Math.min(2.6, s.r * 0.5 / z + 0.2), 0, Math.PI * 2); c.fill();
+    });
+    c.globalAlpha = 1;
+  }
   function drawSky() {
     const c = sky.getContext('2d');
     const d = sky.width / window.innerWidth;
@@ -650,6 +681,10 @@
       g.addColorStop(1, `rgba(${col},0)`);
       c.fillStyle = g;
       c.fillRect(0, 0, w, h);
+    }
+    if (S.screen === 'menu') {
+      moveOrbit();
+      if (!calm.matches) { drawFlight(c, w, h); return; }
     }
     const t = S.time / 1000;
     c.fillStyle = '#fff';
@@ -947,23 +982,22 @@
     }
     const box = $('classes');
     box.innerHTML = '';
-    S.cs = 72; S.dpr = 1;
+    S.cs = 72; S.dpr = 2;
     buildSprites();
-    // menu: one star of every class, bobbing out of step
+    // menu: one star of every class, circling the logo (moveOrbit)
     const gems = $('menu-gems');
     gems.innerHTML = '';
     CLASSES.forEach((cls, i) => {
       const cv = document.createElement('canvas');
-      cv.width = cv.height = 72;
-      cv.getContext('2d').drawImage(sprites[i], 0, 0);
-      cv.style.animationDelay = `${-i * 0.4}s`;
+      cv.width = cv.height = 144;
+      cv.getContext('2d').drawImage(sprites[i], 0, 0, 144, 144);
       gems.appendChild(cv);
     });
     CLASSES.forEach((cls, i) => {
       const fig = document.createElement('figure');
       const cv = document.createElement('canvas');
       cv.width = cv.height = 72;
-      cv.getContext('2d').drawImage(sprites[i], 0, 0);
+      cv.getContext('2d').drawImage(sprites[i], 0, 0, 72, 72);
       fig.appendChild(cv);
       const cap = document.createElement('figcaption');
       cap.textContent = `klasa ${cls.name}`;
