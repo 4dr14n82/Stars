@@ -583,22 +583,41 @@
       ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
-    ctx.save();
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+  }
+  // Combo texts lie on their own layer above the whole game screen, so the edge of the board does not cut them
+  // and the score bar does not cover them. The layer is hidden while there is nothing to show.
+  const popupCanvas = $('popups');
+  function drawPopups() {
+    popupCanvas.hidden = !popups.length;
+    if (!popups.length) return;
+    const cs = S.cs;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const c = popupCanvas.getContext('2d');
+    const w = Math.round(vw * S.dpr);
+    const h = Math.round(vh * S.dpr);
+    if (popupCanvas.width !== w || popupCanvas.height !== h) { popupCanvas.width = w; popupCanvas.height = h; }
+    c.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
+    c.clearRect(0, 0, vw, vh);
+    const at = boardCanvas.getBoundingClientRect();
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.lineJoin = 'round';
     for (const p of popups) {
       const t = p.life / p.max;
-      ctx.globalAlpha = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
       const sc = t < 0.15 ? ease.outBack(t / 0.15) : 1;
-      ctx.font = `900 ${Math.round(cs * p.size * sc)}px system-ui, sans-serif`;
-      const y = p.y - t * cs * 0.8;
-      ctx.lineWidth = cs * 0.08;
-      ctx.strokeStyle = 'rgba(5,8,22,0.85)';
-      ctx.strokeText(p.text, p.x, y);
-      ctx.fillStyle = p.color;
-      ctx.fillText(p.text, p.x, y);
+      if (sc <= 0) continue;
+      c.globalAlpha = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
+      c.font = `900 ${Math.round(cs * p.size * sc)}px system-ui, sans-serif`;
+      const half = Math.min(vw / 2, c.measureText(p.text).width / 2 + cs * 0.1); // the whole text stays on the screen
+      const x = Math.max(half, Math.min(vw - half, at.left + boardCanvas.clientLeft + p.x));
+      const y = Math.max(cs * p.size, at.top + boardCanvas.clientTop + p.y - t * cs * 0.8);
+      c.lineWidth = cs * 0.08;
+      c.strokeStyle = 'rgba(5,8,22,0.85)';
+      c.strokeText(p.text, x, y);
+      c.fillStyle = p.color;
+      c.fillText(p.text, x, y);
     }
-    ctx.restore();
   }
   let skyStars = [];
   function buildSky() {
@@ -1031,6 +1050,7 @@
     if (Stars.board3d) Stars.board3d.begin(calm.matches);
     m.render();
     if (Stars.board3d) Stars.board3d.end(calm.matches);
+    drawPopups();
   }
 
   function updateHUD() {

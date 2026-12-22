@@ -319,7 +319,8 @@
       gl.uniform1f(u.uTime, t % 1000);
       gl.uniform1f(u.uReach, 2.4);
       gl.uniform1f(u.uSharp, 0);
-      gl.uniform1f(u.uGlow, progress.blur ? 0.75 : 0.3); // the menu's blur switch turns the soft glow down
+      gl.uniform1f(u.uCalm, 0.92);
+      gl.uniform1f(u.uGlow, progress.blur ? 0.42 : 0.2); // the menu's blur switch turns the soft glow down
       for (const s of list) {
         G.setLook(gl, u, s.look);
         gl.uniform3fv(u.uAt, s.at);

@@ -262,3 +262,7 @@ Przegląd, co daje wyjście albo pauza (2026-12-14):
 - **Szum w shaderze:** hash z samego iloczynu współrzędnych dawał lustrzane wzory („twarze”) na kulach. Pomógł hash z mieszaniem
   osi (`dot(p, p.zyx + 31.32)`).
 - **WebGL na telefonie (Xperia 1 II):** menu ma 60 kl./s, najdłuższa klatka 17 ms. Płynności plansz i zużycia baterii nie zmierzono.
+- **Stare pliki po publikacji (2026-12-22):** GitHub Pages wysyła `max-age=600`, a `fetch()` w service workerze korzysta z pamięci
+  HTTP. Przez 10 minut po wydaniu nowy `index.html` działał ze starym `core.js` i WebGL się nie włączał. Samo `cache: 'no-cache'`
+  w workerze nie pomogło (próba z podmianą plików przy odświeżeniu dalej dawała stary skrypt). Pomógł numer wersji w adresie,
+  który dopisuje `pages.yml` przy publikacji (`core.js?v=…`); w repo i APK adresy są bez numeru.

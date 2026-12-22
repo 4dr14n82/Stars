@@ -241,6 +241,8 @@ svg.clock {
 /* the finished board with the WebGL effects (board3d.js) lies on the 2D one, which still takes the touches */
 #board-gl { display: none; position: absolute; top: 1px; border-radius: 17px; pointer-events: none; }
 .gl-board #board-gl { display: block; }
+#popups { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; }
+#popups[hidden] { display: none; }
 #board {
   display: block; border-radius: 18px; cursor: pointer;
   touch-action: none; /* otherwise mobile browsers turn a swipe into a scroll and cancel it */

@@ -5,6 +5,13 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-22
 
+### Spokojniejsza poświata i pewna aktualizacja w przeglądarce (`stars-v36`)
+
+- Gwiazdy przy włączonym rozmyciu są ciemniejsze i mają mniejszą poświatę, więc widać ich powierzchnię i nie męczą oczu.
+- Napisy kombosów są na pierwszym planie: nie chowają się już pod paskiem z punktami i nie ucina ich krawędź planszy.
+- Tuż po wydaniu nowej wersji przeglądarka mogła połączyć nowe pliki ze starymi, np. menu nie włączało WebGL. Teraz każde
+  wydanie ma własne adresy plików.
+
 ### Menu i plansze w WebGL (`stars-v35`)
 
 - Gwiazdy to żywe kule z ruchomą powierzchnią i promieniami, takie same w menu i na planszach wszystkich trybów. Klasy różnią

@@ -114,7 +114,7 @@
   // vUv is y up, the uploaded board is y down
   const BRIGHT_FS = `
     precision mediump float; varying vec2 vUv; uniform sampler2D uTex; uniform vec2 uPx;
-    vec4 at(vec2 o) { vec4 c = texture2D(uTex, vec2(vUv.x, 1.0 - vUv.y) + o * uPx); return c * smoothstep(0.62, 1.0, max(c.r, max(c.g, c.b))); }
+    vec4 at(vec2 o) { vec4 c = texture2D(uTex, vec2(vUv.x, 1.0 - vUv.y) + o * uPx); return c * smoothstep(0.9, 1.0, min(c.r, min(c.g, c.b)) * 0.6 + max(c.r, max(c.g, c.b)) * 0.4); }
     void main() { gl_FragColor = (at(vec2(-1.0, -1.0)) + at(vec2(1.0, -1.0)) + at(vec2(-1.0, 1.0)) + at(vec2(1.0, 1.0))) * 0.25; }`;
   const BLUR_FS = `
     precision mediump float; varying vec2 vUv; uniform sampler2D uTex; uniform vec2 uStep;
@@ -192,9 +192,10 @@
       const look = G.looks[i];
       const u = start(P.star, REACH / (look.size > 1 ? 1.1 : 1));
       G.setLook(gl, u, look);
-      gl.uniform1f(u.uGlow, glow ? 0.5 : 0.12);
+      gl.uniform1f(u.uGlow, glow ? 0.2 : 0.08);
       gl.uniform1f(u.uSharp, 1);
       gl.uniform1f(u.uDim, 1);
+      gl.uniform1f(u.uCalm, 0.82);
     } else if (i === HOLE) {
       start(P.hole, REACH);
     } else if (i < PLANET) {
@@ -299,7 +300,7 @@
       gl.activeTexture(gl.TEXTURE0);
       gl.uniform2f(u.uSize, w, h);
       gl.uniform1f(u.uCell, S.cs);
-      gl.uniform1f(u.uBloomAmt, progress.blur ? 0.6 : 0);
+      gl.uniform1f(u.uBloomAmt, progress.blur ? 0.35 : 0);
       waves.fill(0);
       // the newest rings; small ones (a cracked dwarf) are too weak to bend anything
       if (!still) {

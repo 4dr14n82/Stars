@@ -18,14 +18,14 @@
   // vUv: the star's disc has radius 1; everything fades out before uReach. Output is premultiplied.
   const STAR_FS = `
     precision highp float;
-    varying vec2 vUv; uniform float uTime, uRays, uGlow, uSeed, uDim, uReach, uSharp; uniform vec3 uColor, uLight, uDark;
+    varying vec2 vUv; uniform float uTime, uRays, uGlow, uSeed, uDim, uReach, uSharp, uCalm; uniform vec3 uColor, uLight, uDark;
     ${NOISE}
     void main() {
       float r = length(vUv);
       float edge = max(r - 0.97, 0.0);
       float ang = atan(vUv.x, vUv.y) + sin(uTime * 0.4 + uSeed) * 0.12;
       float ray = uRays > 0.5 ? pow(0.5 + 0.5 * cos(ang * uRays), 7.0) : 0.0;
-      float halo = exp(-edge * 5.5) * uGlow + ray * exp(-edge * mix(3.4, 2.2, uSharp)) * mix(0.85, 1.15, uSharp);
+      float halo = exp(-edge * 5.5) * uGlow + ray * exp(-edge * mix(3.4, 2.2, uSharp)) * mix(0.7, 0.85, uSharp);
       halo *= smoothstep(uReach, uReach * 0.62, r) * (0.9 + 0.2 * noise(vec3(vUv * 3.0, uTime + uSeed)));
       halo = min(halo, 1.0);
       vec4 col = vec4(mix(uColor, uLight, exp(-edge * 9.0)) * halo, halo * mix(0.55, 0.8, uSharp));
@@ -39,7 +39,7 @@
         body = mix(body, uLight, smoothstep(0.5, 0.78, boil));
         body *= 0.42 + 0.75 * pow(max(n.z, 0.0), 0.55); // darker limb
         body += uLight * 0.35 * pow(max(dot(n, normalize(vec3(-0.45, 0.55, 0.75))), 0.0), 9.0);
-        col = mix(col, vec4(body, 1.0), smoothstep(1.03, 0.97, r));
+        col = mix(col, vec4(body * uCalm, 1.0), smoothstep(1.03, 0.97, r)); // uCalm: how bright the disc is
       }
       gl_FragColor = col * uDim;
     }`;
