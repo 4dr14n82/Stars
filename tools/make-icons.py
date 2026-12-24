@@ -52,10 +52,9 @@ DRAW = r"""([size, radius, what]) => {
   }
   if (what !== 'sky') {
     const REACH = 2.6;
-    // on a small icon the rays must be longer and pointed, or the star looks like a moon
+    // on a small icon the rays must be even, longer and pointed, or the star looks like a moon
     const swap = (src, a, b) => { if (!src.includes(a)) throw new Error('STAR_FS changed: ' + a); return src.replace(a, b); };
-    let fs = swap(G.STAR_FS, 'cos(ang * uRays), 7.0)', 'cos(ang * uRays), 2.6 + edge * 13.0)');
-    fs = swap(fs, 'ray * exp(-edge * mix(3.4, 2.2, uSharp)) * mix(0.7, 0.85, uSharp)', 'ray * exp(-edge * 1.0) * 1.5');
+    let fs = swap(G.STAR_FS, '? flare(ang, edge)', '? pow(0.5 + 0.5 * cos(ang * uRays), 2.6 + edge * 13.0) * exp(-edge * 1.0) * 1.5');
     fs = swap(fs, 'body *= 0.42 + 0.75 * pow(max(n.z, 0.0), 0.55);', 'body *= 0.8 + 0.35 * pow(max(n.z, 0.0), 0.55); body = mix(body, uLight, 0.75 * pow(1.0 - n.z, 4.0));'); // no dark ring
     fs = swap(fs, 'gl_FragColor = col * uDim;', 'col = min(col, 1.0); col.a = max(col.a, max(col.r, max(col.g, col.b))); gl_FragColor = col;'); // a PNG cannot hold light without alpha
     const star = G.program(gl, 'attribute vec2 aPos; varying vec2 vUv; uniform float uReach, uSize; void main() { vUv = aPos * uReach; gl_Position = vec4(aPos * uReach * uSize, 0.0, 1.0); }', fs);

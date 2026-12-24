@@ -3,6 +3,16 @@
 Zmiany w grze Stars, od najnowszych. Wnioski z symulacji i testów są w [FINDINGS.md](FINDINGS.md), plany w [ROADMAP.md](ROADMAP.md).
 W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
+## 2026-12-24
+
+### Wyraźniejsze kolory gwiazd i żywe promienie (`stars-v40`)
+
+- Żółta i pomarańczowa gwiazda nie zlewają się już ze sobą: żółta jest jaśniejsza i nie ma pomarańczowobrązowych plam,
+  a pomarańczowa jest głębsza. Czerwona jest chłodniejsza, żeby pomarańczowa się do niej nie zbliżyła. Zmiana działa we wszystkich
+  trybach, z WebGL i bez.
+- Promienie gwiazd w WebGL nie są już równe: każdy ma własną długość, grubość i nachylenie i powoli faluje. Liczba promieni
+  dalej odróżnia klasy.
+
 ## 2026-12-22
 
 ### Poprawki po przeglądzie kodu (`stars-v39`)

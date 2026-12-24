@@ -279,3 +279,15 @@ Przegląd, co daje wyjście albo pauza (2026-12-14):
   Okno „Brak ruchów” pojawia się dopiero po udanym ruchu, więc gra stała. Pilnuje tego `tools/board-test.js`.
 - Długi czas klatki nie znaczy, że jest za dużo pikseli: telefon oszczędzający energię pokazuje 30 klatek na sekundę niezależnie od
   rozdzielczości. Dlatego gra sprawdza, czy niższa rozdzielczość coś dała, i jeśli nie, wraca do pełnej.
+
+### Kolory gwiazd w WebGL (2026-12-24)
+
+- W WebGL wszystkie klasy to kule, więc kolor znaczy więcej niż w 2D, gdzie pomagają kształt i litera. Liczy się średni kolor kuli
+  razem z ciemnymi plamami: żółta (`#ffd23f`) miała plamy `#b77a00`, czyli pomarańczowe. Odległość w OKLab (×100) między żółtą
+  a pomarańczową wzrosła z 9,6 do 17,0 (w 2D z 6,5 do 13,8).
+- Sama głębsza pomarańczowa zbliżała się do czerwonej (z 10,6 do 7,6), dlatego czerwona też się przesunęła i ta para ma dalej 10,6.
+  To teraz najbliższe dwa kolory na planszy; pomaga to, że czerwona jest większa i nie ma promieni.
+- Kolory mierz, gdy plansza stoi (`S.busy` = false). Zrzut w trakcie spadania zaniżał wyniki.
+- Wygięcie promieni trzeba liczyć w kącie, a nie w części wycinka: przy 3–5 promieniach wycinek jest szeroki i wychodziły macki.
+- Na telefonie (Xperia 1 II, v40) nowe promienie nie kosztują płynności: 60 kl./s w menu i na stojącej planszy, najdłuższa klatka 17 ms
+  (po 5 s pomiaru, przy wyłączonym rozmyciu).

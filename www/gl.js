@@ -22,12 +22,22 @@
     precision highp float;
     varying vec2 vUv; uniform float uTime, uRays, uGlow, uSeed, uDim, uReach, uSharp, uCalm; uniform vec3 uColor, uLight, uDark;
     ${NOISE}
+    // Streams of gas: each ray leans, stretches and thins on its own and changes slowly. It never leaves its sector, so
+    // the number of rays stays readable.
+    float flare(float ang, float edge) {
+      float at = ang * uRays / 6.2831853 + (noise(vec3(vUv * 1.4 + 20.0, uTime * 0.35 + uSeed)) - 0.5) * min(edge, 0.6) * min(uRays * 0.13, 1.0);
+      float k = mod(floor(at + 0.5), uRays) * 7.37 + uSeed;
+      float lean = noise(vec3(k, 3.5, uTime * 0.22)) - 0.5, len = noise(vec3(k, 11.5, uTime * 0.4)), thin = noise(vec3(k, 23.5, uTime * 0.3));
+      float d = clamp(fract(at + 0.5) - 0.5 - lean * 0.5, -0.5, 0.5);
+      float flow = 0.65 + 0.7 * noise(vec3(k + d * 3.0, edge * 5.0 - uTime * 0.9, 31.5));
+      return pow(0.5 + 0.5 * cos(d * 6.2831853), mix(4.0, 12.0, thin)) * exp(-edge * mix(3.4, 2.2, uSharp) * mix(1.9, 0.45, len)) * mix(0.7, 0.85, uSharp) * flow;
+    }
     void main() {
       float r = length(vUv);
       float edge = max(r - 0.97, 0.0);
       float ang = atan(vUv.x, vUv.y) + sin(uTime * 0.4 + uSeed) * 0.12;
-      float ray = uRays > 0.5 ? pow(0.5 + 0.5 * cos(ang * uRays), 7.0) : 0.0;
-      float halo = exp(-edge * 5.5) * uGlow + ray * exp(-edge * mix(3.4, 2.2, uSharp)) * mix(0.7, 0.85, uSharp);
+      float ray = uRays > 0.5 ? flare(ang, edge) : 0.0;
+      float halo = exp(-edge * 5.5) * uGlow + ray;
       halo *= smoothstep(uReach, uReach * 0.62, r) * (0.9 + 0.2 * noise(vec3(vUv * 3.0, uTime + uSeed)));
       halo = min(halo, 1.0);
       vec4 col = vec4(mix(uColor, uLight, exp(-edge * 9.0)) * halo, halo * mix(0.55, 0.8, uSharp));

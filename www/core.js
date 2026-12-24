@@ -12,10 +12,10 @@
   // Stylised spectral classes. Order matters: early levels use only the first 5,
   // so those are the most distinct colours and shapes.
   const CLASSES = [
-    { name: 'G', color: '#ffd23f', light: '#fff7c9', dark: '#b77a00', shape: 'star5' },
-    { name: 'M', color: '#ff5a4e', light: '#ffc9bf', dark: '#9a150c', shape: 'giant' },
+    { name: 'G', color: '#ffe03a', light: '#fffbd0', dark: '#c79a00', shape: 'star5' },
+    { name: 'M', color: '#ff3b4a', light: '#ffb0b0', dark: '#8c0820', shape: 'giant' },
     { name: 'O', color: '#5b8cff', light: '#dbe6ff', dark: '#1c39a8', shape: 'star6' },
-    { name: 'K', color: '#ff9a3c', light: '#ffe0bd', dark: '#a84f00', shape: 'sun' },
+    { name: 'K', color: '#ff7d1a', light: '#ffb878', dark: '#b04000', shape: 'sun' },
     { name: 'B', color: '#5fe0ff', light: '#dcfaff', dark: '#087fa3', shape: 'sparkle' },
     { name: 'A', color: '#e6e9ff', light: '#ffffff', dark: '#7e86c2', shape: 'orb' },
     { name: 'F', color: '#ff7ad9', light: '#ffd6f3', dark: '#a3227f', shape: 'star8' },
