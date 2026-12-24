@@ -1462,7 +1462,56 @@
     return binaryCollides(board, piece);
   }
 
+  // ---------- the save as text ----------
+  // Moves the progress to another device or app. A code can come from anyone, so reading it builds a clean save
+  // field by field; settings of the device (sound, blur, WebGL) stay out. The dots show a code cut in half.
+  const NAME_MAX = 16;
+  const cleanName = (v) => String(v).replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
+  function cleanSave(raw) {
+    const obj = (v) => (v && typeof v === 'object' ? v : {});
+    const num = (v, max = 1e9) => (Number.isFinite(v) ? Math.min(max, Math.max(0, Math.floor(v))) : 0);
+    const fields = (v, names) => Object.fromEntries(names.map((k) => [k, num(obj(v)[k])]));
+    const map = (v, count) => {
+      const m = obj(v);
+      const out = { unlocked: Math.max(1, num(m.unlocked, count)), stars: {}, best: {}, carry: {} };
+      for (let n = 1; n <= count; n++) {
+        if (num(obj(m.stars)[n])) out.stars[n] = num(m.stars[n], 3);
+        if (num(obj(m.best)[n])) out.best[n] = num(m.best[n]);
+        const list = obj(m.carry)[n];
+        const kept = (Array.isArray(list) ? list : []).slice(0, SIZE * SIZE)
+          .filter((g) => g && [PULSAR, NEUTRON, HOLE].includes(g.special))
+          .map((g) => ({ special: g.special, type: g.special === HOLE ? -1 : num(g.type, 6), orient: ['h', 'v'].includes(g.orient) ? g.orient : null }));
+        if (kept.length) out.carry[n] = kept;
+      }
+      return out;
+    };
+    const p = obj(raw);
+    const duels = Object.keys(DUEL_LEVELS);
+    const out = {
+      ...map(p, LEVEL_COUNT), spinLevels: map(p.spinLevels, SPIN_LEVEL_COUNT), cometLevels: map(p.cometLevels, COMET_LEVEL_COUNT),
+      infinity: fields(p.infinity, ['best', 'wave']), spin: fields(p.spin, ['best', 'wave']),
+      cometEndless: fields(p.cometEndless, ['best', 'row']), binary: fields(p.binary, ['best']),
+      duel: { won: fields(obj(p.duel).won, duels), lost: fields(obj(p.duel).lost, duels) },
+    };
+    if (typeof p.name === 'string') out.name = cleanName(p.name);
+    return out;
+  }
+  function packSave(save) {
+    const bytes = new TextEncoder().encode(JSON.stringify(cleanSave(save)));
+    return `STARS1.${btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''))}.`;
+  }
+  // The save from a code (also with other text around it or broken into lines), or null when it is not whole.
+  function unpackSave(text) {
+    const m = /STARS1\.([A-Za-z0-9+/=]+)\./.exec(String(text).replace(/\s+/g, ''));
+    if (!m) return null;
+    try {
+      const raw = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1]), (ch) => ch.charCodeAt(0))));
+      return raw && raw.unlocked >= 1 ? cleanSave(raw) : null;
+    } catch { return null; }
+  }
+
   const api = {
+    NAME_MAX, cleanName, packSave, unpackSave,
     SIZE, LEVEL_COUNT, SPIN_LEVEL_COUNT, SECONDS_PER_MOVE, PULSAR, NEUTRON, HOLE, DWARF, DWARF_TYPE, DWARF_HP,
     PLANET, PLANET_TYPE, PLANET_LOOKS,
     mulberry32, makeGem, makeDwarf, makePlanet, isObstacle, key, rc, inside,

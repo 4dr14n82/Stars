@@ -5,6 +5,12 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-24
 
+### Przenoszenie zapisu i polityka prywatności (`stars-v41`)
+
+- „Jak grać” → „Przenieś zapis”: kod z całym postępem, rekordami i imieniem, który wczytuje się na innym telefonie albo w innej
+  wersji gry. Przed zastąpieniem gra pokazuje oba zapisy. Ustawienia dźwięku, rozmycia i WebGL zostają takie, jak na danym urządzeniu.
+- Link do polityki prywatności w oknie „Jak grać”.
+
 ### Wyraźniejsze kolory gwiazd i żywe promienie (`stars-v40`)
 
 - Żółta i pomarańczowa gwiazda nie zlewają się już ze sobą: żółta jest jaśniejsza i nie ma pomarańczowobrązowych plam,

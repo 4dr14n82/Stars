@@ -31,18 +31,21 @@ Interfejs gry, README, ROADMAP, CHANGELOG, FINDINGS i komunikaty commitów są p
 npm run serve          # gra na http://localhost:8080
 npm run balance        # symulacja: jak często losowy gracz przechodzi każdy poziom
 npm run apk            # buduje stars-debug.apk (Android SDK + JDK 21)
+npm run aab            # buduje stars-release.aab do Google Play (klucz z android/keystore.properties, poza repo)
 npm run install-phone  # adb install na podłączony telefon
 ```
 
 Repo nie ma frameworka testów. Logikę trybu Binary sprawdza `node tools/binary-test.js` (czyta `www/logic.js`),
 a poziomy komputera w pojedynku `node tools/duel-sim.js`. Comet bez końca, sekundy za kaskady i dosypywanie gwiazd sprawdza
-`node tools/comet-test.js`, plansze na starcie poziomu `node tools/board-test.js`, zapis w tle, błędy serwera i wolny ekran
+`node tools/comet-test.js`, plansze na starcie poziomu `node tools/board-test.js`, kod do przenoszenia zapisu `node tools/save-test.js`, zapis w tle, błędy serwera i wolny ekran
 `python3 tools/browser-test.py` (Playwright, ok. 10 s), a okna końca gry w każdym trybie `python3 tools/end-screens-test.py` (Playwright, ok. 20 s).
 Resztę logiki sprawdzaj skryptem w Node, który wczytuje `www/logic.js`. Grę sprawdzaj w przeglądarce
 na wąskim, pionowym ekranie, bo to gra na telefon.
 
 ## Zasady przy zmianach
 
+- **Zapis:** nowe pole postępu dopisz też do `cleanSave` w `www/logic.js`, bo inaczej zginie przy przenoszeniu kodem.
+- **Prywatność:** gra niczego nie wysyła. Zanim zacznie (np. ranking), zmień `www/privacy.html` i ankietę „Bezpieczeństwo danych” w Google Play.
 - **Service worker:** po każdej zmianie plików w `www/` podbij `VERSION` w `www/sw.js`. Nowy plik, który ma działać offline,
   dopisz do listy `FILES`.
 - **Pomoc w grze:** zmiana zasad, przycisku albo ustawienia wymaga poprawki w oknie „Jak grać” (`#howto` w `www/index.html`),
@@ -54,7 +57,7 @@ na wąskim, pionowym ekranie, bo to gra na telefon.
 - **Wersja APK** bierze się z `VERSION` w `www/sw.js` (`android/app/build.gradle`), więc nie zmieniaj jej osobno ani formatu `stars-vN`.
 - **Android:** po zmianie w `www/` uruchom `npm run sync` przed budowaniem. Nie edytuj
   `android/app/src/main/assets/public/`, bo to kopia generowana z `www/`.
-- **Pliki generowane** (`*.apk`, katalogi build Androida, `node_modules/`) są w `.gitignore` i nie trafiają do repo.
+- **Pliki generowane** (`*.apk`, `*.aab`, katalogi build Androida, `node_modules/`) są w `.gitignore` i nie trafiają do repo.
 
 ## Git
 

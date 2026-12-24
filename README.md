@@ -83,6 +83,9 @@ przejdziony poziom to złota (3 gwiazdki), niebieska (2) albo czerwona gwiazda (
 wypalone. W menu można wyłączyć poświatę („Rozmycie”) i całe WebGL; wtedy, tak jak na urządzeniu bez WebGL, gra rysuje się w 2D.
 Gdy urządzenie nie nadąża, gra sama obniża rozdzielczość. Zasady wszystkich trybów są też w grze, w oknie „Jak grać”.
 
+**Zapis gry:** postęp jest tylko na urządzeniu. „Jak grać” → „Przenieś zapis” daje kod, który wczytuje się na innym telefonie albo
+w innej wersji gry (np. z Google Play zamiast APK).
+
 ## Struktura
 
 | Ścieżka | Zawartość |
@@ -100,6 +103,7 @@ Gdy urządzenie nie nadąża, gra sama obniża rozdzielczość. Zasady wszystkic
 | `www/binary.js` | tryb Binary |
 | `www/duel.js` | pojedynek w Binary: plansza komputera i ataki |
 | `www/index.html`, `www/style.css` | menu, mapa poziomów, HUD, okna |
+| `www/privacy.html` | polityka prywatności (strona dla Google Play) |
 | `www/manifest.webmanifest`, `www/sw.js` | PWA: instalacja z przeglądarki, gra offline |
 | `android/` | projekt Androida (Capacitor) |
 | `tools/balance.js` | symulacja do strojenia trudności poziomów |
@@ -107,6 +111,7 @@ Gdy urządzenie nie nadąża, gra sama obniża rozdzielczość. Zasady wszystkic
 | `tools/board-test.js` | testy plansz na starcie poziomu (zawsze jest ruch, także z bonusami): `node tools/board-test.js` |
 | `tools/browser-test.py` | testy w przeglądarce: błąd serwera, tło, zły obraz, wolny ekran: `python3 tools/browser-test.py` |
 | `tools/comet-test.js` | testy zasad Comet bez końca, sekund za kaskady i dosypywania gwiazd: `node tools/comet-test.js` |
+| `tools/save-test.js` | testy kodu do przenoszenia zapisu: `node tools/save-test.js` |
 | `tools/end-screens-test.py` | okna końca gry w każdym trybie, w przeglądarce (Playwright): `python3 tools/end-screens-test.py` |
 | `tools/duel-sim.js` | symulacja pojedynków: poziomy komputera przeciw sobie |
 | `tools/phone-save.py` | zapis gry na telefonie przez adb (APK debug): `backup PLIK`, `unlock` (wszystkie poziomy), `restore PLIK` |
@@ -136,6 +141,26 @@ npm run install-phone
 ```
 
 Budowanie APK wymaga Android SDK i JDK 21 (ścieżka do JDK jest ustawiona w skrypcie `apk` w `package.json`).
+
+### Paczka do Google Play
+
+`npm run aab` tworzy `stars-release.aab`. Klucz do podpisu i plik z hasłem nie trafiają do repo. Klucz tworzy się raz:
+
+```bash
+mkdir -p ~/klucze
+keytool -genkeypair -keystore ~/klucze/stars-upload.jks -alias stars -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Potem w `android/keystore.properties` (jest w `.gitignore`):
+
+```properties
+storeFile=/home/<użytkownik>/klucze/stars-upload.jks
+storePassword=<hasło>
+keyAlias=stars
+```
+
+Bez tego pliku paczka powstaje, ale bez podpisu, więc sklep jej nie przyjmie. Każda paczka wysłana do sklepu musi mieć wyższy
+numer wersji, czyli `VERSION` w `www/sw.js`.
 
 Po zmianie celów punktowych albo punktacji uruchom `npm run balance`. Pokazuje, jak często każdy poziom przechodzi gracz wykonujący
 losowe ruchy i gracz, który patrzy jeden ruch do przodu i celuje w przeszkody. Poziomy na czas liczy jako 1 ruch na 3 s, a przy

@@ -61,11 +61,17 @@
 
 - Poziomy na czas: sprawdzić na ludziach, czy krótszy start z sekundami za kaskady gra się lepiej niż stały czas.
 
-- Ranking graczy online. Imię już jest, ale ranking wymaga serwera (np. darmowy plan Firebase lub Supabase) i ochrony
-  przed oszukiwaniem wyników. Postęp i rekordy są w `localStorage`, więc każdy może je zmienić (tak działa też
-  `tools/phone-save.py`). Serwer nie może ufać wynikowi przysłanemu z telefonu: gra powinna wysyłać ziarno losowania
-  planszy i listę ruchów, a serwer odtwarzać partię logiką z `www/logic.js` (działa w Node) i dopiero wtedy przyjmować
-  wynik. Wymaga to losowania z ziarna (`mulberry32`) zamiast `Math.random` w rozgrywce, a na poziomach na czas
-  także czasów ruchów. Sama pauza nie da przewagi, bo plansza jest wtedy zasłonięta. Restart poziomu w kółko
-  (szukanie łatwej planszy) przy rankingu trzeba ograniczyć, np. stałym ziarnem dnia albo poziomu.
+- Ranking graczy online, na początek jako **wyzwanie dnia w Infinity**: wszyscy dostają tego dnia tę samą planszę i 20 ruchów
+  na start, a tabela pokazuje najlepsze wyniki dnia. Infinity nie ma limitu czasu, więc do sprawdzenia partii wystarczą ruchy,
+  a wspólna plansza sprawia, że restart w poszukiwaniu łatwiejszej nic nie daje. Kolejność prac:
+  1. Przenieść liczenie tury (punkty, kaskady, bonusy, fale) z `www/board.js` do `www/logic.js`, żeby dało się odtworzyć partię w Node.
+  2. Losować planszę i nowe gwiazdy z ziarna dnia (`mulberry32`) zamiast `Math.random`; funkcje w `www/logic.js` już przyjmują
+     własne losowanie. Te dwa kroki nie wymagają serwera.
+  3. Serwer: gra wysyła imię, losowy identyfikator i listę ruchów, a serwer odtwarza partię i sam liczy wynik. Nie może ufać
+     wynikowi z telefonu, bo zapis w `localStorage` każdy może zmienić. Kandydat: Cloudflare Workers z bazą D1; najpierw sprawdzić,
+     czy odtworzenie długiej partii mieści się w limitach darmowego planu. Konto zakłada właściciel gry.
+  4. Tabela dnia z miejscem gracza. Bez internetu wynik czeka na wysłanie.
+  5. Imiona są publiczne: zgoda gracza, limit długości, filtr wulgaryzmów i usuwanie wpisu.
+
+  Bota, który sam szuka najlepszych ruchów, to nie zatrzyma. Ranking poziomów na czas wymagałby także czasów ruchów.
 - Wydanie w Google Play (jednorazowo 25 USD) albo w App Store (99 USD rocznie i Mac do budowania).

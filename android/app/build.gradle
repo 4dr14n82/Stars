@@ -10,6 +10,12 @@ def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 // the app has the number of the web version: VERSION in www/sw.js
 def gameVersion = (file('../../www/sw.js').text =~ /'stars-v(\d+)'/)[0][1].toInteger()
 
+// The key for Google Play stays outside the repository: android/keystore.properties (ignored by git) says where it is.
+// Without that file the release build is not signed.
+def keyFile = rootProject.file('keystore.properties')
+def key = new Properties()
+if (keyFile.exists()) keyFile.withReader('UTF-8') { key.load(it) }
+
 android {
     namespace = "app.stars.game"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -25,8 +31,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (keyFile.exists()) {
+            play {
+                storeFile file(key.storeFile)
+                storePassword key.storePassword
+                keyAlias key.keyAlias
+                keyPassword key.keyPassword ?: key.storePassword
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName('play')
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

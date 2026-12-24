@@ -26,7 +26,7 @@ jobs:
       # a broken game is not published
       - run: |
           for f in www/*.js; do node --check "$f"; done
-          node tools/board-test.js && node tools/binary-test.js && node tools/comet-test.js
+          node tools/board-test.js && node tools/binary-test.js && node tools/comet-test.js && node tools/save-test.js
       # new addresses for scripts and styles in every release: browsers keep files for 10 minutes and would mix old and new ones
       - run: sed -i -E "s/(src|href)=\"([a-z0-9-]+\.(js|css))\"/\1=\"\2?v=${GITHUB_SHA::8}\"/" www/index.html
       - uses: actions/configure-pages@v6

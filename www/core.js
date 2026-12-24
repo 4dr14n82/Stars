@@ -862,7 +862,6 @@
     endless.textContent = recText(progress.spin);
   }
   // ---------- player name (stored on the device only) ----------
-  const NAME_MAX = 16;
   function syncName() {
     const btn = $('btn-name');
     btn.hidden = progress.name === undefined;
@@ -870,7 +869,7 @@
   }
   function askName(then) {
     modal(progress.name ? 'Zmień imię' : 'Jak masz na imię?',
-      `<input id="name-input" class="name-input" type="text" maxlength="${NAME_MAX}" autocomplete="nickname"
+      `<input id="name-input" class="name-input" type="text" maxlength="${L.NAME_MAX}" autocomplete="nickname"
         enterkeyhint="done" placeholder="Twoje imię" value="${escapeHtml(progress.name || '')}">`,
       [
         { label: progress.name === undefined ? 'Pomiń' : 'Anuluj', cls: 'ghost', onClick: () => {
@@ -878,9 +877,7 @@
           if (then) then();
         } },
         { label: 'OK', cls: 'primary', onClick: () => {
-          // strip control characters and squeeze spaces
-          const v = $('name-input').value.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
-          progress.name = v;
+          progress.name = L.cleanName($('name-input').value);
           saveProgress();
           syncName();
           if (then) then();
@@ -893,6 +890,45 @@
   }
   $('btn-name').addEventListener('click', () => { sfx.select(); askName(); });
   syncName();
+  // ---------- moving the save (a code made and read by logic.js) ----------
+  const allStars = (p) => [p, p.spinLevels, p.cometLevels].reduce((sum, m) => sum + Object.values(m.stars).reduce((a, n) => a + n, 0), 0);
+  function openSave() {
+    modal('Zapis gry', 'Kod przenosi cały postęp na inny telefon albo do innej wersji gry. Skopiuj go tutaj i wczytaj tam.', [
+      { label: 'Skopiuj kod', cls: 'primary', onClick: copySave },
+      { label: 'Wczytaj kod', cls: 'ghost', onClick: () => askSave() },
+      { label: 'Zamknij', cls: 'ghost' },
+    ]);
+  }
+  async function copySave() {
+    const code = L.packSave(progress);
+    let copied = true;
+    try { await navigator.clipboard.writeText(code); } catch { copied = false; }
+    modal(copied ? 'Kod skopiowany' : 'Skopiuj ten kod',
+      (copied ? 'Wklej go w wiadomości do siebie albo od razu w drugiej grze.' : 'Przytrzymaj tekst i wybierz „Kopiuj”.') +
+      `<textarea id="save-code" class="name-input save-code" readonly>${code}</textarea>`, [{ label: 'OK', cls: 'primary' }]);
+    if (!copied) $('save-code').select();
+  }
+  function askSave(note = 'Wklej kod z drugiej gry.') {
+    modal('Wczytaj kod', `${note}<textarea id="save-code" class="name-input save-code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="STARS1…"></textarea>`, [
+      { label: 'Anuluj', cls: 'ghost' },
+      { label: 'Dalej', cls: 'primary', onClick: () => {
+        const save = L.unpackSave($('save-code').value);
+        if (!save) { askSave('<b>Ten kod jest niepełny albo uszkodzony.</b> Skopiuj go jeszcze raz w całości.'); return; }
+        const line = (p) => `poziom <b>${p.unlocked}</b>, gwiazdki <b>${allStars(p)}</b>`;
+        modal('Zastąpić zapis?', `Teraz: ${line(progress)}<br>Z kodu: ${line(save)}<br><br>Obecny postęp i rekordy na tym urządzeniu znikną.`, [
+          { label: 'Anuluj', cls: 'ghost' },
+          { label: 'Zastąp', cls: 'primary', onClick: () => {
+            const { sound, blur, webgl } = progress; // settings of this device stay
+            for (const k of Object.keys(progress)) delete progress[k];
+            Object.assign(progress, save, { sound, blur, webgl });
+            saveProgress();
+            location.reload();
+          } },
+        ]);
+      } },
+    ]);
+  }
+  $('btn-save').addEventListener('click', () => { sfx.select(); showHowto(false); openSave(); });
   // ---------- buttons ----------
   $('btn-play').addEventListener('click', () => {
     ac(); sfx.select();

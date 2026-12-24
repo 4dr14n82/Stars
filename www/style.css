@@ -127,6 +127,10 @@ body { transition: opacity .25s; }
   background: rgba(10, 14, 40, .7); border: 1px solid rgba(140, 160, 255, .45); border-radius: 12px; outline: none;
 }
 .name-input:focus { border-color: rgba(255, 210, 90, .9); box-shadow: 0 0 14px rgba(255, 200, 60, .35); }
+.save-code { height: 96px; margin-top: 12px; resize: none; font: .8rem/1.35 monospace; text-align: left; word-break: break-all; user-select: text; -webkit-user-select: text; }
+.howto .save-open { margin-top: 10px; }
+.howto .privacy { margin-top: 16px; }
+.howto .privacy a { color: var(--accent2); }
 .modal-card.howto {
   width: min(92vw, 560px); max-height: 88vh; overflow-y: auto; overscroll-behavior: contain;
   text-align: left; padding: 20px 22px;
