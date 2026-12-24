@@ -19,6 +19,7 @@ Ten sam katalog `www/` trafia do APK na Androida (Capacitor 9) i na GitHub Pages
   `www/menu3d.js`: niebo, menu, mapa i ramka gry, `www/modal3d.js`: okna, `www/board3d.js`: figury i efekty plansz. Nowa figura
   potrzebuje obu wersji, a HTML zostaje pod spodem i daje układ, teksty i dotyk.
 - Ikony (`www/icons/`, `mipmap-*` i `splash.png` Androida) rysuje shaderem gwiazdy `python3 tools/make-icons.py`. Nie edytuj ich ręcznie.
+- `store/` to opis i obrazy do Google Play. Po zmianie wyglądu albo trybów popraw `store/opis.md` i uruchom `python3 tools/make-store.py`.
 - Do debugowania w przeglądarce służy `window.__starsDebug()`, który zwraca stan gry (plansza, wynik, ruchy, `L` = logika).
 
 ## Język

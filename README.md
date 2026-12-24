@@ -114,6 +114,7 @@ w innej wersji gry (np. z Google Play zamiast APK).
 | `tools/save-test.js` | testy kodu do przenoszenia zapisu: `node tools/save-test.js` |
 | `tools/end-screens-test.py` | okna końca gry w każdym trybie, w przeglądarce (Playwright): `python3 tools/end-screens-test.py` |
 | `tools/duel-sim.js` | symulacja pojedynków: poziomy komputera przeciw sobie |
+| `store/` | opis i obrazy na stronę gry w Google Play; obrazy robi `python3 tools/make-store.py` |
 | `tools/phone-save.py` | zapis gry na telefonie przez adb (APK debug): `backup PLIK`, `unlock` (wszystkie poziomy), `restore PLIK` |
 
 ## Zagraj

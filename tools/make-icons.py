@@ -125,4 +125,5 @@ def main():
         magick('-size', f'{w}x{h}', f'xc:{NIGHT}', '(', star, '-resize', f'{min(w, h) // 2}x', ')', '-gravity', 'center', '-composite', '-strip', path)
 
 
-main()
+if __name__ == '__main__':
+    main()
