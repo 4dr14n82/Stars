@@ -294,8 +294,8 @@ Przegląd, co daje wyjście albo pauza (2026-12-14):
 
 ### Wstęgi zamiast promieni na iPhonie (2026-12-25)
 
-- Zgłoszenie: Chrome na iPhonie, v41, na jednym z dwóch telefonów. Najbardziej prawdopodobna przyczyna: `cos` na GPU Apple schodzi odrobinę poniżej −1,
+- Zgłoszenie: Chrome na iPhonie, v41, na jednym z dwóch telefonów. Przyczyna (wartości na samym GPU nie zmierzono): `cos` na GPU Apple schodzi odrobinę poniżej −1,
   `pow` z ujemnej liczby daje NaN, a `min(NaN, 1.0)` daje 1, czyli pełną jasność bez zanikania. Wymuszenie jasnej wartości
-  w tych samych pikselach w Chromium dało ten sam obraz. Na samym iPhonie poprawki jeszcze nie sprawdzono.
+  w tych samych pikselach w Chromium dało ten sam obraz. Po poprawce (v43) wstęgi zniknęły także na tym iPhonie.
 - W shaderach podstawa `pow` nie może być ujemna: kwadrat przez `sq()`, fala z `cos` przez `wave()` (oba w `NOISE`, `www/gl.js`),
   reszta przez `max(…, 0.0)`. Chromium i drugi iPhone tego błędu nie pokazują.
