@@ -5,6 +5,10 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-25
 
+### Numer wersji w grze (`stars-v43`)
+
+- Na dole okna „Jak grać” jest numer wersji gry.
+
 ### Promienie gwiazd na iPhonie (`stars-v42`)
 
 - Na iPhonie z gwiazd wychodziły długie, powyginane wstęgi ucięte na końcach. Promienie wyglądają teraz tak jak na Androidzie.

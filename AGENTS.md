@@ -47,7 +47,8 @@ na wąskim, pionowym ekranie, bo to gra na telefon.
 
 - **Zapis:** nowe pole postępu dopisz też do `cleanSave` w `www/logic.js`, bo inaczej zginie przy przenoszeniu kodem.
 - **Prywatność:** gra niczego nie wysyła. Zanim zacznie (np. ranking), zmień `www/privacy.html` i ankietę „Bezpieczeństwo danych” w Google Play.
-- **Service worker:** po każdej zmianie plików w `www/` podbij `VERSION` w `www/sw.js`. Nowy plik, który ma działać offline,
+- **Service worker:** po każdej zmianie plików w `www/` podbij `VERSION` w `www/sw.js` i ten sam numer na dole okna
+  „Jak grać” w `www/index.html` (zgodność sprawdza `node tools/save-test.js`). Nowy plik, który ma działać offline,
   dopisz do listy `FILES`.
 - **Pomoc w grze:** zmiana zasad, przycisku albo ustawienia wymaga poprawki w oknie „Jak grać” (`#howto` w `www/index.html`),
   w oknie przed grą (`intro()` w pliku trybu) i w README.

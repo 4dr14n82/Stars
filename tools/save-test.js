@@ -33,6 +33,10 @@ check('no HTML gets into the numbers', () => {
   const bad = L.unpackSave(code({ unlocked: 5, stars: { 1: html }, infinity: { best: html, wave: html }, binary: { best: html }, duel: { won: { [html]: 1, easy: html } } }));
   assert.ok(!JSON.stringify(bad).includes('<'));
 });
+check('the help shows the version of the game', () => {
+  const read = (f) => require('fs').readFileSync(`${__dirname}/../www/${f}`, 'utf8');
+  assert.strictEqual(read('index.html').match(/class="version">Wersja (\d+)</)[1], read('sw.js').match(/'stars-v(\d+)'/)[1]);
+});
 
 console.log(failed ? `${failed} failed` : 'all passed');
 process.exit(failed ? 1 : 0);

@@ -161,7 +161,7 @@ keyAlias=stars
 ```
 
 Bez tego pliku paczka powstaje, ale bez podpisu, więc sklep jej nie przyjmie. Każda paczka wysłana do sklepu musi mieć wyższy
-numer wersji, czyli `VERSION` w `www/sw.js`.
+numer wersji, czyli `VERSION` w `www/sw.js`. Ten sam numer widać w grze na dole okna „Jak grać”.
 
 Po zmianie celów punktowych albo punktacji uruchom `npm run balance`. Pokazuje, jak często każdy poziom przechodzi gracz wykonujący
 losowe ruchy i gracz, który patrzy jeden ruch do przodu i celuje w przeszkody. Poziomy na czas liczy jako 1 ruch na 3 s, a przy

@@ -131,6 +131,7 @@ body { transition: opacity .25s; }
 .howto .save-open { margin-top: 10px; }
 .howto .privacy { margin-top: 16px; }
 .howto .privacy a { color: var(--accent2); }
+.howto .version { font-size: .8rem; }
 .modal-card.howto {
   width: min(92vw, 560px); max-height: 88vh; overflow-y: auto; overscroll-behavior: contain;
   text-align: left; padding: 20px 22px;
