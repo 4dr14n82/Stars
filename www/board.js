@@ -190,6 +190,7 @@
     S.comet = false;
     S.binary = false;
     S.infinity = false;
+    S.daily = 0;
     S.spin = camp().spin;
     S.level = n;
     S.cfg = camp().config(n);
@@ -211,11 +212,30 @@
       record: waveRecord(rec),
     }, [
       { label: 'Menu', cls: 'ghost' },
-      { label: 'Start', cls: 'primary', onClick: startInfinity },
+      { label: 'Start', cls: 'primary', onClick: () => startInfinity() },
     ]);
   }
 
-  function startInfinity() {
+  // Daily challenge: Infinity with every draw taken from the date, and a result of its own.
+  function openDaily() {
+    const day = L.dailyDay(new Date());
+    const { best, wave, top } = progress.daily;
+    const today = progress.daily.day === day && best;
+    intro('Wyzwanie dnia', {
+      goals: [{ n: L.INFINITY_START_MOVES, label: 'ruchów na start' }, { n: L.infinityWave(1).target, label: 'punktów w fali 1' }],
+      note: `<b>${Stars.today()}</b>: dziś wszyscy mają tę samą planszę.`,
+      rules: ['Zasady jak w Infinity: zaliczona fala dodaje ruchy.', 'Możesz grać wiele razy, liczy się najlepszy wynik dnia.', 'Jutro będzie nowa plansza.'],
+      more: ['Te same ruchy zawsze dają te same nowe gwiazdy.', 'Od fali 3 dochodzą czarne karły: trzeba je rozbić, żeby zaliczyć falę.', 'Podpowiedź kosztuje 50 pkt.'],
+      record: [today ? `Dziś: <b>${best}</b> pkt · fala <b>${wave}</b>` : '', top ? `Najlepszy dzień: <b>${top}</b> pkt` : ''].filter(Boolean).join('<br>'),
+    }, [
+      { label: 'Menu', cls: 'ghost' },
+      { label: 'Start', cls: 'primary', onClick: startDaily },
+    ]);
+  }
+  const startDaily = () => startInfinity(L.dailyDay(new Date()));
+
+  function startInfinity(day = 0) {
+    S.daily = day;
     Stars.setMode('board');
     S.comet = false;
     S.binary = false;
@@ -248,6 +268,7 @@
   }
 
   function startSpinEndless() {
+    S.daily = 0;
     Stars.setMode('board');
     S.comet = false;
     S.binary = false;
@@ -266,6 +287,7 @@
   const allMoves = (grid) => (S.spin ? L.allPossibleTwists(grid) : L.allPossibleMoves(grid));
 
   function beginBoard(carry) {
+    S.rng = S.daily ? L.mulberry32(S.daily) : Math.random;
     S.runBest = S.infinity ? endlessRecord().best : 0;
     S.score = 0;
     S.base = 0;
@@ -277,9 +299,9 @@
     S.hint = null;
     S.idle = 0;
     particles.length = rings.length = beams.length = popups.length = 0;
-    S.grid = L.createBoard(S.cfg.types, Math.random, hasMove);
-    if (S.cfg.dwarfs || S.cfg.planets) L.placeObstacles(S.grid, S.cfg, Math.random, hasMove);
-    const carried = carry.length ? L.placeSpecials(S.grid, carry, S.cfg.types, Math.random, hasMove) : [];
+    S.grid = L.createBoard(S.cfg.types, S.rng, hasMove);
+    if (S.cfg.dwarfs || S.cfg.planets) L.placeObstacles(S.grid, S.cfg, S.rng, hasMove);
+    const carried = carry.length ? L.placeSpecials(S.grid, carry, S.cfg.types, S.rng, hasMove) : [];
     show('game');
     updateHUD();
     // intro: stars drop in column by column
@@ -478,13 +500,13 @@
       await wait(350);
       if (newRecord) sfx.win(); else sfx.lose();
       const rec = endlessRecord();
-      modal(newRecord ? 'Nowy rekord!' : 'Koniec ruchów',
+      modal(newRecord ? (S.daily ? 'Najlepszy wynik dnia!' : 'Nowy rekord!') : 'Koniec ruchów',
         (newRecord && progress.name ? `Brawo, <b>${escapeHtml(progress.name)}</b>!<br>` : '') +
         `Wynik: <b>${S.score}</b><br>Fala: <b>${S.wave}</b><br><br>` +
-        `<small>Rekord: <b>${rec.best}</b> pkt · najdalsza fala: <b>${rec.wave}</b></small>`,
+        `<small>${S.daily ? 'Dziś' : 'Rekord'}: <b>${rec.best}</b> pkt · najdalsza fala: <b>${rec.wave}</b></small>`,
         [
           { label: S.spin ? 'Spin' : 'Menu', cls: 'ghost', onClick: leaveEndless },
-          { label: 'Jeszcze raz', cls: 'primary', onClick: S.spin ? startSpinEndless : startInfinity },
+          { label: 'Jeszcze raz', cls: 'primary', onClick: () => (S.spin ? startSpinEndless() : S.daily ? startDaily() : startInfinity()) },
         ]);
       return;
     }
@@ -507,7 +529,7 @@
     if (!S.cfg.dwarfs) return;
     // new dwarfs replace stars on the live board (a shuffle may follow if no move is left)
     const before = new Set(S.grid.flat());
-    L.placeDwarfs(S.grid, S.cfg.dwarfs, Math.random, hasMove);
+    L.placeDwarfs(S.grid, S.cfg.dwarfs, S.rng, hasMove);
     sfx.create();
     const anims = [];
     for (let r = 0; r < SIZE; r++) {
@@ -531,12 +553,18 @@
   }
 
   // Saves the run's score and wave if they beat the record. Returns true when the run beats the record it started with.
-  const endlessRecord = () => (S.spin ? progress.spin : progress.infinity);
+  const endlessRecord = () => {
+    if (S.daily) return progress.daily.day === S.daily ? progress.daily : { best: 0, wave: 0 };
+    return S.spin ? progress.spin : progress.infinity;
+  };
   function recordInfinity() {
     const rec = endlessRecord();
     const newRecord = S.score > S.runBest;
-    rec.best = Math.max(rec.best, S.score);
-    rec.wave = Math.max(rec.wave, S.wave);
+    if (S.daily) progress.daily = L.dailyResult(progress.daily, S.daily, S.score, S.wave);
+    else {
+      rec.best = Math.max(rec.best, S.score);
+      rec.wave = Math.max(rec.wave, S.wave);
+    }
     saveProgress();
     syncMenuRecords();
     return newRecord;
@@ -549,10 +577,9 @@
   async function reshuffle(text = 'Brak ruchów — tasuję!') {
     popup(text, SIZE * S.cs / 2, SIZE * S.cs / 2, '#5fe0ff', 0.4);
     await wait(500);
-    if (!L.shuffle(S.grid, Math.random, hasMove)) {
-      const left = { dwarfs: L.countDwarfs(S.grid), planets: L.countPlanets(S.grid) };
-      S.grid = L.createBoard(S.cfg.types, Math.random, hasMove);
-      if (left.dwarfs || left.planets) L.placeObstacles(S.grid, left, Math.random, hasMove);
+    const old = S.grid;
+    S.grid = L.unstick(old, S.cfg.types, S.rng, hasMove);
+    if (S.grid !== old) {
       for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) initGemVisual(S.grid[r][c], r, c);
     }
     const anims = [];
@@ -666,25 +693,12 @@
   async function resolve(holeClear, swapCells) {
     const cs = S.cs;
     let combo = 0;
-    let first = true;
     let won = 0; // seconds this move has won on a timed level
     for (;;) {
-      let exp;
-      let creates = [];
-      let runs = [];
-      if (first && holeClear) {
-        exp = holeClear;
-      } else {
-        const m = L.computeMatches(S.grid, first ? swapCells : null);
-        if (!m) break;
-        creates = m.creates;
-        runs = m.runs;
-        exp = L.clearMatches(S.grid, m);
-      }
-      first = false;
+      const step = L.turnStep(S.grid, combo + 1, swapCells, holeClear);
+      if (!step) break;
+      const { exp, creates, points: pts } = step;
       combo++;
-
-      const pts = L.scoreFor(exp.cells.size, runs, combo);
       S.score += pts;
       const sec = S.cfg.time ? L.timeBonus(combo, exp.effects, won) : 0;
       if (sec) {
@@ -782,7 +796,7 @@
       }
 
       const keep = S.cfg.keepMoves ? { min: S.cfg.keepMoves, count: (grid) => allMoves(grid).length } : null;
-      const moves = L.gravity(S.grid, S.cfg.types, Math.random, keep);
+      const moves = L.gravity(S.grid, S.cfg.types, S.rng, keep);
       const falls = moves.map((m) => {
         if (m.isNew) initGemVisual(m.gem, m.fromR, m.c);
         const dist = m.toR - m.fromR;
@@ -889,7 +903,7 @@
   // Back button: endless modes save their record first, campaign levels ask.
   function back() {
     if (S.infinity) {
-      modal('Zakończyć grę?', 'Wynik tej gry trafi do rekordu.', [
+      modal('Zakończyć grę?', S.daily ? 'Wynik tej gry liczy się do wyzwania dnia.' : 'Wynik tej gry trafi do rekordu.', [
         { label: 'Zostań', cls: 'ghost' },
         { label: 'Zakończ', cls: 'primary', onClick: () => { S.over = true; recordInfinity(); leaveEndless(); } },
       ]);
@@ -911,6 +925,8 @@
     startLevel,
     openInfinity,
     startInfinity,
+    openDaily,
+    startDaily,
     openSpinEndless,
     startSpinEndless,
   };

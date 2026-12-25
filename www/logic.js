@@ -751,6 +751,74 @@
     return { wave: w, types, target, dwarfs, bonusMoves, autoHint: false, hintCost: 50 };
   }
 
+  // One step of a turn: what the matches clear (on the first step a black hole may do it instead), the bonuses they
+  // leave behind and the points. combo: 1 for the first step. Returns null when the board is still.
+  function turnStep(grid, combo, swapCells, holeClear) {
+    if (combo === 1 && holeClear) return { exp: holeClear, creates: [], points: scoreFor(holeClear.cells.size, [], 1) };
+    const m = computeMatches(grid, combo === 1 ? swapCells : null);
+    if (!m) return null;
+    const exp = clearMatches(grid, m);
+    return { exp, creates: m.creates, points: scoreFor(exp.cells.size, m.runs, combo) };
+  }
+
+  // A board without a move: shuffled, or drawn again with the same obstacles when no order of its stars gives a move.
+  // Returns the grid to play on.
+  function unstick(grid, nTypes, rng, hasMove) {
+    if (shuffle(grid, rng, hasMove)) return grid;
+    const left = { dwarfs: countDwarfs(grid), planets: countPlanets(grid) };
+    const fresh = createBoard(nTypes, rng, hasMove);
+    if (left.dwarfs || left.planets) placeObstacles(fresh, left, rng, hasMove);
+    return fresh;
+  }
+
+  // Daily challenge: Infinity on a board drawn from the date, the same for everyone. The day is a number like 20261225,
+  // in the player's own time, and it is also the seed of every draw in the game. The same moves always give the same result.
+  const dailyDay = (date) => date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
+  // The saved result { day, best, wave, top } after a game: best and wave of one day, top = the best score of any day.
+  function dailyResult(old, day, score, wave) {
+    const today = old.day === day ? old : { best: 0, wave: 0 };
+    return { day, best: Math.max(today.best, score), wave: Math.max(today.wave, wave), top: Math.max(old.top, score) };
+  }
+
+  // Plays a whole Infinity game from its seed. moves: pairs of cells [a, b] to swap, or 'hint' for a paid hint.
+  // The game in board.js draws in the same order; tools/browser-test.py compares the two.
+  function replayInfinity(seed, moves) {
+    const rng = mulberry32(seed);
+    const s = { wave: 1, moves: INFINITY_START_MOVES, score: 0, base: 0, over: false };
+    let cfg = infinityWave(1);
+    s.grid = createBoard(cfg.types, rng);
+    for (const move of moves) {
+      if (s.over) throw new Error('a move after the end');
+      if (move === 'hint') {
+        if (s.score - s.base < cfg.hintCost) throw new Error('no points for a hint');
+        s.score -= cfg.hintCost;
+        continue;
+      }
+      const [a, b] = move;
+      if (!inside(a.r, a.c) || !inside(b.r, b.c) || Math.abs(a.r - b.r) + Math.abs(a.c - b.c) !== 1) throw new Error('not neighbours');
+      const pair = [s.grid[a.r][a.c], s.grid[b.r][b.c]];
+      if (pair.some(isObstacle)) throw new Error('an obstacle does not move');
+      swap(s.grid, a, b);
+      const hole = pair.some((g) => g.special === HOLE) ? holeActivation(s.grid, a, b) : null;
+      if (!hole && !computeMatches(s.grid, [a, b])) throw new Error('no match');
+      s.moves--;
+      for (let combo = 1, step; (step = turnStep(s.grid, combo, [a, b], hole)); combo++) {
+        s.score += step.points;
+        applyClear(s.grid, step.exp.cells, step.creates, step.exp.damage);
+        gravity(s.grid, cfg.types, rng);
+      }
+      if (s.score - s.base >= cfg.target && !countObstacles(s.grid)) {
+        s.moves += cfg.bonusMoves;
+        s.base = s.score;
+        cfg = infinityWave(++s.wave);
+        if (cfg.dwarfs) placeDwarfs(s.grid, cfg.dwarfs, rng);
+      }
+      if (s.moves <= 0) s.over = true;
+      else if (!findPossibleMove(s.grid)) s.grid = unstick(s.grid, cfg.types, rng);
+    }
+    return s;
+  }
+
   // Endless spin: the same endless waves on one board, but the player turns 2x2 blocks instead of swapping.
   // tools/balance.js: a random twist scores about as much as a random swap (~65 vs ~63 points with
   // 7 classes), so the waves keep the infinity targets.
@@ -1490,6 +1558,7 @@
     const out = {
       ...map(p, LEVEL_COUNT), spinLevels: map(p.spinLevels, SPIN_LEVEL_COUNT), cometLevels: map(p.cometLevels, COMET_LEVEL_COUNT),
       infinity: fields(p.infinity, ['best', 'wave']), spin: fields(p.spin, ['best', 'wave']),
+      daily: fields(p.daily, ['day', 'best', 'wave', 'top']),
       cometEndless: fields(p.cometEndless, ['best', 'row']), binary: fields(p.binary, ['best']),
       duel: { won: fields(obj(p.duel).won, duels), lost: fields(obj(p.duel).lost, duels) },
     };
@@ -1519,7 +1588,7 @@
     applyClear, gravity, allPossibleMoves, findPossibleMove, shuffle, swap,
     collectSpecials, placeSpecials, placeObstacles, placeDwarfs, countObstacles, countDwarfs, countPlanets,
     scoreFor, timeBonus, TIME_BONUS_MAX, levelConfig, spinLevelConfig,
-    INFINITY_START_MOVES, infinityWave,
+    INFINITY_START_MOVES, infinityWave, turnStep, unstick, dailyDay, dailyResult, replayInfinity,
     twistCells, canTwist, twist, twistHole, allPossibleTwists, findPossibleTwist, SPIN_START_MOVES, spinWave,
     COMET_COLS, COMET_ROWS, COMET_DEATH, COMET_ROW_H, COMET_LAUNCH, COMET_HEIGHT, COMET_LEVEL_COUNT,
     cometRowLen, cometCenter, cometNeighbours, cometLevelConfig, createCometBoard, cometCells, cometTypesLeft,

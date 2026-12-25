@@ -5,6 +5,12 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-25
 
+### Wyzwanie dnia (`stars-v44`)
+
+- Nowy przycisk w menu: Infinity na planszy, którą danego dnia mają wszyscy. Te same ruchy dają te same nowe gwiazdy.
+- Można grać wiele razy, liczy się najlepszy wynik dnia. Gra pamięta też najlepszy wynik ze wszystkich dni.
+- Wynik zostaje na telefonie i przenosi się razem z zapisem gry.
+
 ### Numer wersji w grze (`stars-v43`)
 
 - Na dole okna „Jak grać” jest numer wersji gry.

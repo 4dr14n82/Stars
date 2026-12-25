@@ -201,6 +201,8 @@ CASES = {
     'spin loss, time': ('Koniec czasu', False, time_up('spin', 16)),
     'infinity record': ('Nowy rekord!', True, waves('startInfinity', 999999)),
     'infinity end': ('Koniec ruchów', False, waves('startInfinity', -99999)),
+    'daily best': ('Najlepszy wynik dnia!', True, waves('startDaily', 999999)),
+    'daily end': ('Koniec ruchów', False, waves('startDaily', -99999)),
     'endless spin record': ('Nowy rekord!', True, waves('startSpinEndless', 999999)),
     'comet win': ('Plansza czysta!', True, comet_win),
     'comet loss': ('Gwiazdy na dole', False, comet_lose),

@@ -17,7 +17,7 @@ Stars to kosmiczna łamigłówka match-3 z żywymi, płonącymi gwiazdami. Jedn�
 PIĘĆ TRYBÓW
 
 ★ Poziomy: 199 plansz na ruchy i na czas. Po drodze rozbijasz czarne karły i planety, a za zapas ruchów albo czasu zdobywasz do trzech gwiazdek.
-∞ Infinity: jedna plansza i fale bez końca. Jak daleko dolecisz?
+∞ Infinity: jedna plansza i fale bez końca. Jak daleko dolecisz? Codziennie czeka też wyzwanie dnia: jedna plansza, ta sama dla wszystkich.
 ⟳ Spin: zamiast zamieniać gwiazdy, obracasz cztery naraz. 99 poziomów i gra bez końca.
 ☄ Comet: celujesz, strzelasz i strącasz całe grona gwiazd. 99 poziomów i gra bez końca.
 ✦ Binary: spadające pary gwiazd, łańcuchy i supernowa. Graj o rekord albo zmierz się z komputerem na jednym z trzech poziomów trudności.

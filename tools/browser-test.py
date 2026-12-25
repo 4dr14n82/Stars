@@ -67,9 +67,9 @@ BACK = """async () => {
 KEEP = """async (mode) => {
   const { S, progress } = Stars;
   const saved = () => JSON.parse(localStorage.getItem(Stars.SAVE_KEY));
-  const read = { infinity: (p) => p.infinity.best, comet: (p) => p.cometEndless.best, binary: (p) => p.binary.best }[mode];
+  const read = { infinity: (p) => p.infinity.best, daily: (p) => p.daily.best, comet: (p) => p.cometEndless.best, binary: (p) => p.binary.best }[mode];
   Stars.hideModal();
-  ({ infinity: () => Stars.modes.board.startInfinity(), comet: () => Stars.modes.comet.startEndless(), binary: () => Stars.modes.binary.startBinary() })[mode]();
+  ({ infinity: () => Stars.modes.board.startInfinity(), daily: () => Stars.modes.board.startDaily(), comet: () => Stars.modes.comet.startEndless(), binary: () => Stars.modes.binary.startBinary() })[mode]();
   await sleep(50); await ready();
   S.score = 777;
   background(true); const kept = read(saved()); background(false);
@@ -82,6 +82,33 @@ BAD_FRAME = """async () => {
   const t = Stars.S.time; await sleep(400);
   m.render = draw;
   return Stars.S.time - t;
+}"""
+# a daily challenge played in the game (frames come as fast as they can) and the same moves replayed by logic.js
+FAST = "let t = 0; window.requestAnimationFrame = (cb) => setTimeout(() => cb(t += 50), 0);"
+DAILY = """async () => {
+  const { S, L } = Stars;
+  const show = (grid) => grid.flat().map((g) => [g.type, g.special, g.orient, g.hp || 0].join()).join(' ');
+  Stars.boardCanvas.setPointerCapture = () => {};
+  const touch = (type, q) => { const b = Stars.boardCanvas.getBoundingClientRect();
+    Stars.boardCanvas.dispatchEvent(new PointerEvent(type, { clientX: b.left + (q.c + 0.5) * S.cs, clientY: b.top + (q.r + 0.5) * S.cs })); };
+  Stars.modes.board.startDaily(); S.rng = L.mulberry32(20261225); S.grid = L.createBoard(S.cfg.types, S.rng); // a fixed day
+  for (const [r, row] of S.grid.entries()) for (const [c, g] of row.entries()) Object.assign(g, { x: c, y: r, s: 1, a: 1 });
+  await sleep(100); await ready();
+  const log = [];
+  while (!S.over && log.length < 70) {
+    if (log.length === 6) { document.getElementById('btn-hint').click(); log.push('hint'); continue; }
+    const worth = ([a, b]) => { // points of the first step, obstacles first
+      const g = S.grid.map((row) => row.map((x) => ({ ...x })));
+      const hole = [g[a.r][a.c], g[b.r][b.c]].some((x) => x.special === L.HOLE); L.swap(g, a, b);
+      const { exp, points } = L.turnStep(g, 1, [a, b], hole ? L.holeActivation(g, a, b) : null);
+      return points + 1000 * (exp.damage ? [...exp.damage].length : 0); };
+    const [a, b] = L.allPossibleMoves(S.grid).map((m) => [worth(m), m]).sort((p, q) => q[0] - p[0])[0][1];
+    log.push([a, b]);
+    S.selected = null; touch('pointerdown', a); touch('pointerup', a); touch('pointerdown', b); touch('pointerup', b);
+    for (let i = 0; i < 3000 && S.busy; i++) await sleep(2);
+  }
+  const s = L.replayInfinity(20261225, log);
+  return { same: show(s.grid) === show(S.grid), game: [S.score, S.wave, S.moves, S.over], replay: [s.score, s.wave, s.moves, s.over], turns: log.length };
 }"""
 # frames of the given lengths (ms) for each resolution step -> the resolution in the end
 QUALITY = """(ms) => {
@@ -109,11 +136,20 @@ with sync_playwright() as p:
     ctx, page = game()
     got = page.evaluate(BACK)
     check('back right after the last move waits for the result window', got == ['game', 'game', True], got)
-    for mode in ('infinity', 'comet', 'binary'):
+    for mode in ('infinity', 'daily', 'comet', 'binary'):
         got = page.evaluate(KEEP, mode)
         check(f'{mode}: the record is saved in the background', got[0] == 777 and got[1] < 777 and not got[2], got)
     got = page.evaluate(BAD_FRAME)
     check('one bad frame does not stop the game', got > 150, got)
+    ctx.close()
+
+    ctx = browser.new_context(viewport={'width': 412, 'height': 900})
+    page = ctx.new_page()
+    page.add_init_script(f"localStorage.setItem('stars-progress-v1', {json.dumps(SAVE)});" + HELPERS + FAST)
+    page.goto(URL)
+    page.wait_for_function('() => window.Stars && !Stars.starting')
+    got = page.evaluate(DAILY)
+    check('daily: a game with a hint and dwarfs is the same when replayed', got['same'] and got['game'] == got['replay'] and got['game'][1] >= 3, got)
     ctx.close()
 
     for name, ms, want in [('a fast phone keeps the full resolution', [16, 16, 16], [2.5, 3]),

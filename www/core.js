@@ -45,6 +45,8 @@
     tickSec: 0, // last whole second shown, for the clock and its tick
     campaign: 'stars', // level map in use: 'stars' (main levels) or 'spin' (spin levels)
     infinity: false, // endless waves on one board (infinity mode and endless spin)
+    daily: 0, // the day of a daily challenge (20261225), 0 in every other game
+    rng: Math.random, // draws of the match-3 board; from the day in a daily challenge
     spin: false, // spin rules (spin levels, endless spin): the player turns 2x2 blocks instead of swapping
     twistBlock: null, // {r, c} top-left of the block being turned, for its outline
     comet: false, // comet mode: a bubble-shooter (S.cb = board from logic.js, units = star diameters)
@@ -90,6 +92,7 @@
     delete p.twist;
     if (!p.spinLevels) p.spinLevels = freshMap();
     if (!p.cometLevels) p.cometLevels = freshMap();
+    if (!p.daily) p.daily = { day: 0, best: 0, wave: 0, top: 0 }; // daily challenge, see dailyResult in logic.js
     if (!p.cometEndless) p.cometEndless = { best: 0, row: 0 }; // best score and most rows survived
     if (!p.binary) p.binary = p.puyo || { best: 0 }; // endless Binary record; older saves used another key
     delete p.puyo;
@@ -828,6 +831,7 @@
     $('howto').classList.toggle('hidden', !open);
     if (open) $('howto').querySelector('.modal-card').scrollTop = 0;
   }
+  const today = () => new Date().toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' });
   // Second line of the menu's mode buttons and of the endless spin button on the spin map.
   function syncMenuRecords() {
     const nb = (s) => s.replace(/ /g, '\u00a0'); // a narrow tile breaks the line only between the parts
@@ -839,6 +843,8 @@
     const inf = $('infinity-record');
     inf.hidden = !progress.infinity.best;
     inf.textContent = recText(progress.infinity);
+    const { daily } = progress;
+    $('daily-record').textContent = [today(), daily.best && daily.day === L.dailyDay(new Date()) ? `${daily.best} pkt` : ''].filter(Boolean).map(nb).join(' · ');
     const spinStars = starsOf(progress.spinLevels);
     const spin = $('spin-record');
     spin.hidden = !spinStars && !progress.spin.best;
@@ -940,6 +946,11 @@
     ac(); sfx.select();
     if (progress.name === undefined) askName(Stars.modes.board.openInfinity);
     else Stars.modes.board.openInfinity();
+  });
+  $('btn-daily').addEventListener('click', () => {
+    ac(); sfx.select();
+    if (progress.name === undefined) askName(Stars.modes.board.openDaily);
+    else Stars.modes.board.openDaily();
   });
   $('btn-spin').addEventListener('click', () => {
     ac(); sfx.select();
@@ -1072,13 +1083,14 @@
 
   // debug hook for automated tests (harmless in production)
   window.__starsDebug = () => ({ hint: S.hint, score: S.score, moves: S.moves, level: S.level, busy: S.busy, over: S.over,
-    timeLeft: S.timeLeft, infinity: S.infinity, spin: S.spin, campaign: S.campaign,
+    timeLeft: S.timeLeft, infinity: S.infinity, daily: S.daily, spin: S.spin, campaign: S.campaign,
     comet: S.comet, cb: S.cb, cur: S.cur, next: S.next, shots: S.shots, par: S.par, sinceDrop: S.sinceDrop, cometEndless: S.cometEndless, rowsAdded: S.rowsAdded, wave: S.wave, base: S.base, grid: S.grid,
     binary: S.binary, pb: S.pb || null, piece: S.piece, pnext: S.pnext, pnext2: S.pnext2, patk: S.patk, plocks: S.plocks, active: Stars.active, modes: Object.keys(Stars.modes), L });
 
   // the frame loop stops in the background: draw the pause cover now, before the app switcher takes its snapshot, and
   // save the record of an endless game, because the system may close the app
   document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && S.screen === 'menu') syncMenuRecords(); // it may be another day
     if (!document.hidden || S.screen !== 'game') return;
     const m = Stars.mode();
     if (m && m.keep) m.keep();
@@ -1163,7 +1175,7 @@
     DWARF_COLOR, PLANET_PALETTES, obstacleColor,
     particles, rings, beams, popups, spawnParticles, popup, updateEffects, drawEffects, clearEffects,
     modal, intro, plural, hideModal, modalOpen, escapeHtml, howtoOpen, showHowto,
-    show, renderMap, openMap, camp, CAMPAIGNS, starsOf, syncMenuRecords,
+    show, renderMap, openMap, camp, CAMPAIGNS, starsOf, syncMenuRecords, today,
     layout, render, drawMenuIcons, updateHUD, openLevel, confirmExit,
     modes: {},
     active: 'board',

@@ -45,6 +45,8 @@
   (`tools/duel-sim.js`).
 - „∞ Comet bez końca”: nowe rzędy z góry, pulsar i czarna dziura za duże strącenia, rekord.
 - Poziomy na czas: sekundy za kaskady i wybuchy bonusów. Poziomy 91–99 (główne i Spin): spadające gwiazdy zostawiają co najmniej 6 ruchów.
+- Wyzwanie dnia: Infinity na planszy z daty, tej samej dla wszystkich, z wynikiem dnia zapisanym na telefonie.
+- Google Play: testy wewnętrzne od 2026-12-24.
 - Cała gra w WebGL: gwiazdy jako kule, menu z kafelkami, mapa, okna, plansze i efekty; bez WebGL gra rysuje się w 2D.
 - APK na Androida (Capacitor) i wersja w przeglądarce na GitHub Pages, którą na iPhonie można dodać do ekranu początkowego.
 
@@ -61,17 +63,15 @@
 
 - Poziomy na czas: sprawdzić na ludziach, czy krótszy start z sekundami za kaskady gra się lepiej niż stały czas.
 
-- Ranking graczy online, na początek jako **wyzwanie dnia w Infinity**: wszyscy dostają tego dnia tę samą planszę i 20 ruchów
-  na start, a tabela pokazuje najlepsze wyniki dnia. Infinity nie ma limitu czasu, więc do sprawdzenia partii wystarczą ruchy,
-  a wspólna plansza sprawia, że restart w poszukiwaniu łatwiejszej nic nie daje. Kolejność prac:
-  1. Przenieść liczenie tury (punkty, kaskady, bonusy, fale) z `www/board.js` do `www/logic.js`, żeby dało się odtworzyć partię w Node.
-  2. Losować planszę i nowe gwiazdy z ziarna dnia (`mulberry32`) zamiast `Math.random`; funkcje w `www/logic.js` już przyjmują
-     własne losowanie. Te dwa kroki nie wymagają serwera.
-  3. Serwer: gra wysyła imię, losowy identyfikator i listę ruchów, a serwer odtwarza partię i sam liczy wynik. Nie może ufać
+- Ranking do wyzwania dnia: tabela pokazuje najlepsze wyniki dnia. Gra jest już powtarzalna: `replayInfinity` w `www/logic.js`
+  odtwarza partię z daty i listy ruchów. Infinity nie ma limitu czasu, więc do sprawdzenia partii wystarczą ruchy. Do ustalenia:
+  te same ruchy dają ten sam wynik, więc kolejne próby pomagają. Ranking może liczyć tylko pierwszą. Kolejność prac:
+  1. Gra zapisuje listę ruchów i podpowiedzi partii.
+  2. Serwer: gra wysyła imię, losowy identyfikator i listę ruchów, a serwer odtwarza partię i sam liczy wynik. Nie może ufać
      wynikowi z telefonu, bo zapis w `localStorage` każdy może zmienić. Kandydat: Cloudflare Workers z bazą D1; najpierw sprawdzić,
      czy odtworzenie długiej partii mieści się w limitach darmowego planu. Konto zakłada właściciel gry.
-  4. Tabela dnia z miejscem gracza. Bez internetu wynik czeka na wysłanie.
-  5. Imiona są publiczne: zgoda gracza, limit długości, filtr wulgaryzmów i usuwanie wpisu.
+  3. Tabela dnia z miejscem gracza. Bez internetu wynik czeka na wysłanie.
+  4. Imiona są publiczne: zgoda gracza, limit długości, filtr wulgaryzmów i usuwanie wpisu.
 
   Bota, który sam szuka najlepszych ruchów, to nie zatrzyma. Ranking poziomów na czas wymagałby także czasów ruchów.
-- Wydanie w Google Play (jednorazowo 25 USD) albo w App Store (99 USD rocznie i Mac do budowania).
+- Google Play: przejście z testów wewnętrznych do publicznego wydania. App Store: 99 USD rocznie i Mac do budowania.

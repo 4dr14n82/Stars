@@ -299,3 +299,9 @@ Przegląd, co daje wyjście albo pauza (2026-12-14):
   w tych samych pikselach w Chromium dało ten sam obraz. Po poprawce (v43) wstęgi zniknęły także na tym iPhonie.
 - W shaderach podstawa `pow` nie może być ujemna: kwadrat przez `sq()`, fala z `cos` przez `wave()` (oba w `NOISE`, `www/gl.js`),
   reszta przez `max(…, 0.0)`. Chromium i drugi iPhone tego błędu nie pokazują.
+
+### Wyzwanie dnia: czy dni są równie trudne (2026-12-25)
+
+- 60 dni po 150 gier gracza losowego: mediana wyniku dnia od 3060 do 4320 (80% dni w przedziale 3440–3920). Przy losowej planszy
+  w każdej grze te same grupy dają 3280–4200 (3510–3830). Stała plansza dnia prawie nie zmienia trudności, więc dni nie trzeba dobierać.
+- Partia rozegrana w przeglądarce (z podpowiedzią i czarnymi karłami) i odtworzona z listy ruchów kończy się tą samą planszą i wynikiem.

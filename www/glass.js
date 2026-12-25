@@ -439,7 +439,7 @@
     return g;
   }
 
-  const TINTS = { 'btn-play': '#ffc648', 'btn-infinity': '#38c8f0', 'btn-spin': '#9a6cff', 'btn-spin-endless': '#9a6cff', 'btn-comet': '#ff8a2c', 'btn-comet-endless': '#ff8a2c', 'btn-binary': '#ff5cc8', 'btn-nova': '#ffc648' };
+  const TINTS = { 'btn-daily': '#8dffb0', 'btn-play': '#ffc648', 'btn-infinity': '#38c8f0', 'btn-spin': '#9a6cff', 'btn-spin-endless': '#9a6cff', 'btn-comet': '#ff8a2c', 'btn-comet-endless': '#ff8a2c', 'btn-binary': '#ff5cc8', 'btn-nova': '#ffc648' };
   const isGold = (el) => (el.classList.contains('primary') || el.classList.contains('ready') ? 1 : 0);
   const tintOf = (el) => G.rgb(isGold(el) ? '#ffc648' : TINTS[el.id] || '#7f93e6');
   // Follows the finger, the mouse and the keyboard focus; the page still handles the taps.

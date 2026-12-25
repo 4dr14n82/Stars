@@ -15,6 +15,7 @@ const levels = (n) => ({
 const save = {
   ...levels(37), name: 'Żółw ✦', spinLevels: levels(12), cometLevels: levels(L.COMET_LEVEL_COUNT),
   infinity: { best: 4390, wave: 6 }, spin: { best: 2160, wave: 4 }, cometEndless: { best: 70, row: 9 }, binary: { best: 6520 },
+  daily: { day: 20261225, best: 2310, wave: 4, top: 5120 },
   duel: { won: { easy: 2, normal: 0, hard: 1 }, lost: { easy: 1, normal: 0, hard: 0 } },
 };
 const packed = L.packSave({ ...save, sound: false, blur: false, webgl: false });

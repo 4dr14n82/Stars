@@ -41,6 +41,10 @@ co falę +100, najwyżej 1500), a od fali 3 dochodzą czarne karły (1, potem co
 Zaliczona fala dodaje 10 ruchów (plus jeden za każdego karła), niewykorzystane ruchy przechodzą dalej. Na start jest
 20 ruchów, gra kończy się, gdy się skończą. Rekord (wynik i najdalsza fala) zapisuje się na urządzeniu.
 
+**Wyzwanie dnia:** Infinity na planszy z daty (przycisk pod „Graj”). Danego dnia wszyscy mają tę samą planszę, a te same ruchy
+dają te same nowe gwiazdy. Można próbować wiele razy, liczy się najlepszy wynik dnia. Dzień zmienia się o północy czasu
+na telefonie. Wynik zostaje na urządzeniu, osobno od rekordu Infinity.
+
 **⟳ Spin:** osobny tryb z menu, z własną mapą 99 poziomów i grą bez końca. Zamiast zamieniać gwiazdy, stukasz punkt, w którym stykają się cztery (na planszy
 są tam kropki), a cały blok 2×2 obraca się zgodnie z ruchem wskazówek zegara. Obrót musi ułożyć linię, inaczej wraca
 na miejsce i nie zabiera ruchu. Blok z czarnym karłem się nie obraca. Czarna dziura w obracanym bloku pochłania klasę

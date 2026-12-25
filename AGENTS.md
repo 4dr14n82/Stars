@@ -38,7 +38,7 @@ npm run install-phone  # adb install na podłączony telefon
 
 Repo nie ma frameworka testów. Logikę trybu Binary sprawdza `node tools/binary-test.js` (czyta `www/logic.js`),
 a poziomy komputera w pojedynku `node tools/duel-sim.js`. Comet bez końca, sekundy za kaskady i dosypywanie gwiazd sprawdza
-`node tools/comet-test.js`, plansze na starcie poziomu `node tools/board-test.js`, kod do przenoszenia zapisu `node tools/save-test.js`, zapis w tle, błędy serwera i wolny ekran
+`node tools/comet-test.js`, plansze na starcie poziomu `node tools/board-test.js`, kod do przenoszenia zapisu `node tools/save-test.js`, wyzwanie dnia `node tools/daily-test.js`, zapis w tle, błędy serwera i wolny ekran
 `python3 tools/browser-test.py` (Playwright, ok. 10 s), a okna końca gry w każdym trybie `python3 tools/end-screens-test.py` (Playwright, ok. 20 s).
 Resztę logiki sprawdzaj skryptem w Node, który wczytuje `www/logic.js`. Grę sprawdzaj w przeglądarce
 na wąskim, pionowym ekranie, bo to gra na telefon.
@@ -55,6 +55,8 @@ na wąskim, pionowym ekranie, bo to gra na telefon.
 - **Balans:** po zmianie punktacji, `levelConfig` albo liczby ruchów uruchom `npm run balance` i podaj wyniki.
 - **Changelog i wnioski:** każdą zmianę widoczną dla gracza dopisz do `CHANGELOG.md`. To, czego nauczyła symulacja albo test
   (zasada, która nie działała, liczby z balansu), dopisz do `FINDINGS.md`.
+- **Wyzwanie dnia:** losowania w match-3 idą przez `S.rng`, nie `Math.random`. Zmiana ich kolejności albo zasad tury zmienia
+  dzisiejszą planszę i musi być taka sama w `replayInfinity` (`www/logic.js`); pilnuje tego `tools/browser-test.py`.
 - **Dotyk:** `#board` i `#game` mają `touch-action: none`. Bez tego przeciąganie na Androidzie nie zamienia gwiazd.
 - **Wersja APK** bierze się z `VERSION` w `www/sw.js` (`android/app/build.gradle`), więc nie zmieniaj jej osobno ani formatu `stars-vN`.
 - **Android:** po zmianie w `www/` uruchom `npm run sync` przed budowaniem. Nie edytuj
