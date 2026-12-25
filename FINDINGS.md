@@ -193,7 +193,14 @@ małej próbie.
 **Spin 81–90 (2026-12-25).** Ta sama zasada, gracz celujący, 5 poziomów po 1500 gier na wariant. Poziomy na ruchy: bez gwarancji
 47% (brak ruchów w 59% gier), 6 obrotów 44%, +1 ruch 45%, **+2 ruchy 47% (wybrane)**, +3 50%, +4 51%. Na czas: 48% bez gwarancji
 (brak ruchów w 60%), 50% z sześcioma obrotami, więc zegar został. Okno znika prawie całkiem (najwyżej 0,2% gier). Krzywa
-dalej opada łagodnie: 76–80 ok. 53%, 81–90 ok. 49%, 91–94 ok. 42%. Na 76–80 brak ruchów zdarza się w ok. 45% gier i zostało bez zmian.
+dalej opada łagodnie: 76–80 ok. 53%, 81–90 ok. 49%, 91–94 ok. 42%.
+
+**Spin 61–80 (2026-12-25).** Poziomy 77 i 79, po 8000 gier na wariant: bez gwarancji 52% (brak ruchów w 45% gier),
+6 obrotów i +1 ruch 50,5%, **+2 ruchy 53% (wybrane)**. Na czas (76, 78, 80, po 1000 gier): 55% bez gwarancji, 57% z nią, zegar został.
+Poziomy 61–75 bez gwarancji, po 1000 gier: brak ruchów w 38–45% gier, także na 61–70, gdzie są same planety. Gracz celujący wygrywa
+52–61%. Z gwarancją 6 obrotów okno znika i tam: na czas zdawalność zostaje (59% i 60%), na ruchy spada o ok. 3 pkt proc.,
+z +1 ruchem o ok. 1, a z +2 rośnie o ok. 1,5 (wybrane, żeby zasada była
+ta sama od 61 do 90).
 
 ### Sekundy za kaskady: +8 punktów procentowych, więc zegar startuje niżej (2026-12-22)
 

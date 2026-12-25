@@ -44,7 +44,7 @@
 - Pojedynek z komputerem w Binary: mała plansza przeciwnika, ataki czarnymi karłami, trzy poziomy trudności
   (`tools/duel-sim.js`).
 - „∞ Comet bez końca”: nowe rzędy z góry, pulsar i czarna dziura za duże strącenia, rekord.
-- Poziomy na czas: sekundy za kaskady i wybuchy bonusów. Poziomy 91–99, a w Spin od 81: spadające gwiazdy zostawiają co najmniej 6 ruchów.
+- Poziomy na czas: sekundy za kaskady i wybuchy bonusów. Poziomy 91–99, a w Spin od 61: spadające gwiazdy zostawiają co najmniej 6 ruchów.
 - Wyzwanie dnia: Infinity na planszy z daty, tej samej dla wszystkich, z wynikiem dnia zapisanym na telefonie.
 - Google Play: testy wewnętrzne od 2026-12-24.
 - Cała gra w WebGL: gwiazdy jako kule, menu z kafelkami, mapa, okna, plansze i efekty; bez WebGL gra rysuje się w 2D.
@@ -55,8 +55,8 @@
 - Comet: planety i bonusy także na poziomach (wymaga ponownej kalibracji 99 poziomów). Sprawdzić na telefonie, czy celowanie
   palcem jest wystarczająco dokładne (symulacja zakłada błąd ok. 2°).
 
-- „Brak ruchów” w Spin na poziomach 76–80 zdarza się w ok. 45% gier. Od 81 pomogła gwarancja 6 obrotów (`keepMoves`) i kilka
-  dodatkowych ruchów; tu wymaga osobnej kalibracji.
+- „Brak ruchów” w Spin na poziomach 31–60: zmierzyć, jak często się zdarza. Od 61 pomogła gwarancja 6 obrotów (`keepMoves`)
+  i 2–4 dodatkowe ruchy.
 
 - WebGL: zmierzyć zużycie baterii na telefonie (menu i mapa mogłyby rysować się 30 razy na sekundę) i sprawdzić Safari na iPhonie
   oraz Firefoksa.

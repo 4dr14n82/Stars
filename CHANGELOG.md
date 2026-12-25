@@ -5,6 +5,11 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-25
 
+### Spin 61–80 bez „Brak ruchów” (`stars-v46`)
+
+- Gwarancja co najmniej 6 możliwych obrotów działa w Spin już od poziomu 61. Wcześniej plansza blokowała się tam w ok. 40% gier.
+- Poziomy na ruchy mają o 2 ruchy więcej przy tym samym celu, więc trudność zostaje podobna.
+
 ### Spin 81–90 bez „Brak ruchów” (`stars-v45`)
 
 - Na poziomach 81–90 w Spin spadające gwiazdy zostawiają co najmniej 6 możliwych obrotów, tak jak już na 91–99. Wcześniej

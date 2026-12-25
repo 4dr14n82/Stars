@@ -703,15 +703,15 @@
     [45, 50, 4, null, 26, null], // 4 dwarfs are heavy in twist mode: budget goes back up
     [51, 60, 4, null, 25, null],
     [61, 70, null, 7, null, 0.93], // planets are HP 1 and easy here: flat 7, target carries the ramp
-    // 71-80: main-mode config measured on target (58 -> 54%), left untouched
+    // 71-80: main-mode config measured on target (58 -> 54%); they only get keepMoves and its extra moves below
     [81, 90, null, null, 24, 0.95], // main-mode cliff at 81 smoothed with extra moves
     [91, 95, null, null, 26, 0.9],
     [96, 98, null, null, 26, 0.85],
     [99, 99, null, null, 26, 0.81], // final level lands ~38%, centered in the 33-43% band
   ];
   const SPIN_TARGET = 1;
-  // Levels 81-99 keep at least 6 possible turns on the board (keepMoves, on the main map only from 91): without it 60-70%
-  // of games ran out of moves. That alone costs levels with a move limit 3-6 points of pass rate (the paid shuffle gave
+  // Levels 61-99 keep at least 6 possible turns on the board (keepMoves, on the main map only from 91): without it 40-70%
+  // of games ran out of moves. That alone costs levels with a move limit 2-6 points of pass rate (the paid shuffle gave
   // a better board), so they get extra moves.
   const spinExtraMoves = (n) => (n >= 91 ? 4 : 2);
   function spinLevelConfig(n) {
@@ -737,7 +737,7 @@
       }
     }
     cfg.target = Math.round((cfg.target * SPIN_TARGET) / 50) * 50;
-    if (n >= 81) cfg.keepMoves = 6;
+    if (n >= 61) cfg.keepMoves = 6;
     if (cfg.keepMoves && !cfg.time) cfg.moves += spinExtraMoves(n); // after the target, which stays
     return cfg;
   }
