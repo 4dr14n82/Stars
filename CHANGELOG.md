@@ -5,6 +5,12 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-25
 
+### Spin 81–90 bez „Brak ruchów” (`stars-v45`)
+
+- Na poziomach 81–90 w Spin spadające gwiazdy zostawiają co najmniej 6 możliwych obrotów, tak jak już na 91–99. Wcześniej
+  w ponad połowie gier plansza się blokowała i trzeba było płacić za tasowanie.
+- Poziomy na ruchy mają o 2 ruchy więcej przy tym samym celu. Trudność zostaje podobna.
+
 ### Wyzwanie dnia (`stars-v44`)
 
 - Nowy przycisk w menu: Infinity na planszy, którą danego dnia mają wszyscy. Te same ruchy dają te same nowe gwiazdy.

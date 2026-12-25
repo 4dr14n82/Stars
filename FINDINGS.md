@@ -188,7 +188,12 @@ na ruchy / na czas: bez gwarancji 40% / 45%, 1 obrót 28% / 36%, 4 obroty 31% / 
 wychodzą więc na zero, a poziomom na ruchy trzeba było dołożyć ruchów przy tym samym celu: +2 dają 36%, +4 42% (wybrane),
 +5 44%, +6 45%. Obniżenie celu o 7% przy +2 ruchach daje 39%, więc też by wystarczyło.
 Przy 1000 gier na wariant +2 wyglądało na 41%, a 2500 gier pokazało 36%: różnic rzędu 3–5 pkt proc. nie da się rozstrzygać na
-małej próbie. Poziomy Spin 81–90 mają brak ruchów w ok. 58% gier i zostały bez zmian.
+małej próbie.
+
+**Spin 81–90 (2026-12-25).** Ta sama zasada, gracz celujący, 5 poziomów po 1500 gier na wariant. Poziomy na ruchy: bez gwarancji
+47% (brak ruchów w 59% gier), 6 obrotów 44%, +1 ruch 45%, **+2 ruchy 47% (wybrane)**, +3 50%, +4 51%. Na czas: 48% bez gwarancji
+(brak ruchów w 60%), 50% z sześcioma obrotami, więc zegar został. Okno znika prawie całkiem (najwyżej 0,2% gier). Krzywa
+dalej opada łagodnie: 76–80 ok. 53%, 81–90 ok. 49%, 91–94 ok. 42%. Na 76–80 brak ruchów zdarza się w ok. 45% gier i zostało bez zmian.
 
 ### Sekundy za kaskady: +8 punktów procentowych, więc zegar startuje niżej (2026-12-22)
 
