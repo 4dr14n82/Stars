@@ -202,6 +202,18 @@ Poziomy 61–75 bez gwarancji, po 1000 gier: brak ruchów w 38–45% gier, takż
 z +1 ruchem o ok. 1, a z +2 rośnie o ok. 1,5 (wybrane, żeby zasada była
 ta sama od 61 do 90).
 
+**Spin 31–60 (2026-12-25).** Same czarne karły, brak ruchów w 33–57% gier. Poziomy na ruchy, gracz celujący, 700–1200 gier na poziom:
+
+| Poziomy | bez gwarancji | 6 obrotów | +2 ruchy | +3 | **+4 (wybrane)** | +5 |
+|---|---|---|---|---|---|---|
+| 31–35 | 80–81% | 77% | 78% | 78% | **79%** | 82% |
+| 37–43 | 66–70% | 60% | 65% | 66% | **68%** | 70% |
+| 45–49 | 58% | 53% | 55% | 58% | **58%** | 59% |
+| 51–59 | 55–57% | 51% | 54% | 55% | **56%** | 58% |
+
+Karły bez gwarancji zyskiwały najwięcej na płatnym tasowaniu, dlatego tu trzeba +4, a przy planetach wystarcza +2. Na czas
+gwarancja kosztuje 0–3 pkt proc., więc zegar został.
+
 ### Sekundy za kaskady: +8 punktów procentowych, więc zegar startuje niżej (2026-12-22)
 
 1 s za krok kaskady i 1 s za wybuch bonusu (najwyżej 3 s za ruch) podniosły zdawalność poziomów na czas u gracza celującego

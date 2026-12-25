@@ -23,8 +23,8 @@ niewykorzystanych ruchów (≥35% to 3, ≥15% to 2). Postęp i imię gracza zap
 
 **Bez tasowania** (od poziomu 21): do poziomu 20 plansza bez możliwych ruchów tasuje się sama. Od poziomu 21 gra pyta:
 przetasować za 2 ruchy (10 s na poziomach na czas, tylko gdy zostały co najmniej 3 ruchy albo 15 s) albo poddać poziom.
-Czarna dziura na planszy zawsze daje ruch. Na poziomach 91–99, a w Spin od 61, gdzie przeszkód jest najwięcej, spadające gwiazdy
-zostawiają co najmniej 6 możliwych ruchów.
+Czarna dziura na planszy zawsze daje ruch. Na poziomach 91–99, gdzie przeszkód jest najwięcej, i na wszystkich poziomach Spin
+z przeszkodami (od 31) spadające gwiazdy zostawiają co najmniej 6 możliwych ruchów.
 
 **Czarny karzeł** (od poziomu 31): przeszkoda, która nigdy nie tworzy linii i nie da się jej przesunąć, ale spada
 razem z gwiazdami. Pęka od dopasowania na sąsiednim polu albo od wybuchu gwiazdy neutronowej; po pierwszym trafieniu
