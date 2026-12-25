@@ -8,7 +8,11 @@
 
   // Smooth 3D noise read from a small texture: one lookup instead of eight hashes per pixel. Its green channel is the red
   // one moved by (37, 239), so one linear lookup gives two layers of z at once.
+  // pow() of a negative number is undefined: an iPhone returns NaN and paints it at full brightness. cos() there may be a
+  // hair below -1, so wave() is clamped, and squares go through sq().
   const NOISE = `
+    float sq(float x) { return x * x; }
+    float wave(float a) { return max(0.5 + 0.5 * cos(a), 0.0); }
     uniform sampler2D uNoise;
     float noise(vec3 x) {
       vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -30,7 +34,7 @@
       float lean = noise(vec3(k, 3.5, uTime * 0.22)) - 0.5, len = noise(vec3(k, 11.5, uTime * 0.4)), thin = noise(vec3(k, 23.5, uTime * 0.3));
       float d = clamp(fract(at + 0.5) - 0.5 - lean * 0.5, -0.5, 0.5);
       float flow = 0.65 + 0.7 * noise(vec3(k + d * 3.0, edge * 5.0 - uTime * 0.9, 31.5));
-      return pow(0.5 + 0.5 * cos(d * 6.2831853), mix(4.0, 12.0, thin)) * exp(-edge * mix(3.4, 2.2, uSharp) * mix(1.9, 0.45, len)) * mix(0.7, 0.85, uSharp) * flow;
+      return pow(wave(d * 6.2831853), mix(4.0, 12.0, thin)) * exp(-edge * mix(3.4, 2.2, uSharp) * mix(1.9, 0.45, len)) * mix(0.7, 0.85, uSharp) * flow;
     }
     void main() {
       float r = length(vUv);
@@ -72,7 +76,7 @@
         vec3 bump = vec3(rock(q + vec3(0.04, 0.0, 0.0)) - h, rock(q + vec3(0.0, 0.04, 0.0)) - h, 0.0) * 5.0;
         float lit = max(dot(normalize(n - bump), normalize(vec3(-0.5, 0.6, 0.62))), 0.0);
         vec3 body = mix(vec3(0.13, 0.14, 0.2), vec3(0.5, 0.52, 0.64), h) * (0.22 + 1.15 * lit);
-        body += vec3(1.0, 0.42, 0.3) * pow(1.0 - n.z, 3.0) * 0.55;
+        body += vec3(1.0, 0.42, 0.3) * pow(max(1.0 - n.z, 0.0), 3.0) * 0.55;
         float seam = abs(fbm(q * 1.7 + 11.0) - 0.47);
         float fire = 0.75 + 0.25 * sin(uTime * 3.0 + q.x * 5.0);
         body += (vec3(1.0, 0.32, 0.06) * smoothstep(0.075, 0.0, seam) + vec3(1.0, 0.85, 0.5) * smoothstep(0.022, 0.0, seam)) * uCrack * fire * 1.25;
@@ -218,8 +222,9 @@
       try {
         if (!me.gl) { me.gl = context(canvas, opaque); init(me.gl); }
         if (me.gl.isContextLost()) return set(false);
+        set(true); // first: the drawing reads the page, and the class hides what WebGL replaces (the 2D icons)
         draw(me.gl);
-        return set(true);
+        return true;
       } catch (e) {
         console.warn(`${cls}:`, e.message);
         me.failed = true;

@@ -291,3 +291,11 @@ Przegląd, co daje wyjście albo pauza (2026-12-14):
 - Wygięcie promieni trzeba liczyć w kącie, a nie w części wycinka: przy 3–5 promieniach wycinek jest szeroki i wychodziły macki.
 - Na telefonie (Xperia 1 II, v40) nowe promienie nie kosztują płynności: 60 kl./s w menu i na stojącej planszy, najdłuższa klatka 17 ms
   (po 5 s pomiaru, przy wyłączonym rozmyciu).
+
+### Wstęgi zamiast promieni na iPhonie (2026-12-25)
+
+- Zgłoszenie: Chrome na iPhonie, v41, na jednym z dwóch telefonów. Najbardziej prawdopodobna przyczyna: `cos` na GPU Apple schodzi odrobinę poniżej −1,
+  `pow` z ujemnej liczby daje NaN, a `min(NaN, 1.0)` daje 1, czyli pełną jasność bez zanikania. Wymuszenie jasnej wartości
+  w tych samych pikselach w Chromium dało ten sam obraz. Na samym iPhonie poprawki jeszcze nie sprawdzono.
+- W shaderach podstawa `pow` nie może być ujemna: kwadrat przez `sq()`, fala z `cos` przez `wave()` (oba w `NOISE`, `www/gl.js`),
+  reszta przez `max(…, 0.0)`. Chromium i drugi iPhone tego błędu nie pokazują.

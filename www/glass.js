@@ -60,7 +60,7 @@
         vec3 metal = mix(vec3(0.97, 0.74, 0.32), vec3(0.62, 0.37, 0.06), smoothstep(0.0, 1.0, y));
         metal = mix(metal * 0.8, metal, in6);
         metal += vec3(1.0, 0.9, 0.62) * smoothstep(0.5, 0.05, y) * in6 * 0.2; // the light from above
-        metal += vec3(1.0, 0.75, 0.35) * exp(-pow((y - 0.93) / 0.1, 2.0)) * in6 * 0.35; // and its reflection below
+        metal += vec3(1.0, 0.75, 0.35) * exp(-(y - 0.93) * (y - 0.93) * 100.0) * in6 * 0.35; // and its reflection below
         float bow = length((p - vec2(-uHalf.x + uCorner * 1.05, -uHalf.y * 0.42)) / vec2(uCorner * 0.75, uHalf.y * 0.26));
         metal += vec3(1.0, 0.97, 0.88) * smoothstep(1.0, 0.0, bow) * 0.4;
         metal += lights(vAt, normalize(uTurnF * vec3(p.x / uHalf.x * 0.25, p.y / uHalf.y * 0.7, 1.0)), 2600.0, 1.2) * 0.18;
@@ -159,7 +159,7 @@
       float r = length(p); float a = atan(p.y, p.x);
       float turn = a + log(r + 0.06) * 2.3 + uTime * 0.7;
       float dust = fbm(vec3(cos(turn) * r * 4.0, sin(turn) * r * 4.0, 3.0));
-      float arm = pow(0.5 + 0.5 * cos(turn * 2.0), 2.2);
+      float arm = pow(wave(turn * 2.0), 2.2);
       float fall = smoothstep(1.0, 0.25, r);
       float v = arm * fall * (0.45 + 1.1 * dust) + fall * fall * 0.16;
       vec3 c = mix(vec3(0.42, 0.25, 0.95), vec3(0.82, 0.62, 1.0), clamp(v * 1.1, 0.0, 1.0));
@@ -189,7 +189,7 @@
         float rock = fbm(nn * 2.4 + vec3(uTime * 0.5, 9.0, uTime * 0.3));
         vec3 b = mix(vec3(0.42, 0.12, 0.03), vec3(1.0, 0.56, 0.14), smoothstep(0.32, 0.62, rock));
         b *= 0.5 + 0.8 * max(dot(nn, normalize(vec3(-0.4, -0.2, 0.8))), 0.0);
-        b += vec3(1.0, 0.7, 0.25) * pow(1.0 - nn.z, 2.2) * 0.9;
+        b += vec3(1.0, 0.7, 0.25) * pow(max(1.0 - nn.z, 0.0), 2.2) * 0.9;
         col = mix(col, vec4(b, 1.0), smoothstep(1.0 + uAA * 3.0, 1.0 - uAA * 3.0, r));
       }
       return col;

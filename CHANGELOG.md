@@ -3,6 +3,14 @@
 Zmiany w grze Stars, od najnowszych. Wnioski z symulacji i testów są w [FINDINGS.md](FINDINGS.md), plany w [ROADMAP.md](ROADMAP.md).
 W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
+## 2026-12-25
+
+### Promienie gwiazd na iPhonie (`stars-v42`)
+
+- Na iPhonie z gwiazd wychodziły długie, powyginane wstęgi ucięte na końcach. Promienie wyglądają teraz tak jak na Androidzie.
+- Tak samo zabezpieczone są promienie pulsara, łuki gwiazdy neutronowej, efekt obrotu w Spin i ikona galaktyki.
+- Po wyłączeniu i ponownym włączeniu WebGL pod ikonami trybów w menu nie widać już starych ikon.
+
 ## 2026-12-24
 
 ### Przenoszenie zapisu i polityka prywatności (`stars-v41`)

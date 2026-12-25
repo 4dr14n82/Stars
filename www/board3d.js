@@ -38,7 +38,7 @@
       vec4 back = gas(p * 1.05, 0.62, 1.12) * side; // light of the far side, bent around the shadow
       col = back + col * (1.0 - back.a);
       col = mix(col, vec4(0.0, 0.0, 0.0, 1.0), smoothstep(0.60, 0.56, r));
-      col += vec4(1.0, 0.86, 0.6, 1.0) * exp(-pow((r - 0.61) / 0.035, 2.0)) * 0.95 * side;
+      col += vec4(1.0, 0.86, 0.6, 1.0) * exp(-sq((r - 0.61) / 0.035)) * 0.95 * side;
       vec2 q = vec2(p.x, p.y / 0.24);
       vec4 disc = gas(q * 0.86, 0.62, 1.42) * side;
       if (p.y < 0.0 || r > 0.6) col = disc + col * (1.0 - disc.a); // the near half passes in front of the shadow
@@ -73,7 +73,7 @@
         }
         float lit = dot(n, normalize(vec3(-0.5, 0.6, 0.62)));
         body *= 0.12 + 1.15 * smoothstep(-0.2, 0.9, lit);
-        body += uRim * pow(1.0 - n.z, 2.5) * max(lit + 0.25, 0.0) * 0.8;
+        body += uRim * pow(max(1.0 - n.z, 0.0), 2.5) * max(lit + 0.25, 0.0) * 0.8;
         col = mix(col, vec4(body, 1.0), smoothstep(1.03, 0.97, r));
       }
       if (uLook > 1.5) {
@@ -96,8 +96,8 @@
       else {
         float x = abs(p.x); float w = 0.10 + 0.17 * x;
         float flow = fbm(vec3(x * 2.6 - uTime * 5.0, p.y * 3.0, sign(p.x) * 4.0 + 9.0));
-        a = exp(-pow(p.y / w, 2.0)) * smoothstep(2.25, 0.7, x) * (0.45 + 0.95 * flow);
-        c = mix(uColor, vec3(1.0), exp(-pow(p.y / (w * 0.45), 2.0)) * smoothstep(2.0, 0.4, x) * 0.85);
+        a = exp(-sq(p.y / w)) * smoothstep(2.25, 0.7, x) * (0.45 + 0.95 * flow);
+        c = mix(uColor, vec3(1.0), exp(-sq(p.y / (w * 0.45))) * smoothstep(2.0, 0.4, x) * 0.85);
       }
       a = clamp(a, 0.0, 1.0); gl_FragColor = vec4(c * a, a);
     }`;
@@ -111,9 +111,9 @@
       float arcs = 0.0;
       for (int i = 0; i < 2; i++) {
         float k = float(i); float at = 1.22 + 0.13 * k + 0.05 * sin(a * 3.0 + uTime * (2.0 - 3.4 * k));
-        arcs += exp(-pow((r - at) / 0.045, 2.0)) * smoothstep(0.35, 0.6, noise(vec3(cos(a) * 1.6, sin(a) * 1.6, uTime * (1.2 + k) + k * 7.0)));
+        arcs += exp(-sq((r - at) / 0.045)) * smoothstep(0.35, 0.6, noise(vec3(cos(a) * 1.6, sin(a) * 1.6, uTime * (1.2 + k) + k * 7.0)));
       }
-      float shell = exp(-pow((r - 1.3 - 0.06 * beat) / 0.05, 2.0)) * 0.3;
+      float shell = exp(-sq((r - 1.3 - 0.06 * beat) / 0.05)) * 0.3;
       float v = clamp(fog + arcs + shell, 0.0, 1.0);
       gl_FragColor = vec4(mix(uColor, vec3(0.88, 0.96, 1.0), clamp(arcs + shell, 0.0, 1.0)) * v, v);
     }`;
@@ -128,9 +128,9 @@
       vec2 p = uTurned > 0.5 ? vUv.yx : vUv; // x along the beam
       float bend = (fbm(vec3(p.x * uCells * 0.9 + uTime * 6.0, uTime * 5.0, 3.0)) - 0.47) * 0.5;
       float thin = 1.0 - uLife * 0.6;
-      float core = exp(-pow((p.y - bend * 0.35) / (0.12 * thin), 2.0));
-      float arc = exp(-pow((p.y - bend * 1.5) / 0.05, 2.0)) * 0.7 + exp(-pow((p.y + bend * 1.3) / 0.045, 2.0)) * 0.5;
-      float haze = exp(-pow(p.y / (0.42 * thin), 2.0)) * 0.55;
+      float core = exp(-sq((p.y - bend * 0.35) / (0.12 * thin)));
+      float arc = exp(-sq((p.y - bend * 1.5) / 0.05)) * 0.7 + exp(-sq((p.y + bend * 1.3) / 0.045)) * 0.5;
+      float haze = exp(-sq(p.y / (0.42 * thin))) * 0.55;
       float a = (1.0 - uLife) * smoothstep(1.0, 0.8, abs(p.y));
       vec3 c = uColor * (haze + arc) + vec3(1.0) * (core + arc * 0.35);
       gl_FragColor = vec4(min(c * a, vec3(1.0)), clamp((core + haze * 0.6 + arc * 0.6) * a, 0.0, 1.0));
@@ -142,7 +142,7 @@
       float n = fbm(vec3(cos(a) * 2.5, sin(a) * 2.5, uTime * 2.0));
       float d = r - uRadius - (n - 0.47) * uCell * 0.25;
       float w = uCell * (0.05 + 0.05 * (1.0 - uLife));
-      float line = exp(-pow(d / w, 2.0));
+      float line = exp(-sq(d / w));
       float trail = smoothstep(uCell * 0.9, 0.0, abs(d)) * 0.28 * (0.5 + n);
       float v = (line + trail) * (1.0 - uLife);
       gl_FragColor = vec4(min(mix(uColor, vec3(1.0), line * 0.6) * v, vec3(1.0)), clamp(v * 0.7, 0.0, 1.0));
