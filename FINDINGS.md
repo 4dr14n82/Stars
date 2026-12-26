@@ -330,6 +330,19 @@ Przegląd, co daje wyjście albo pauza (2026-12-14):
   w każdej grze te same grupy dają 3280–4200 (3510–3830). Stała plansza dnia prawie nie zmienia trudności, więc dni nie trzeba dobierać.
 - Partia rozegrana w przeglądarce (z podpowiedzią i czarnymi karłami) i odtworzona z listy ruchów kończy się tą samą planszą i wynikiem.
 
+### Od jakiego kombo pokazywać powtórkę (2026-12-26)
+
+Wyzwanie dnia, 60 gier gracza celującego (77 ruchów na grę) i 300 losowego (54 ruchy), średnia liczba kombo na grę:
+
+| Kombo | Celujący | Losowy |
+|---|---|---|
+| ×4 i dłuższe | 1,57 | 1,09 |
+| ×5 i dłuższe | 0,47 | 0,24 |
+| ×6 i dłuższe | 0,10 | 0,06 |
+
+- Próg to ×5 (`REPLAY_COMBO`): powtórka raz na 2–4 gry. Przy ×4 byłaby w prawie każdej grze, przy ×6 mało kto by ją zobaczył.
+- Powtórka kombo ×7 trwa 9,5 s, dlatego można ją pominąć.
+
 ### Tło 30 razy na sekundę (2026-12-25)
 
 Liczba obrazów i wywołań rysowania na sekundę na płótnie menu, mapy i tła, zmierzona w Chromium na sterowanym zegarze klatek (v47 → v48):

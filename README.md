@@ -44,6 +44,7 @@ Zaliczona fala dodaje 10 ruchów (plus jeden za każdego karła), niewykorzystan
 **Wyzwanie dnia:** Infinity na planszy z daty (przycisk pod „Graj”). Danego dnia wszyscy mają tę samą planszę, a te same ruchy
 dają te same nowe gwiazdy. Można próbować wiele razy, liczy się najlepszy wynik dnia. Dzień zmienia się o północy czasu
 na telefonie. Wynik zostaje na urządzeniu, osobno od rekordu Infinity.
+Kombo ×5 i dłuższe gra pokazuje drugi raz w zwolnionym tempie; stuknięcie pomija powtórkę, a w oknie przed grą można ją wyłączyć.
 
 **⟳ Spin:** osobny tryb z menu, z własną mapą 99 poziomów i grą bez końca. Zamiast zamieniać gwiazdy, stukasz punkt, w którym stykają się cztery (na planszy
 są tam kropki), a cały blok 2×2 obraca się zgodnie z ruchem wskazówek zegara. Obrót musi ułożyć linię, inaczej wraca

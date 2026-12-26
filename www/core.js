@@ -48,6 +48,7 @@
     infinity: false, // endless waves on one board (infinity mode and endless spin)
     daily: 0, // the day of a daily challenge (20261225), 0 in every other game
     rng: Math.random, // draws of the match-3 board; from the day in a daily challenge
+    replay: null, // while a great combo is shown again: { pace, ready, skip }, see showAgain in board.js
     spin: false, // spin rules (spin levels, endless spin): the player turns 2x2 blocks instead of swapping
     twistBlock: null, // {r, c} top-left of the block being turned, for its outline
     comet: false, // comet mode: a bubble-shooter (S.cb = board from logic.js, units = star diameters)
@@ -112,7 +113,7 @@
   // ---------- sound (WebAudio, generated) ----------
   let audio = null;
   function ac() {
-    if (!progress.sound) return null;
+    if (!progress.sound || (S.replay && S.replay.skip)) return null;
     if (!audio) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
@@ -178,7 +179,7 @@
     lose: () => [392, 330, 262].forEach((f, i) => tone(f, 0.35, 'triangle', 0.1, null, i * 0.16)),
   };
   function vibrate(ms) {
-    if (progress.sound && navigator.vibrate) navigator.vibrate(ms);
+    if (progress.sound && !S.replay && navigator.vibrate) navigator.vibrate(ms);
   }
 
   // ---------- tweens ----------
@@ -967,9 +968,9 @@
           tr('Obecny postęp i rekordy na tym urządzeniu znikną.', 'The current progress and records on this device will be lost.'), [
           { label: tr('Anuluj', 'Cancel'), cls: 'ghost' },
           { label: tr('Zastąp', 'Replace'), cls: 'primary', onClick: () => {
-            const { sound, blur, webgl, lang: own } = progress; // settings of this device stay
+            const { sound, blur, webgl, replay, lang: own } = progress; // settings of this device stay
             for (const k of Object.keys(progress)) delete progress[k];
-            Object.assign(progress, save, { sound, blur, webgl, lang: own });
+            Object.assign(progress, save, { sound, blur, webgl, replay, lang: own });
             saveProgress();
             location.reload();
           } },
@@ -1120,8 +1121,9 @@
     last = now;
     S.time += dt;
     if (Stars.gl) Stars.gl.quality.tick(now);
-    updateTweens(dt);
-    updateEffects(dt);
+    const pace = !S.replay ? 1 : S.replay.skip ? 40 : S.replay.pace;
+    updateTweens(dt * pace);
+    updateEffects(dt * pace);
     drawSky();
     if (Stars.modal3d) Stars.modal3d.frame(calm.matches);
     // from the second frame on: the slow first one (shaders) is over and the logo has its font
@@ -1188,10 +1190,13 @@
     ]);
   }
 
+  function skipReplay() { if (S.replay.ready) S.replay.skip = true; }
+
   // ---------- board input (dispatched to the active mode) ----------
   boardCanvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     ac(); // unlock audio on first touch
+    if (S.replay) { skipReplay(); return; }
     if (S.busy || S.over || modalOpen()) return;
     const m = Stars.mode();
     if (m && m.down) m.down(e);
@@ -1209,6 +1214,7 @@
     if (m && m.cancel) m.cancel();
   });
   $('btn-game-back').addEventListener('click', () => {
+    if (S.replay) skipReplay();
     if (S.busy) return; // also between the last move and the result window
     const m = Stars.mode();
     if (m && m.back) m.back();

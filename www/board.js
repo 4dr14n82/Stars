@@ -81,6 +81,7 @@
     }
 
     drawEffects();
+    if (S.replay) drawReplayMark();
     if (clockPaused()) drawPause();
   }
 
@@ -100,6 +101,27 @@
     ctx.fillStyle = 'rgba(180,190,230,0.8)';
     ctx.font = `600 ${Math.round(cs * 0.28)}px system-ui, sans-serif`;
     ctx.fillText(tr('Zegar stoi, plansza jest zasłonięta', 'The clock is stopped, the board is covered'), W / 2, W / 2 + cs * 0.4);
+  }
+
+  function drawReplayMark() {
+    const cs = S.cs;
+    const W = SIZE * cs;
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = `rgba(255,210,63,${0.6 + 0.3 * Math.sin(S.time / 250)})`;
+    ctx.lineWidth = cs * 0.1;
+    ctx.strokeRect(0, 0, W, W);
+    if (S.replay.pace < 1) return; // the words only while it rewinds: they cover the bottom row
+    ctx.fillStyle = 'rgba(7,10,30,0.82)';
+    roundRect(W / 2 - cs * 2.1, W - cs * 1.12, cs * 4.2, cs * 0.96, cs * 0.25);
+    ctx.fill();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffd23f';
+    ctx.font = `800 ${Math.round(cs * 0.38)}px system-ui, sans-serif`;
+    ctx.fillText(tr('Powtórka', 'Replay'), W / 2, W - cs * 0.8);
+    ctx.fillStyle = 'rgba(200,208,240,0.9)';
+    ctx.font = `600 ${Math.round(cs * 0.24)}px system-ui, sans-serif`;
+    ctx.fillText(tr('Stuknij, żeby pominąć', 'Tap to skip'), W / 2, W - cs * 0.4);
   }
 
   function drawGem(g, t) {
@@ -247,6 +269,11 @@
       { label: 'Menu', cls: 'ghost' },
       { label: 'Start', cls: 'primary', onClick: startDaily },
     ]);
+    const label = document.createElement('label');
+    label.className = 'intro-switch';
+    label.innerHTML = `<input type="checkbox" id="replay-on"${progress.replay === false ? '' : ' checked'}> ${tr('Powtórki świetnych kombo', 'Replays of great combos')}`;
+    label.firstChild.addEventListener('change', (e) => { progress.replay = e.target.checked; saveProgress(); });
+    document.querySelector('#modal-body .intro').append(label);
   }
   const startDaily = () => startInfinity(L.dailyDay(new Date()));
 
@@ -607,7 +634,65 @@
     await Promise.all(anims);
   }
 
+  // ---------- replay of a great combo (daily challenge) ----------
+  // While a move is played, film keeps the board before it and after every step, and the draws of its new stars. The replay
+  // runs back through those boards and plays the move again on a copy: no points, no draws from the day, the same grid after it.
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const REWIND_MS = 170;
+  const REPLAY_PACE = 0.5;
+  let film = null;
+  const copyGrid = (grid) => grid.map((row, r) => row.map((g, c) => ({ ...g, x: c, y: r, s: 1, a: 1, shake: 0 }))); // at rest
+  function startFilm() {
+    film = null;
+    if (!S.daily || progress.replay === false || calm.matches) return;
+    const { rng } = S;
+    const draws = [];
+    film = { rng, draws, boards: [copyGrid(S.grid)] };
+    S.rng = () => { const v = rng(); draws.push(v); return v; };
+  }
+  // Takes the film out of the camera; the day's draws go on as before.
+  function endFilm() {
+    const done = film;
+    film = null;
+    if (done) S.rng = done.rng;
+    return done;
+  }
+  async function showAgain({ rng, draws, boards }, a, b) {
+    const { grid } = S;
+    const show = S.replay = { pace: 1, ready: false, skip: false };
+    await wait(400); // a tap meant for the board does not skip
+    show.ready = true;
+    for (let i = boards.length - 2; i >= 0 && !show.skip; i--) {
+      const seen = new Map(S.grid.flat().map((g) => [g.id, g]));
+      S.grid = copyGrid(boards[i]);
+      tone(900 - i * 60, 0.08, 'triangle', 0.04, 500);
+      await Promise.all(S.grid.flat().map((g) => {
+        const from = seen.get(g.id);
+        const { x, y } = g;
+        Object.assign(g, from ? { x: from.x, y: from.y } : { s: 0 });
+        return tween(g, { x, y, s: 1 }, REWIND_MS);
+      }));
+    }
+    if (!show.skip) {
+      await wait(300);
+      show.pace = REPLAY_PACE;
+      let i = 0;
+      S.rng = () => draws[i++];
+      const pair = [S.grid[a.r][a.c], S.grid[b.r][b.c]];
+      sfx.swap();
+      L.swap(S.grid, a, b);
+      await slide(pair, b, a);
+      await resolve(pair.some((g) => g.special === L.HOLE) ? L.holeActivation(S.grid, a, b) : null, [a, b]);
+    }
+    if (show.skip) Stars.clearEffects();
+    S.grid = grid;
+    S.rng = rng;
+    S.replay = null;
+  }
+
   // ---------- core turn ----------
+  // Two stars move to the cells p and q.
+  const slide = ([g, h], p, q) => Promise.all([tween(g, { x: p.c, y: p.r }, 170), tween(h, { x: q.c, y: q.r }, 170)]);
   async function trySwap(a, b) {
     S.selected = null;
     S.hint = null;
@@ -620,9 +705,10 @@
       return;
     }
     S.busy = true;
+    startFilm();
     sfx.swap();
     L.swap(grid, a, b);
-    await Promise.all([tween(ga, { x: b.c, y: b.r }, 170), tween(gb, { x: a.c, y: a.r }, 170)]);
+    await slide([ga, gb], b, a);
 
     let holeClear = null;
     if (ga.special === L.HOLE || gb.special === L.HOLE) {
@@ -630,15 +716,18 @@
     } else if (!L.computeMatches(grid, [a, b])) {
       sfx.bad();
       vibrate(25);
+      endFilm();
       L.swap(grid, a, b);
-      await Promise.all([tween(ga, { x: a.c, y: a.r }, 170), tween(gb, { x: b.c, y: b.r }, 170)]);
+      await slide([ga, gb], a, b);
       S.busy = false;
       return;
     }
 
     S.moves--;
     updateHUD();
-    await resolve(holeClear, [a, b]);
+    const combo = await resolve(holeClear, [a, b]);
+    const shot = endFilm();
+    if (shot && combo >= L.REPLAY_COMBO) await showAgain(shot, a, b);
     await endTurn();
     S.busy = false;
   }
@@ -708,23 +797,25 @@
     tween(g, { shake: 0 }, 280, ease.outQuad);
   }
 
+  // Returns the length of the combo. In a replay nothing counts: no points, seconds or changes above the board.
   async function resolve(holeClear, swapCells) {
     const cs = S.cs;
+    const live = !S.replay;
     let combo = 0;
     let won = 0; // seconds this move has won on a timed level
     for (;;) {
       const step = L.turnStep(S.grid, combo + 1, swapCells, holeClear);
-      if (!step) break;
+      if (!step || (S.replay && S.replay.skip)) return combo;
       const { exp, creates, points: pts } = step;
       combo++;
-      S.score += pts;
-      const sec = S.cfg.time ? L.timeBonus(combo, exp.effects, won) : 0;
+      if (live) S.score += pts;
+      const sec = live && S.cfg.time ? L.timeBonus(combo, exp.effects, won) : 0;
       if (sec) {
         won += sec;
         S.timeLeft += sec * 1000;
         popup(`+${sec} s`, SIZE * cs - cs, cs * 0.9, '#8dffb0', 0.5);
       }
-      updateHUD();
+      if (live) updateHUD();
 
       // centre of the cleared area for the score popup
       let sx = 0;
@@ -801,7 +892,7 @@
           tween(gem, { shake: 0 }, 320, ease.outQuad);
         }
       }
-      if (dwarfBroken || planetBroken || damaged.length) updateHUD();
+      if (live && (dwarfBroken || planetBroken || damaged.length)) updateHUD();
       if (created.length) {
         sfx.create();
         for (const { gem, r, c } of created) {
@@ -821,6 +912,7 @@
         return tween(m.gem, { y: m.toR }, 140 + 75 * Math.sqrt(dist), ease.fall);
       });
       await Promise.all(falls);
+      if (film) film.boards.push(copyGrid(S.grid));
     }
   }
   function cellFromEvent(e) {

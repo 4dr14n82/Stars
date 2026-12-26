@@ -5,6 +5,12 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-26
 
+### Powtórki świetnych kombo (`stars-v50`)
+
+- Wyzwanie dnia: kombo ×5 i dłuższe gra przewija do tyłu i pokazuje drugi raz w zwolnionym tempie. Stuknięcie planszy pomija powtórkę.
+- Powtórka nie zmienia wyniku, ruchów ani kolejnych gwiazd. Można ją wyłączyć w oknie przed wyzwaniem dnia. Nie ma jej też, gdy telefon
+  ma włączone ograniczanie animacji.
+
 ### Angielska wersja i poprawki Comet (`stars-v49`)
 
 - Gra jest też po angielsku. Język bierze z ustawień telefonu: na polskim jest polski, na każdym innym angielski. Przycisk „EN” / „PL”

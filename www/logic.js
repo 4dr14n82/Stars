@@ -782,6 +782,9 @@
     return { day, best: Math.max(today.best, score), wave: Math.max(today.wave, wave), top: Math.max(old.top, score) };
   }
 
+  // A combo this long is shown again in slow motion (board.js): once in 2 to 4 daily games.
+  const REPLAY_COMBO = 5;
+
   // Plays a whole Infinity game from its seed. moves: pairs of cells [a, b] to swap, or 'hint' for a paid hint.
   // The game in board.js draws in the same order; tools/browser-test.py compares the two.
   function replayInfinity(seed, moves) {
@@ -1590,7 +1593,7 @@
     applyClear, gravity, allPossibleMoves, findPossibleMove, shuffle, swap,
     collectSpecials, placeSpecials, placeObstacles, placeDwarfs, countObstacles, countDwarfs, countPlanets,
     scoreFor, timeBonus, TIME_BONUS_MAX, levelConfig, spinLevelConfig,
-    INFINITY_START_MOVES, infinityWave, turnStep, unstick, dailyDay, dailyResult, replayInfinity,
+    INFINITY_START_MOVES, infinityWave, turnStep, unstick, dailyDay, dailyResult, REPLAY_COMBO, replayInfinity,
     twistCells, canTwist, twist, twistHole, allPossibleTwists, findPossibleTwist, SPIN_START_MOVES, spinWave,
     COMET_COLS, COMET_ROWS, COMET_DEATH, COMET_ROW_H, COMET_LAUNCH, COMET_HEIGHT, COMET_LEVEL_COUNT,
     cometRowLen, cometCenter, cometNeighbours, cometLevelConfig, createCometBoard, cometCells, cometTypesLeft,

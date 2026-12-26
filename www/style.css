@@ -73,6 +73,9 @@ body { transition: opacity .25s; }
 .btn.back-menu { display: inline-flex; align-items: center; gap: 4px; padding-left: 12px; }
 .btn.back-menu svg { width: 18px; height: 18px; }
 
+.intro-switch { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; color: var(--muted); font-size: .9rem; }
+.intro-switch input { width: 20px; height: 20px; accent-color: #ffc648; }
+
 /* ---------- menu ---------- */
 /* auto margins centre the menu vertically and, unlike justify-content: center, never clip it when it overflows */
 #menu { justify-content: flex-start; gap: 18px; }

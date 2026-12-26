@@ -119,6 +119,32 @@ QUALITY = """(ms) => {
   return [q.dpr(), Stars.S.dpr];
 }"""
 
+# every move of a daily challenge is replayed (REPLAY_COMBO = 1): the board, the score and the day's draws stay the same; a tap skips it
+REPLAY = """async (skip) => {
+  const { S, L } = Stars; const board = Stars.boardCanvas; board.setPointerCapture = () => {};
+  const show = (grid) => grid.flat().map((g) => [g.type, g.special, g.orient, g.hp || 0, g.x, g.y, g.s, g.a].join()).join(' ');
+  const touch = (type, q) => { const b = board.getBoundingClientRect();
+    board.dispatchEvent(new PointerEvent(type, { clientX: b.left + (q.c + 0.5) * S.cs, clientY: b.top + (q.r + 0.5) * S.cs })); };
+  const combo = L.REPLAY_COMBO; L.REPLAY_COMBO = 1;
+  Stars.hideModal(); Stars.modes.board.startDaily(); await sleep(50); await ready();
+  const log = []; let shown = 0, same = true, copied = false, ends = true, took = 0;
+  const kind = (grid) => grid.flat().map((g) => [g.type, g.special, g.orient, g.hp || 0].join()).join(' ');
+  for (let turn = 0; turn < 3; turn++) {
+    const [a, b] = L.findPossibleMove(S.grid); log.push([a, b]);
+    S.selected = null; touch('pointerdown', a); touch('pointerup', a); touch('pointerdown', b); touch('pointerup', b);
+    for (let i = 0; i < 2000 && !S.replay; i++) await sleep(5);
+    const live = S.grid, was = show(live), score = S.score, t = performance.now(); let last = null;
+    if (skip) { while (S.replay && !S.replay.ready) await sleep(5); await sleep(60); touch('pointerdown', a); }
+    while (S.replay) { if (S.grid !== live) { copied = true; last = S.grid; } await sleep(1); }
+    took = Math.max(took, performance.now() - t); shown++;
+    for (let i = 0; i < 1000 && S.busy; i++) await sleep(5);
+    ends = ends && (skip || kind(last) === kind(live));
+    same = same && S.grid === live && show(live) === was && S.score === score;
+  }
+  L.REPLAY_COMBO = combo;
+  const r = L.replayInfinity(S.daily, log);
+  return { shown, same, copied, ends, draws: kind(r.grid) === kind(S.grid) && r.score === S.score, quick: took < 1500 };
+}"""
 # Comet: the board stands still between shots and is drawn 30 times a second; a finger back on the launcher does not shoot
 COMET = """async () => {
   const { S, L } = Stars; const board = Stars.boardCanvas;
@@ -174,6 +200,9 @@ with sync_playwright() as p:
         check(f'{mode}: the record is saved in the background', got[0] == 777 and got[1] < 777 and not got[2], got)
     got = page.evaluate(BAD_FRAME)
     check('one bad frame does not stop the game', got > 150, got)
+    for skip in (False, True):
+        got = page.evaluate(REPLAY, skip)
+        check(f"daily: a replay {'can be skipped' if skip else 'changes nothing'}", got == {'shown': 3, 'same': True, 'copied': True, 'ends': True, 'draws': True, 'quick': skip}, got)
     got = page.evaluate(COMET)
     check('comet: a still board is drawn 30 times a second, a shot can be called off', got == {'slow': True, 'off': None, 'calledOff': 0, 'other': 0, 'shots': 1}, got)
     ctx.close()
