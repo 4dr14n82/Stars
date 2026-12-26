@@ -635,29 +635,41 @@
   }
 
   // ---------- replay of a great combo (daily challenge) ----------
-  // While a move is played, film keeps the board before it and after every step, and the draws of its new stars. The replay
+  // While a move is played, film keeps the board before it and after every step, the draws of its new stars and
+  // the sounds. The replay
   // runs back through those boards and plays the move again on a copy: no points, no draws from the day, the same grid after it.
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const REWIND_MS = 170;
+  const REWIND_MS = 220; // for one step of the combo
   const REPLAY_PACE = 0.5;
   let film = null;
   const copyGrid = (grid) => grid.map((row, r) => row.map((g, c) => ({ ...g, x: c, y: r, s: 1, a: 1, shake: 0 }))); // at rest
   function startFilm() {
-    film = null;
+    film = S.tape = null;
     if (!S.daily || progress.replay === false || calm.matches) return;
     const { rng } = S;
     const draws = [];
-    film = { rng, draws, boards: [copyGrid(S.grid)] };
+    S.tape = [];
+    film = { rng, draws, sounds: S.tape, boards: [copyGrid(S.grid)], times: [S.time] };
     S.rng = () => { const v = rng(); draws.push(v); return v; };
   }
   // Takes the film out of the camera; the day's draws go on as before.
   function endFilm() {
     const done = film;
-    film = null;
+    film = S.tape = null;
     if (done) S.rng = done.rng;
     return done;
   }
-  async function showAgain({ rng, draws, boards }, a, b) {
+  // The sounds of step i from the last to the first, each one backwards, squeezed into the time of its rewind.
+  function soundsBack({ sounds, times }, i) {
+    const k = REWIND_MS / (times[i + 1] - times[i]);
+    for (const { at, dur, play } of sounds) {
+      if (at < times[i] || at >= times[i + 1]) continue;
+      const len = Math.max(0.07, dur * k);
+      play(len, Math.max(0, (times[i + 1] - at) * k / 1000 - len));
+    }
+  }
+  async function showAgain(shot, a, b) {
+    const { rng, draws, boards } = shot;
     const { grid } = S;
     const show = S.replay = { pace: 1, ready: false, skip: false };
     await wait(400); // a tap meant for the board does not skip
@@ -665,7 +677,7 @@
     for (let i = boards.length - 2; i >= 0 && !show.skip; i--) {
       const seen = new Map(S.grid.flat().map((g) => [g.id, g]));
       S.grid = copyGrid(boards[i]);
-      tone(900 - i * 60, 0.08, 'triangle', 0.04, 500);
+      soundsBack(shot, i);
       await Promise.all(S.grid.flat().map((g) => {
         const from = seen.get(g.id);
         const { x, y } = g;
@@ -912,7 +924,7 @@
         return tween(m.gem, { y: m.toR }, 140 + 75 * Math.sqrt(dist), ease.fall);
       });
       await Promise.all(falls);
-      if (film) film.boards.push(copyGrid(S.grid));
+      if (film) { film.boards.push(copyGrid(S.grid)); film.times.push(S.time); }
     }
   }
   function cellFromEvent(e) {

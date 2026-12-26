@@ -5,6 +5,10 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-26
 
+### Przewijanie kombo z dźwiękiem (`stars-v51`)
+
+- Gdy gra przewija świetne kombo do tyłu, słychać jego dźwięki odwrócone i od końca. Przewijanie jest trochę wolniejsze, żeby było je widać i słychać.
+
 ### Powtórki świetnych kombo (`stars-v50`)
 
 - Wyzwanie dnia: kombo ×5 i dłuższe gra przewija do tyłu i pokazuje drugi raz w zwolnionym tempie. Stuknięcie planszy pomija powtórkę.

@@ -48,6 +48,7 @@
     infinity: false, // endless waves on one board (infinity mode and endless spin)
     daily: 0, // the day of a daily challenge (20261225), 0 in every other game
     rng: Math.random, // draws of the match-3 board; from the day in a daily challenge
+    tape: null, // sounds of the move being filmed for a replay: { at, play(dur, delay) }, see startFilm in board.js
     replay: null, // while a great combo is shown again: { pace, ready, skip }, see showAgain in board.js
     spin: false, // spin rules (spin levels, endless spin): the player turns 2x2 blocks instead of swapping
     twistBlock: null, // {r, c} top-left of the block being turned, for its outline
@@ -122,28 +123,31 @@
     if (audio.state === 'suspended') audio.resume();
     return audio;
   }
-  function tone(freq, dur, type = 'sine', vol = 0.15, slideTo = null, delay = 0) {
+  // back: the sound played from its end, for the rewind before a replay
+  function tone(freq, dur, type = 'sine', vol = 0.15, slideTo = null, delay = 0, back = false) {
+    if (S.tape) S.tape.push({ at: S.time + delay * 1000, dur, play: (d, wait) => tone(freq, d, type, vol, slideTo, wait, true) });
     const a = ac();
     if (!a) return;
     const t0 = a.currentTime + delay;
     const o = a.createOscillator();
     const g = a.createGain();
     o.type = type;
-    o.frequency.setValueAtTime(freq, t0);
-    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    o.frequency.setValueAtTime(back && slideTo ? slideTo : freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(back ? freq : slideTo, t0 + dur);
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + (back ? dur - 0.012 : 0.012));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     o.connect(g).connect(a.destination);
     o.start(t0);
     o.stop(t0 + dur + 0.02);
   }
-  function noise(dur, vol = 0.25, delay = 0) {
+  function noise(dur, vol = 0.25, delay = 0, back = false) {
+    if (S.tape) S.tape.push({ at: S.time + delay * 1000, dur, play: (d, wait) => noise(d, vol, wait, true) });
     const a = ac();
     if (!a) return;
     const buf = a.createBuffer(1, Math.floor(a.sampleRate * dur), a.sampleRate);
     const d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(back ? i / d.length : 1 - i / d.length, 2);
     const src = a.createBufferSource();
     const f = a.createBiquadFilter();
     const g = a.createGain();

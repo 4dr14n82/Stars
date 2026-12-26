@@ -127,7 +127,9 @@ REPLAY = """async (skip) => {
     board.dispatchEvent(new PointerEvent(type, { clientX: b.left + (q.c + 0.5) * S.cs, clientY: b.top + (q.r + 0.5) * S.cs })); };
   const combo = L.REPLAY_COMBO; L.REPLAY_COMBO = 1;
   Stars.hideModal(); Stars.modes.board.startDaily(); await sleep(50); await ready();
-  const log = []; let shown = 0, same = true, copied = false, ends = true, took = 0;
+  const log = []; let shown = 0, same = true, back = 0;
+  const osc = AudioContext.prototype.createOscillator; AudioContext.prototype.createOscillator = function () { if (S.replay && S.replay.pace === 1 && !S.replay.skip) back++; return osc.call(this); };
+  const { sound } = Stars.progress; Stars.progress.sound = true; let copied = false, ends = true, took = 0;
   const kind = (grid) => grid.flat().map((g) => [g.type, g.special, g.orient, g.hp || 0].join()).join(' ');
   for (let turn = 0; turn < 3; turn++) {
     const [a, b] = L.findPossibleMove(S.grid); log.push([a, b]);
@@ -141,9 +143,9 @@ REPLAY = """async (skip) => {
     ends = ends && (skip || kind(last) === kind(live));
     same = same && S.grid === live && show(live) === was && S.score === score;
   }
-  L.REPLAY_COMBO = combo;
+  L.REPLAY_COMBO = combo; Stars.progress.sound = sound; AudioContext.prototype.createOscillator = osc;
   const r = L.replayInfinity(S.daily, log);
-  return { shown, same, copied, ends, draws: kind(r.grid) === kind(S.grid) && r.score === S.score, quick: took < 1500 };
+  return { shown, same, copied, ends, sounds: skip || back >= 6, tape: S.tape, draws: kind(r.grid) === kind(S.grid) && r.score === S.score, quick: took < 1500 };
 }"""
 # Comet: the board stands still between shots and is drawn 30 times a second; a finger back on the launcher does not shoot
 COMET = """async () => {
@@ -202,7 +204,7 @@ with sync_playwright() as p:
     check('one bad frame does not stop the game', got > 150, got)
     for skip in (False, True):
         got = page.evaluate(REPLAY, skip)
-        check(f"daily: a replay {'can be skipped' if skip else 'changes nothing'}", got == {'shown': 3, 'same': True, 'copied': True, 'ends': True, 'draws': True, 'quick': skip}, got)
+        check(f"daily: a replay {'can be skipped' if skip else 'changes nothing'}", got == {'shown': 3, 'same': True, 'copied': True, 'ends': True, 'sounds': True, 'tape': None, 'draws': True, 'quick': skip}, got)
     got = page.evaluate(COMET)
     check('comet: a still board is drawn 30 times a second, a shot can be called off', got == {'slow': True, 'off': None, 'calledOff': 0, 'other': 0, 'shots': 1}, got)
     ctx.close()
