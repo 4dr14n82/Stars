@@ -82,7 +82,6 @@
   let openAt = 0; // when the screen was opened: the parts fly in
   let seen = '';
   let cloudAt = 0; // when the clouds were drawn last
-  let skip = false;
   let bar = 0; // the shown value of the progress bar
 
   const layer = G.layer(canvas, 'gl-sky', (gl) => {
@@ -292,7 +291,7 @@
         g.pane({ ...it, tint: FRAME, corner: it.el.id === 'board' ? 18 : 16, body: 0.72, fill: it.el.id === 'board' ? 0 : 0.7 });
       } else if (it.kind === 'bar') {
         const want = (parseFloat($('hud-progress').style.width) || 0) / 100;
-        bar += (want - bar) * 0.12;
+        bar += (want - bar) * 0.22; // about 30 times a second
         g.bar({ ...it, value: bar });
       } else {
         g.pane({ ...it, tint: tintOf(it.el), gold: isGold(it.el), hot: Math.max(feel(it), it.el.classList.contains('ready') ? 0.35 + 0.25 * Math.sin(t * 4) : 0), alpha: it.el.disabled ? 0.6 : 1 });
@@ -302,9 +301,6 @@
 
   // Returns true when it has drawn the sky and the open screen.
   function frame(still) {
-    // behind an open window every second picture is enough; the canvas keeps the last one
-    skip = !skip && layer.on && S.screen === seen && (Stars.modalOpen() || Stars.howtoOpen());
-    if (skip && Stars.progress.webgl !== false) return true;
     return layer.guard((gl) => {
       fit(gl);
       const t = still ? 1.1 : S.time / 1000;

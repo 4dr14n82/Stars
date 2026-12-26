@@ -5,6 +5,11 @@ W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
 ## 2026-12-25
 
+### Mniej pracy dla telefonu, gdy nic się nie dzieje (`stars-v48`)
+
+- Menu, mapa, tło i stojąca plansza (poziomy, Infinity, Spin) rysują się 30 razy na sekundę, gdy nikt ich nie dotyka. Przy dotyku, ruchu gwiazd, efektach,
+  przewijaniu i otwieraniu ekranu wraca pełna płynność. Na ekranach 120 Hz to cztery razy mniej rysowania, na 60 Hz dwa razy mniej.
+
 ### Spin 31–60 bez „Brak ruchów” (`stars-v47`)
 
 - Gwarancja co najmniej 6 możliwych obrotów działa teraz na wszystkich poziomach Spin z przeszkodami, od 31 do 99. Na 31–60

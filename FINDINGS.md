@@ -329,3 +329,22 @@ Przegląd, co daje wyjście albo pauza (2026-12-14):
 - 60 dni po 150 gier gracza losowego: mediana wyniku dnia od 3060 do 4320 (80% dni w przedziale 3440–3920). Przy losowej planszy
   w każdej grze te same grupy dają 3280–4200 (3510–3830). Stała plansza dnia prawie nie zmienia trudności, więc dni nie trzeba dobierać.
 - Partia rozegrana w przeglądarce (z podpowiedzią i czarnymi karłami) i odtworzona z listy ruchów kończy się tą samą planszą i wynikiem.
+
+### Tło 30 razy na sekundę (2026-12-25)
+
+Liczba obrazów i wywołań rysowania na sekundę na płótnie menu, mapy i tła, zmierzona w Chromium na sterowanym zegarze klatek (v47 → v48):
+
+| Ekran w spoczynku | Obrazy | Wywołania rysowania |
+|---|---|---|
+| menu, 60 Hz | 60 → 30 | 2410 → 1210 |
+| menu, 120 Hz | 120 → 30 | 4811 → 1210 |
+| mapa, 60 Hz | 60 → 30 | 5530 → 2770 |
+| tło wokół planszy, 60 Hz | 60 → 30 | 430 → 220 |
+
+- Na telefonie (Xperia 1 II, Chrome, 60 Hz, rozdzielczość 2,5; dwie rundy po 9 s, w odwrotnej kolejności) zajętość karty graficznej
+  i procesora, v47 → v48: menu 71 → 45% i 12,6 → 9,8%, mapa 58 → 29% i 16,3 → 11,1%, plansza z samym wolniejszym tłem
+  62 → 53% i 15,8 → 15,5%. Rundy różniły się najwyżej o 3 punkty. To nie prąd: telefon ładował się przez USB, a zegara karty nie da się odczytać bez roota.
+- Samo tło pomogło planszy mało, bo stojąca plansza co klatkę wysyła obraz 2D do karty graficznej. Gdy i ona rysuje się 30 razy
+  na sekundę (`rests` w `www/board.js`), karta graficzna spada z 61 do 33% (pomiar 2026-12-26, dwie rundy: 60,5 i 60,7 → 32,7 i 32,5%).
+  Procesor w tym pomiarze za bardzo się wahał (12–21%), żeby coś z niego wnioskować.
+- Próg to 30 ms, a nie 33,3: przy 60, 90 i 120 Hz daje równe 30 obrazów, a drobne wahania klatek nie gubią co drugiego.

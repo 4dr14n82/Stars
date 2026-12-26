@@ -55,8 +55,8 @@
 - Comet: planety i bonusy także na poziomach (wymaga ponownej kalibracji 99 poziomów). Sprawdzić na telefonie, czy celowanie
   palcem jest wystarczająco dokładne (symulacja zakłada błąd ok. 2°).
 
-- WebGL: zmierzyć zużycie baterii na telefonie (menu i mapa mogłyby rysować się 30 razy na sekundę) i sprawdzić Safari na iPhonie
-  oraz Firefoksa.
+- WebGL: Comet i Binary rysują planszę w każdej klatce, także gdy nic się nie rusza. Zmierzyć je i zużycie prądu na telefonie
+  bez ładowania. Sprawdzić Firefoksa.
 
 - Poziomy na czas: sprawdzić na ludziach, czy krótszy start z sekundami za kaskady gra się lepiej niż stały czas.
 

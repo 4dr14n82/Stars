@@ -920,6 +920,7 @@
     frame: gridFrame,
     back,
     keep() { if (S.infinity && !S.over) recordInfinity(); },
+    rests: () => !!S.grid && !S.busy && !S.drag,
     rows: () => SIZE,
     openLevel,
     startLevel,

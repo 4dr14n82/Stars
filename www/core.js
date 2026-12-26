@@ -668,7 +668,36 @@
     });
     c.globalAlpha = 1;
   }
+  // Battery: the sky, the menu, the map and the glass around the board move slowly, so 30 pictures a second are enough
+  // while nobody touches them. A touch, scrolling and a new screen bring the full rate back for a moment.
+  const SKY_REST = 30; // ms, a little under two frames of a 60 Hz screen
+  let skyAt = -1e9; // time of the last picture
+  let livelyTo = 0;
+  let skyScreen = '';
+  let boardAt = -1e9; // the same for a still board
+  let boardTo = 0;
+  const wakeSky = (ms) => { livelyTo = Math.max(livelyTo, S.time + ms); };
+  for (const type of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'scroll', 'keydown']) {
+    document.addEventListener(type, (e) => { if (e.target === boardCanvas) boardTo = S.time + 700; else wakeSky(700); }, { capture: true, passive: true });
+  }
+  function skyRests() {
+    if (Stars.starting || S.screen !== skyScreen) { skyScreen = S.screen; wakeSky(1400); } // the buttons fly in
+    const covered = modalOpen() || howtoOpen();
+    if ((covered || S.time >= livelyTo) && S.time - skyAt < SKY_REST) return true;
+    skyAt = S.time;
+    return false;
+  }
+  // A still board (rests() of its mode: the player is thinking) is drawn at the same rate. Anything that moves on it is a
+  // tween or an effect. Modes without rests() are drawn in every frame.
+  function boardRests() {
+    const m = Stars.mode();
+    const quiet = m && m.rests && m.rests() && S.time >= boardTo && !tweens.length && !particles.length && !rings.length && !beams.length && !popups.length;
+    if (quiet && S.time - boardAt < SKY_REST) return true;
+    boardAt = S.time;
+    return false;
+  }
   function drawSky() {
+    if (skyRests()) return; // the canvas keeps the last picture
     if (Stars.menu3d && Stars.menu3d.frame(calm.matches)) return; // WebGL drew the sky and the menu
     const c = sky.getContext('2d');
     const d = sky.width / window.innerWidth;
@@ -722,6 +751,7 @@
       buildSprites();
     }
     buildSky();
+    skyAt = boardAt = -1e9; // a resized canvas is empty: draw it in the next frame
   }
   // ---------- level maps ----------
   const CAMPAIGNS = {
@@ -1077,7 +1107,7 @@
     if (S.screen === 'game') {
       const m = Stars.mode();
       if (m && m.frame) m.frame(dt);
-      render();
+      if (!boardRests()) render();
     }
   }
 
@@ -1099,7 +1129,7 @@
 
   // ---------- mode registry ----------
   // Each mode file (board.js, comet.js, binary.js) registers itself in Stars.modes:
-  // { render, hud, down, move, up, cancel, frame, back, keep, rows, openLevel, startLevel, ... }.
+  // { render, hud, down, move, up, cancel, frame, back, keep, rests, rows, openLevel, startLevel, ... }.
   // Core dispatches rendering, input, HUD and per-frame work to Stars.mode() —
   // the mode set by the last start* call (Stars.setMode).
 
