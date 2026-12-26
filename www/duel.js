@@ -5,9 +5,9 @@
   'use strict';
 
   const Stars = window.Stars;
-  const { L, SIZE, CLASSES, ctx, S, sfx, tone, noise, vibrate, drawSprite, drawDwarf, hexA } = Stars;
+  const { L, tr, SIZE, CLASSES, ctx, S, sfx, tone, noise, vibrate, drawSprite, drawDwarf, hexA } = Stars;
 
-  const NAMES = { easy: 'Łatwy', normal: 'Średni', hard: 'Trudny' };
+  const NAMES = { easy: tr('Łatwy', 'Easy'), normal: tr('Średni', 'Medium'), hard: tr('Trudny', 'Hard') };
   // panel layout in cells of the main board: the small board sits under the next pair
   const PANEL = L.BINARY_W;
   const K = 0.3; // size of a small cell

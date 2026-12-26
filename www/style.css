@@ -104,6 +104,7 @@ body { transition: opacity .25s; }
 .play-sub[hidden] { display: none; }
 .menu-row { display: flex; gap: 10px; }
 .menu-row .btn { flex: 1; padding: 10px 0; font-size: .95rem; }
+.menu-row .btn.lang { flex: none; padding: 10px 13px; }
 .btn.infinity {
   display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 0;
   border-color: rgba(95, 224, 255, .45); box-shadow: 0 0 18px rgba(95, 224, 255, .18);
@@ -142,7 +143,7 @@ body { transition: opacity .25s; }
 .legend { list-style: none; margin-top: 14px; display: grid; gap: 10px; }
 .legend li { display: flex; align-items: center; gap: 12px; font-size: .92rem; line-height: 1.35; }
 .legend .icon { width: 48px; height: 48px; flex: none; }
-.classes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+.classes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 14px auto 0; max-width: 220px; } /* 4 + 3 */
 .classes figure { display: flex; flex-direction: column; align-items: center; font-size: .75rem; color: var(--muted); }
 .classes canvas { width: 36px; height: 36px; }
 

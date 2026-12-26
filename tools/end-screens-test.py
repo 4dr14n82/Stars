@@ -3,7 +3,7 @@
 
 A finished game must always open its window. An exception in the async turn leaves S.over = true with no
 window, and the logic tests in Node do not see it (see FINDINGS.md, 2026-12-22: it only happened when the
-player had a name). So each case runs on a save with a name and on one without, the last move is a real
+player had a name). So each case runs on a save with a name (in Polish) and on one without (in English), the last move is a real
 mouse / keyboard action, and any page error fails the case.
 
 Usage: python3 tools/end-screens-test.py [FILTER] [--save FILE] [--shots DIR] [--jobs N] [--www DIR]
@@ -21,6 +21,7 @@ import json
 import os
 import pathlib
 import queue
+import re
 import sys
 import threading
 
@@ -54,6 +55,10 @@ window.T = {
 class Game:
     def __init__(self, page):
         self.page = page
+        self.english = page.evaluate('() => Stars.lang') == 'en'
+
+    def say(self, text):
+        return ENGLISH[text] if self.english else text
 
     def js(self, code):
         return self.page.evaluate(f'() => {{ const {{ S, L }} = T; {code} }}')
@@ -103,15 +108,25 @@ def time_up(campaign, n):
     return run
 
 
+# what the English game calls them
+ENGLISH = {
+    'Poziom ukończony!': 'Level completed!', 'Galaktyka ukończona!': 'Galaxy completed!', 'Koniec ruchów': 'Out of moves', 'Koniec czasu': 'Time is up',
+    'Brak ruchów': 'No moves left', 'Poddaj się': 'Give up', 'Spin ukończony!': 'Spin completed!', 'Nowy rekord!': 'New record!',
+    'Najlepszy wynik dnia!': 'Best score of the day!', 'Plansza czysta!': 'Board cleared!', 'Gwiazdy na dole': 'Stars at the bottom',
+    'Zakończyć grę?': 'End this game?', 'Koniec gry': 'Game over', 'Wygrana!': 'You win!', 'Przegrana': 'You lose',
+}
+POLISH = re.compile(r'[ąćęłńóśźż]|\b(wynik|rekord|fala|poziom|mapa|strza|planety|dalej)', re.I)
+
+
 def stuck(n, button):
     def run(g):
         g.board('stars', f'Stars.modes.board.startLevel({n});')
         # the move is real; only the check after it is told that the board is dead
         g.move(before='''const find = L.findPossibleMove;
                          L.findPossibleMove = () => { L.findPossibleMove = find; return null; };''')
-        g.page.wait_for_function("() => document.getElementById('modal-title').textContent === 'Brak ruchów' && Stars.modalOpen()", timeout=8000)
+        g.page.wait_for_function("(title) => document.getElementById('modal-title').textContent === title && Stars.modalOpen()", arg=g.say('Brak ruchów'), timeout=8000)
         if button:
-            g.page.click(f'#modal-buttons button:has-text("{button}")')
+            g.page.click(f'#modal-buttons button:has-text("{g.say(button)}")')
             g.page.wait_for_timeout(200)
     return run
 
@@ -218,22 +233,27 @@ CASES = {
 
 def run_case(browser, url, save, name, shots):
     title, named, action = CASES[name]
-    ctx = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, service_workers='block')
+    ctx = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, service_workers='block', locale='pl-PL' if save.get('name') else 'en-US')
     page = ctx.new_page()
     page.set_default_timeout(8000)
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('requestfailed', lambda r: errors.append(f'not loaded: {r.url} ({r.failure})'))
     page.add_init_script(f"if (!localStorage.getItem('stars-progress-v1')) localStorage.setItem('stars-progress-v1', {json.dumps(json.dumps(save))});")
     try:
         page.goto(url)
         page.evaluate(HELPERS)
-        action(Game(page))
+        game = Game(page)
+        title = game.say(title)
+        action(game)
         page.wait_for_function('() => Stars.modalOpen()', timeout=10000)
         got = page.inner_text('#modal-title')
         body = page.inner_text('#modal-body')
         if shots:
             page.screenshot(path=str(shots / f"{name.replace(', ', '-').replace(' ', '-')}{'' if save.get('name') else '-noname'}.png"))
         problems = [] if got == title else [f'title {got!r}, expected {title!r}']
+        if game.english and (left := POLISH.search(page.inner_text('body'))):
+            problems.append(f'Polish text in the English game: {left[0]!r} in {body!r}')
         if named and save.get('name') and save['name'] not in body:
             problems.append(f"no player name in the text: {body!r}")
         # the last (main) button must lead on: another window, or a game that can be played

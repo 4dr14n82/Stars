@@ -5,7 +5,7 @@
 
   const Stars = window.Stars;
   const {
-    L, SIZE, CLASSES,
+    L, tr, SIZE, CLASSES,
     $, boardCanvas, ctx, S, progress, saveProgress,
     sfx, tone, vibrate,
     ease, tween, wait,
@@ -85,7 +85,7 @@
   }
 
   // Timed levels: the clock stands while a window is open or the app is in the background. The board is
-  // covered then, so a pause (e.g. the exit question, then "Zostań") gives no extra time to look for moves.
+  // covered then, so a pause (e.g. the exit question, then "Stay") gives no extra time to look for moves.
   const clockPaused = () => !!(S.cfg && S.cfg.time && !S.over && S.screen === 'game' && (modalOpen() || document.hidden));
   function drawPause() {
     const cs = S.cs;
@@ -96,10 +96,10 @@
     ctx.textBaseline = 'middle';
     ctx.fillStyle = 'rgba(95,224,255,0.9)';
     ctx.font = `800 ${Math.round(cs * 0.7)}px system-ui, sans-serif`;
-    ctx.fillText('Pauza', W / 2, W / 2 - cs * 0.35);
+    ctx.fillText(tr('Pauza', 'Paused'), W / 2, W / 2 - cs * 0.35);
     ctx.fillStyle = 'rgba(180,190,230,0.8)';
     ctx.font = `600 ${Math.round(cs * 0.28)}px system-ui, sans-serif`;
-    ctx.fillText('Zegar stoi, plansza jest zasłonięta', W / 2, W / 2 + cs * 0.4);
+    ctx.fillText(tr('Zegar stoi, plansza jest zasłonięta', 'The clock is stopped, the board is covered'), W / 2, W / 2 + cs * 0.4);
   }
 
   function drawGem(g, t) {
@@ -135,7 +135,7 @@
   }
 
   // ---------- level flow ----------
-  const SPECIAL_NAMES = { pulsar: 'pulsar', neutron: 'gwiazda neutronowa', hole: 'czarna dziura' };
+  const SPECIAL_NAMES = { pulsar: 'pulsar', neutron: tr('gwiazda neutronowa', 'neutron star'), hole: tr('czarna dziura', 'black hole') };
   function describeSpecials(list) {
     const counts = {};
     for (const sp of list) counts[sp.special] = (counts[sp.special] || 0) + 1;
@@ -151,36 +151,42 @@
   };
 
   const OBSTACLE_RULES = {
-    dwarfs: '<b>Czarny karzeł</b>: 2 trafienia dopasowaniem tuż obok.',
-    planets: '<b>Planeta</b>: 1 trafienie dopasowaniem tuż obok.',
+    dwarfs: tr('<b>Czarny karzeł</b>: 2 trafienia dopasowaniem tuż obok.', '<b>Black dwarf</b>: 2 hits by matches right next to it.'),
+    planets: tr('<b>Planeta</b>: 1 trafienie dopasowaniem tuż obok.', '<b>Planet</b>: 1 hit by a match right next to it.'),
   };
   const OBSTACLE_MORE = {
-    dwarfs: 'Karła trafia też wybuch gwiazdy neutronowej. Czarna dziura wsysa go od razu, promień pulsara przez niego przechodzi.',
-    planets: 'Planetę zbija też promień pulsara, wybuch gwiazdy neutronowej i czarna dziura.',
+    dwarfs: tr('Karła trafia też wybuch gwiazdy neutronowej. Czarna dziura wsysa go od razu, promień pulsara przez niego przechodzi.',
+      'A neutron star blast hits a dwarf too. A black hole swallows it at once, a pulsar beam passes through it.'),
+    planets: tr('Planetę zbija też promień pulsara, wybuch gwiazdy neutronowej i czarna dziura.',
+      'A pulsar beam, a neutron star blast and a black hole break a planet too.'),
   };
-  const SPIN_RULE = 'Stuknij punkt między 4 gwiazdami: blok 2×2 obróci się w prawo.';
+  const SPIN_RULE = tr('Stuknij punkt między 4 gwiazdami: blok 2×2 obróci się w prawo.',
+    'Tap the point between 4 stars: the 2×2 block turns clockwise.');
   function openLevel(n) {
     const cfg = camp().config(n);
     const carry = camp().data().carry[n];
     const goals = [
-      { n: cfg.target, label: 'punktów' },
-      cfg.time ? { n: fmtTime(cfg.time * 1000), label: 'czasu' } : { n: cfg.moves, label: plural(cfg.moves, 'ruch', 'ruchy', 'ruchów') },
+      { n: cfg.target, label: tr('punktów', 'points') },
+      cfg.time ? { n: fmtTime(cfg.time * 1000), label: tr('czasu', 'time') } : { n: cfg.moves, label: plural(cfg.moves, 'ruch', 'ruchy', 'ruchów', 'move', 'moves') },
     ];
-    if (cfg.planets) goals.push({ n: cfg.planets, icon: 'planet', label: plural(cfg.planets, 'planeta', 'planety', 'planet') });
-    if (cfg.dwarfs) goals.push({ n: cfg.dwarfs, icon: 'dwarf', label: plural(cfg.dwarfs, 'karzeł', 'karły', 'karłów') });
+    if (cfg.planets) goals.push({ n: cfg.planets, icon: 'planet', label: plural(cfg.planets, 'planeta', 'planety', 'planet', 'planet', 'planets') });
+    if (cfg.dwarfs) goals.push({ n: cfg.dwarfs, icon: 'dwarf', label: plural(cfg.dwarfs, 'karzeł', 'karły', 'karłów', 'dwarf', 'dwarfs') });
     const rules = [];
     if (cfg.spin) rules.push(SPIN_RULE);
-    if (cfg.time) rules.push('Ruchy bez limitu. Kaskady i bonusy dodają sekundy.');
+    if (cfg.time) rules.push(tr('Ruchy bez limitu. Kaskady i bonusy dodają sekundy.', 'Unlimited moves. Cascades and bonuses add seconds.'));
     for (const kind of ['planets', 'dwarfs']) if (cfg[kind]) rules.push(OBSTACLE_RULES[kind]);
     const more = [];
     for (const kind of ['planets', 'dwarfs']) if (cfg[kind]) more.push(OBSTACLE_MORE[kind]);
-    if (cfg.time) more.push('Zegar stoi, gdy gwiazdy spadają i gdy otwarte jest okno.');
-    if (!cfg.autoShuffle) more.push(`Gdy zabraknie ruchów na planszy, przetasowanie kosztuje ${cfg.time ? `${cfg.shuffleCost} s` : `${cfg.shuffleCost} ruchy`}.`);
-    if (cfg.hintCost) more.push(`Podpowiedź kosztuje ${cfg.hintCost} pkt.`);
-    intro(`${S.campaign === 'spin' ? 'Spin · poziom' : 'Poziom'} ${n}`,
-      { goals, note: carry && carry.length ? `Masz z poprzedniego poziomu:<br><b>${describeSpecials(carry)}</b>` : '', rules, more },
+    if (cfg.time) more.push(tr('Zegar stoi, gdy gwiazdy spadają i gdy otwarte jest okno.', 'The clock stops while stars fall and while a window is open.'));
+    if (!cfg.autoShuffle) {
+      const cost = cfg.time ? `${cfg.shuffleCost} s` : tr(`${cfg.shuffleCost} ruchy`, `${cfg.shuffleCost} moves`);
+      more.push(tr(`Gdy zabraknie ruchów na planszy, przetasowanie kosztuje ${cost}.`, `When the board has no moves left, a shuffle costs ${cost}.`));
+    }
+    if (cfg.hintCost) more.push(tr(`Podpowiedź kosztuje ${cfg.hintCost} pkt.`, `A hint costs ${cfg.hintCost} points.`));
+    intro(`${S.campaign === 'spin' ? tr('Spin · poziom', 'Spin · level') : tr('Poziom', 'Level')} ${n}`,
+      { goals, note: carry && carry.length ? `${tr('Masz z poprzedniego poziomu', 'You have from the previous level')}:<br><b>${describeSpecials(carry)}</b>` : '', rules, more },
       [
-        { label: 'Mapa', cls: 'ghost', onClick: () => show('map') },
+        { label: tr('Mapa', 'Map'), cls: 'ghost', onClick: () => show('map') },
         { label: 'Start', cls: 'primary', onClick: () => startLevel(n) },
       ]);
   }
@@ -201,14 +207,20 @@
     beginBoard(camp().data().carry[n] || []);
   }
 
-  const WAVE_RULES = ['Zdobądź cel fali, a dostaniesz dodatkowe ruchy.', 'Każda kolejna fala jest trudniejsza.', 'Koniec gry, gdy skończą się ruchy.'];
-  const waveRecord = (rec) => (rec.best ? `Rekord: <b>${rec.best}</b> pkt · fala <b>${rec.wave}</b>` : '');
+  const WAVE_RULES = [
+    tr('Zdobądź cel fali, a dostaniesz dodatkowe ruchy.', 'Reach the target of the wave to get extra moves.'),
+    tr('Każda kolejna fala jest trudniejsza.', 'Every wave is harder than the last.'),
+    tr('Koniec gry, gdy skończą się ruchy.', 'The game ends when you run out of moves.'),
+  ];
+  const WAVE_DWARFS = tr('Od fali 3 dochodzą czarne karły: trzeba je rozbić, żeby zaliczyć falę.', 'Black dwarfs join from wave 3: break them to clear the wave.');
+  const WAVE_HINT = tr('Podpowiedź kosztuje 50 pkt.', 'A hint costs 50 points.');
+  const waveRecord = (rec) => (rec.best ? tr(`Rekord: <b>${rec.best}</b> pkt · fala <b>${rec.wave}</b>`, `Record: <b>${rec.best}</b> pts · wave <b>${rec.wave}</b>`) : '');
   function openInfinity() {
     const rec = progress.infinity;
     intro('∞ Infinity', {
-      goals: [{ n: L.INFINITY_START_MOVES, label: 'ruchów na start' }, { n: L.infinityWave(1).target, label: 'punktów w fali 1' }],
+      goals: [{ n: L.INFINITY_START_MOVES, label: tr('ruchów na start', 'starting moves') }, { n: L.infinityWave(1).target, label: tr('punktów w fali 1', 'points in wave 1') }],
       rules: WAVE_RULES,
-      more: ['Od fali 3 dochodzą czarne karły: trzeba je rozbić, żeby zaliczyć falę.', 'Podpowiedź kosztuje 50 pkt.'],
+      more: [WAVE_DWARFS, WAVE_HINT],
       record: waveRecord(rec),
     }, [
       { label: 'Menu', cls: 'ghost' },
@@ -221,12 +233,16 @@
     const day = L.dailyDay(new Date());
     const { best, wave, top } = progress.daily;
     const today = progress.daily.day === day && best;
-    intro('Wyzwanie dnia', {
-      goals: [{ n: L.INFINITY_START_MOVES, label: 'ruchów na start' }, { n: L.infinityWave(1).target, label: 'punktów w fali 1' }],
-      note: `<b>${Stars.today()}</b>: dziś wszyscy mają tę samą planszę.`,
-      rules: ['Zasady jak w Infinity: zaliczona fala dodaje ruchy.', 'Możesz grać wiele razy, liczy się najlepszy wynik dnia.', 'Jutro będzie nowa plansza.'],
-      more: ['Te same ruchy zawsze dają te same nowe gwiazdy.', 'Od fali 3 dochodzą czarne karły: trzeba je rozbić, żeby zaliczyć falę.', 'Podpowiedź kosztuje 50 pkt.'],
-      record: [today ? `Dziś: <b>${best}</b> pkt · fala <b>${wave}</b>` : '', top ? `Najlepszy dzień: <b>${top}</b> pkt` : ''].filter(Boolean).join('<br>'),
+    intro(tr('Wyzwanie dnia', 'Daily challenge'), {
+      goals: [{ n: L.INFINITY_START_MOVES, label: tr('ruchów na start', 'starting moves') }, { n: L.infinityWave(1).target, label: tr('punktów w fali 1', 'points in wave 1') }],
+      note: `<b>${Stars.today()}</b>: ${tr('dziś wszyscy mają tę samą planszę.', 'everyone has the same board today.')}`,
+      rules: [
+        tr('Zasady jak w Infinity: zaliczona fala dodaje ruchy.', 'The rules of Infinity: each wave you clear adds moves.'),
+        tr('Możesz grać wiele razy, liczy się najlepszy wynik dnia.', 'Play as many times as you like: your best score of the day counts.'),
+        tr('Jutro będzie nowa plansza.', 'There will be a new board tomorrow.'),
+      ],
+      more: [tr('Te same ruchy zawsze dają te same nowe gwiazdy.', 'The same moves always bring the same new stars.'), WAVE_DWARFS, WAVE_HINT],
+      record: [today ? tr(`Dziś: <b>${best}</b> pkt · fala <b>${wave}</b>`, `Today: <b>${best}</b> pts · wave <b>${wave}</b>`) : '', top ? tr(`Najlepszy dzień: <b>${top}</b> pkt`, `Best day: <b>${top}</b> pts`) : ''].filter(Boolean).join('<br>'),
     }, [
       { label: 'Menu', cls: 'ghost' },
       { label: 'Start', cls: 'primary', onClick: startDaily },
@@ -251,18 +267,18 @@
 
   function openSpinEndless() {
     const rec = progress.spin;
-    intro('∞ Spin bez końca', {
-      goals: [{ n: L.SPIN_START_MOVES, label: 'ruchów na start' }, { n: L.spinWave(1).target, label: 'punktów w fali 1' }],
+    intro(tr('∞ Spin bez końca', '∞ Endless Spin'), {
+      goals: [{ n: L.SPIN_START_MOVES, label: tr('ruchów na start', 'starting moves') }, { n: L.spinWave(1).target, label: tr('punktów w fali 1', 'points in wave 1') }],
       rules: [SPIN_RULE, WAVE_RULES[0], WAVE_RULES[2]],
       more: [
-        'Obrót musi ułożyć linię, inaczej wraca na miejsce.',
-        'Od fali 3 dochodzą czarne karły. Blok z karłem się nie obraca.',
-        'Czarna dziura pochłania klasę gwiazdy, która zajmie jej miejsce.',
-        'Podpowiedź kosztuje 50 pkt.',
+        tr('Obrót musi ułożyć linię, inaczej wraca na miejsce.', 'The turn must make a line, otherwise it goes back.'),
+        tr('Od fali 3 dochodzą czarne karły. Blok z karłem się nie obraca.', 'Black dwarfs join from wave 3. A block with a dwarf does not turn.'),
+        tr('Czarna dziura pochłania klasę gwiazdy, która zajmie jej miejsce.', 'A black hole swallows the class of the star that takes its place.'),
+        WAVE_HINT,
       ],
       record: waveRecord(rec),
     }, [
-      { label: 'Wróć', cls: 'ghost' },
+      { label: tr('Wróć', 'Back'), cls: 'ghost' },
       { label: 'Start', cls: 'primary', onClick: startSpinEndless },
     ]);
   }
@@ -317,7 +333,7 @@
     Promise.all(anims).then(async () => {
       if (carried.length) {
         const cs = S.cs;
-        popup('Bonusy z poprzedniego poziomu!', SIZE * cs / 2, SIZE * cs / 2, '#ffd23f', 0.3);
+        popup(tr('Bonusy z poprzedniego poziomu!', 'Bonuses from the last level!'), SIZE * cs / 2, SIZE * cs / 2, '#ffd23f', 0.3);
         sfx.create();
         for (const { r, c } of carried) {
           const g = S.grid[r][c];
@@ -337,17 +353,17 @@
     document.querySelector('.hud').classList.remove('comet');
     $('btn-hint').hidden = false;
     const waveScore = S.score - S.base;
-    $('hud-level-label').textContent = S.infinity ? 'Fala' : 'Poziom';
+    $('hud-level-label').textContent = S.infinity ? tr('Fala', 'Wave') : tr('Poziom', 'Level');
     $('hud-level').textContent = S.infinity ? S.wave : S.level;
     $('hud-score').textContent = Math.max(0, waveScore);
     $('hud-target').textContent = S.cfg.target;
     $('hud-total').hidden = !S.infinity;
-    $('hud-total').textContent = `Wynik: ${S.score}`;
+    $('hud-total').textContent = tr(`Wynik: ${S.score}`, `Score: ${S.score}`);
     if (S.cfg.time) updateClock();
     else {
       const box = $('hud-moves').parentElement;
       $('hud-moves').textContent = S.moves;
-      $('hud-moves-label').textContent = 'ruchów';
+      $('hud-moves-label').textContent = tr('ruchów', 'moves');
       box.classList.remove('timer');
       box.classList.toggle('low', S.moves <= 3);
     }
@@ -361,14 +377,14 @@
       goal.classList.toggle('done', left === 0);
     }
     const hintBtn = $('btn-hint');
-    hintBtn.textContent = S.cfg.hintCost ? `Podpowiedź −${S.cfg.hintCost}` : 'Podpowiedź';
+    hintBtn.textContent = tr('Podpowiedź', 'Hint') + (S.cfg.hintCost ? ` −${S.cfg.hintCost}` : '');
     hintBtn.disabled = waveScore < S.cfg.hintCost;
   }
 
   function updateClock() {
     const box = $('hud-moves').parentElement;
     $('hud-moves').textContent = fmtTime(S.timeLeft);
-    $('hud-moves-label').textContent = 'czasu';
+    $('hud-moves-label').textContent = tr('czasu', 'time');
     box.classList.add('timer');
     box.classList.toggle('low', S.timeLeft <= 10000);
   }
@@ -421,21 +437,21 @@
       sfx.win();
       vibrate([30, 60, 30]);
       syncMenuRecords();
-      modal(last ? (S.campaign === 'spin' ? 'Spin ukończony!' : 'Galaktyka ukończona!') : 'Poziom ukończony!',
+      modal(last ? (S.campaign === 'spin' ? tr('Spin ukończony!', 'Spin completed!') : tr('Galaktyka ukończona!', 'Galaxy completed!')) : tr('Poziom ukończony!', 'Level completed!'),
         `<div class="modal-stars">${[1, 2, 3].map((i) => `<span class="${i <= stars ? 'on' : ''}">★</span>`).join('')}</div>` +
-        (progress.name ? `Brawo, <b>${escapeHtml(progress.name)}</b>!<br>` : '') +
-        `Wynik: <b>${S.score}</b><br>` +
-        (S.cfg.time ? `Pozostały czas: <b>${fmtTime(S.timeLeft)}</b>` : `Pozostałe ruchy: <b>${S.moves}</b>`) +
-        (leftover.length ? `<br><br>Na następny poziom przechodzą:<br><b>${describeSpecials(leftover)}</b>` : ''),
+        (progress.name ? `${tr('Brawo', 'Well done')}, <b>${escapeHtml(progress.name)}</b>!<br>` : '') +
+        `${tr('Wynik', 'Score')}: <b>${S.score}</b><br>` +
+        (S.cfg.time ? tr(`Pozostały czas: <b>${fmtTime(S.timeLeft)}</b>`, `Time left: <b>${fmtTime(S.timeLeft)}</b>`) : tr(`Pozostałe ruchy: <b>${S.moves}</b>`, `Moves left: <b>${S.moves}</b>`)) +
+        (leftover.length ? `<br><br>${tr('Na następny poziom przechodzą', 'Moving on to the next level')}:<br><b>${describeSpecials(leftover)}</b>` : ''),
         [
-          { label: 'Mapa', cls: 'ghost', onClick: () => show('map') },
-          { label: 'Jeszcze raz', cls: 'ghost', onClick: () => startLevel(S.level) },
-          ...(last ? [] : [{ label: 'Dalej', cls: 'primary', onClick: () => openLevel(S.level + 1) }]),
+          { label: tr('Mapa', 'Map'), cls: 'ghost', onClick: () => show('map') },
+          { label: tr('Jeszcze raz', 'Play again'), cls: 'ghost', onClick: () => startLevel(S.level) },
+          ...(last ? [] : [{ label: tr('Dalej', 'Next'), cls: 'primary', onClick: () => openLevel(S.level + 1) }]),
         ]);
       return;
     }
     if (S.cfg.time ? S.timeLeft <= 0 : S.moves <= 0) {
-      await loseLevel(S.cfg.time ? 'Koniec czasu' : 'Koniec ruchów');
+      await loseLevel(S.cfg.time ? tr('Koniec czasu', 'Time is up') : tr('Koniec ruchów', 'Out of moves'));
       return;
     }
     if (!hasMove(S.grid)) await noMoves();
@@ -448,39 +464,41 @@
     const dwarfsLeft = L.countDwarfs(S.grid);
     const planetsLeft = L.countPlanets(S.grid);
     const missing = [];
-    if (S.score < S.cfg.target) missing.push(`Zabrakło <b>${S.cfg.target - S.score}</b> punktów.`);
-    if (planetsLeft) missing.push(`Zostały planety: <b>${planetsLeft}</b>.`);
-    if (dwarfsLeft) missing.push(`Zostały czarne karły: <b>${dwarfsLeft}</b>.`);
+    if (S.score < S.cfg.target) missing.push(tr(`Zabrakło <b>${S.cfg.target - S.score}</b> punktów.`, `You were <b>${S.cfg.target - S.score}</b> points short.`));
+    if (planetsLeft) missing.push(tr(`Zostały planety: <b>${planetsLeft}</b>.`, `Planets left: <b>${planetsLeft}</b>.`));
+    if (dwarfsLeft) missing.push(tr(`Zostały czarne karły: <b>${dwarfsLeft}</b>.`, `Black dwarfs left: <b>${dwarfsLeft}</b>.`));
     modal(title,
-      `${missing.join('<br>')}<br>Wynik: <b>${S.score}</b> / ${S.cfg.target}`,
+      `${missing.join('<br>')}<br>${tr('Wynik', 'Score')}: <b>${S.score}</b> / ${S.cfg.target}`,
       [
-        { label: 'Mapa', cls: 'ghost', onClick: () => show('map') },
-        { label: 'Spróbuj ponownie', cls: 'primary', onClick: () => startLevel(S.level) },
+        { label: tr('Mapa', 'Map'), cls: 'ghost', onClick: () => show('map') },
+        { label: tr('Spróbuj ponownie', 'Try again'), cls: 'primary', onClick: () => startLevel(S.level) },
       ]);
   }
 
   // No move left on the board. Up to level 20 the game shuffles for free; from 21 the player
   // shuffles for moves (seconds on timed levels) or gives up. The clock stands while the window is open.
   async function noMoves() {
-    if (S.cfg.autoShuffle) return reshuffle('Brak ruchów — tasuję!');
+    if (S.cfg.autoShuffle) return reshuffle(tr('Brak ruchów — tasuję!', 'No moves left — shuffling!'));
     const timed = !!S.cfg.time;
     const cost = S.cfg.shuffleCost;
     const canShuffle = (timed ? S.timeLeft / 1000 : S.moves) >= S.cfg.shuffleMin;
-    const costText = timed ? `−${cost} s` : `−${cost} ruchy`;
+    const amount = (n) => (timed ? `${n} s` : `${n} ${plural(n, 'ruch', 'ruchy', 'ruchów', 'move', 'moves')}`);
+    const costText = `−${amount(cost)}`;
     sfx.bad();
     vibrate(40);
-    const choice = await new Promise((resolve) => modal('Brak ruchów',
-      'Na planszy nie ma już żadnego ruchu.<br>' +
+    const choice = await new Promise((resolve) => modal(tr('Brak ruchów', 'No moves left'),
+      tr('Na planszy nie ma już żadnego ruchu.<br>', 'The board has no possible move left.<br>') +
       (canShuffle
-        ? `Przetasowanie kosztuje <b>${timed ? `${cost} s` : `${cost} ruchy`}</b>.`
-        : `Za mało ${timed ? 'czasu' : 'ruchów'} na przetasowanie<br>(potrzeba co najmniej ${timed ? `${S.cfg.shuffleMin} s` : `${S.cfg.shuffleMin} ruchów`}).`) +
-      '<br><small>Czarna dziura na planszy zawsze daje ruch, więc warto ją zachować na później.</small>',
+        ? `${tr('Przetasowanie kosztuje', 'A shuffle costs')} <b>${amount(cost)}</b>.`
+        : `${timed ? tr('Za mało czasu na przetasowanie', 'Not enough time for a shuffle') : tr('Za mało ruchów na przetasowanie', 'Not enough moves for a shuffle')}<br>` +
+          `(${tr('potrzeba co najmniej', 'you need at least')} ${timed ? `${S.cfg.shuffleMin} s` : `${S.cfg.shuffleMin} ${tr('ruchów', 'moves')}`}).`) +
+      `<br><small>${tr('Czarna dziura na planszy zawsze daje ruch, więc warto ją zachować na później.', 'A black hole on the board always gives a move, so it is worth keeping one for later.')}</small>`,
       [
-        { label: 'Poddaj się', cls: 'ghost', onClick: () => resolve('give-up') },
-        { label: `Przetasuj (${costText})`, cls: 'primary', disabled: !canShuffle, onClick: () => resolve('shuffle') },
+        { label: tr('Poddaj się', 'Give up'), cls: 'ghost', onClick: () => resolve('give-up') },
+        { label: `${tr('Przetasuj', 'Shuffle')} (${costText})`, cls: 'primary', disabled: !canShuffle, onClick: () => resolve('shuffle') },
       ]));
     if (choice !== 'shuffle') {
-      await loseLevel('Brak ruchów');
+      await loseLevel(tr('Brak ruchów', 'No moves left'));
       return;
     }
     if (timed) {
@@ -488,7 +506,7 @@
       S.tickSec = 0;
     } else S.moves -= cost;
     updateHUD();
-    await reshuffle(`Tasuję! ${costText}`);
+    await reshuffle(`${tr('Tasuję!', 'Shuffling!')} ${costText}`);
   }
 
   // ---------- infinity mode ----------
@@ -500,13 +518,13 @@
       await wait(350);
       if (newRecord) sfx.win(); else sfx.lose();
       const rec = endlessRecord();
-      modal(newRecord ? (S.daily ? 'Najlepszy wynik dnia!' : 'Nowy rekord!') : 'Koniec ruchów',
-        (newRecord && progress.name ? `Brawo, <b>${escapeHtml(progress.name)}</b>!<br>` : '') +
-        `Wynik: <b>${S.score}</b><br>Fala: <b>${S.wave}</b><br><br>` +
-        `<small>${S.daily ? 'Dziś' : 'Rekord'}: <b>${rec.best}</b> pkt · najdalsza fala: <b>${rec.wave}</b></small>`,
+      modal(newRecord ? (S.daily ? tr('Najlepszy wynik dnia!', 'Best score of the day!') : tr('Nowy rekord!', 'New record!')) : tr('Koniec ruchów', 'Out of moves'),
+        (newRecord && progress.name ? `${tr('Brawo', 'Well done')}, <b>${escapeHtml(progress.name)}</b>!<br>` : '') +
+        `${tr('Wynik', 'Score')}: <b>${S.score}</b><br>${tr('Fala', 'Wave')}: <b>${S.wave}</b><br><br>` +
+        `<small>${S.daily ? tr('Dziś', 'Today') : tr('Rekord', 'Record')}: <b>${rec.best}</b> ${tr('pkt · najdalsza fala', 'pts · furthest wave')}: <b>${rec.wave}</b></small>`,
         [
           { label: S.spin ? 'Spin' : 'Menu', cls: 'ghost', onClick: leaveEndless },
-          { label: 'Jeszcze raz', cls: 'primary', onClick: () => (S.spin ? startSpinEndless() : S.daily ? startDaily() : startInfinity()) },
+          { label: tr('Jeszcze raz', 'Play again'), cls: 'primary', onClick: () => (S.spin ? startSpinEndless() : S.daily ? startDaily() : startInfinity()) },
         ]);
       return;
     }
@@ -523,8 +541,8 @@
     updateHUD();
     sfx.win();
     vibrate([30, 60, 30]);
-    popup(`Fala ${S.wave}!`, SIZE * cs / 2, SIZE * cs * 0.42, '#ffd23f', 0.7);
-    popup(`+${bonus} ruchów`, SIZE * cs / 2, SIZE * cs * 0.58, '#5fe0ff', 0.45);
+    popup(tr(`Fala ${S.wave}!`, `Wave ${S.wave}!`), SIZE * cs / 2, SIZE * cs * 0.42, '#ffd23f', 0.7);
+    popup(tr(`+${bonus} ruchów`, `+${bonus} moves`), SIZE * cs / 2, SIZE * cs * 0.58, '#5fe0ff', 0.45);
     await wait(700);
     if (!S.cfg.dwarfs) return;
     // new dwarfs replace stars on the live board (a shuffle may follow if no move is left)
@@ -574,7 +592,7 @@
     if (S.spin) openMap('spin');
     else show('menu');
   }
-  async function reshuffle(text = 'Brak ruchów — tasuję!') {
+  async function reshuffle(text = tr('Brak ruchów — tasuję!', 'No moves left — shuffling!')) {
     popup(text, SIZE * S.cs / 2, SIZE * S.cs / 2, '#5fe0ff', 0.4);
     await wait(500);
     const old = S.grid;
@@ -715,7 +733,7 @@
       sx = (sx / exp.cells.size + 0.5) * cs;
       sy = (sy / exp.cells.size + 0.5) * cs;
       popup(`+${pts}`, sx, sy, combo > 1 ? '#ffd23f' : '#ffffff', 0.42 + Math.min(combo, 5) * 0.04);
-      if (combo >= 2) popup(`Kombo ×${combo}!`, SIZE * cs / 2, cs * 0.9, '#5fe0ff', 0.5);
+      if (combo >= 2) popup(tr(`Kombo ×${combo}!`, `Combo ×${combo}!`), SIZE * cs / 2, cs * 0.9, '#5fe0ff', 0.5);
 
       // special effects
       let holeFx = null;
@@ -903,9 +921,9 @@
   // Back button: endless modes save their record first, campaign levels ask.
   function back() {
     if (S.infinity) {
-      modal('Zakończyć grę?', S.daily ? 'Wynik tej gry liczy się do wyzwania dnia.' : 'Wynik tej gry trafi do rekordu.', [
-        { label: 'Zostań', cls: 'ghost' },
-        { label: 'Zakończ', cls: 'primary', onClick: () => { S.over = true; recordInfinity(); leaveEndless(); } },
+      modal(tr('Zakończyć grę?', 'End this game?'), S.daily ? tr('Wynik tej gry liczy się do wyzwania dnia.', 'The score of this game counts for the daily challenge.') : tr('Wynik tej gry trafi do rekordu.', 'The score of this game will count for the record.'), [
+        { label: tr('Zostań', 'Stay'), cls: 'ghost' },
+        { label: tr('Zakończ', 'End game'), cls: 'primary', onClick: () => { S.over = true; recordInfinity(); leaveEndless(); } },
       ]);
       return;
     }

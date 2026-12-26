@@ -57,7 +57,8 @@ i osobne przenoszenie bonusów.
 **☄ Comet:** osobny tryb z menu, 99 poziomów w stylu „bubble shooter”. Na dole jest wyrzutnia: przykładasz palec,
 celujesz (linia pokazuje tor do drugiego odbicia) i puszczasz. Gwiazda leci, odbija się od bocznych ścian i przykleja
 do innych gwiazd albo sufitu. 3 lub więcej połączonych gwiazd tej samej klasy znika, a gwiazdy, które przestały wisieć
-u sufitu, spadają za podwójne punkty (więcej za każde 4 naraz). Stuknięcie wyrzutni zamienia gwiazdę na następną.
+u sufitu, spadają za podwójne punkty (więcej za każde 4 naraz). Stuknięcie wyrzutni zamienia gwiazdę na następną,
+a powrót palcem na wyrzutnię w czasie celowania odwołuje strzał.
 Co kilka strzałów (10 na początku, od poziomu 25 co 6, na końcu co 5) sufit opada o rząd. Poziom przegrywasz, gdy gwiazda przekroczy czerwoną
 linię, wygrywasz po wyczyszczeniu planszy. Wyrzutnia ładuje tylko klasy, które są jeszcze na planszy. Od poziomu 16 są
 czarne karły, które nie znikają od dopasowania, tylko spadają po odcięciu od sufitu. Układ każdego poziomu jest stały.
@@ -87,6 +88,8 @@ przejdziony poziom to złota (3 gwiazdki), niebieska (2) albo czerwona gwiazda (
 wypalone. W menu można wyłączyć poświatę („Rozmycie”) i całe WebGL; wtedy, tak jak na urządzeniu bez WebGL, gra rysuje się w 2D.
 Gdy urządzenie nie nadąża, gra sama obniża rozdzielczość. Zasady wszystkich trybów są też w grze, w oknie „Jak grać”.
 
+**Język:** polski albo angielski. Gra bierze go z ustawień telefonu, a przycisk „EN” / „PL” na dole menu go zmienia.
+
 **Zapis gry:** postęp jest tylko na urządzeniu. „Jak grać” → „Przenieś zapis” daje kod, który wczytuje się na innym telefonie albo
 w innej wersji gry (np. z Google Play zamiast APK).
 
@@ -95,6 +98,7 @@ w innej wersji gry (np. z Google Play zamiast APK).
 | Ścieżka | Zawartość |
 |---|---|
 | `www/logic.js` | logika planszy (dopasowania, bonusy, grawitacja, poziomy, pary Binary); bez rysowania, działa też w Node |
+| `www/lang.js` | język gry: polski albo angielski |
 | `www/core.js` | rdzeń: stan, ekrany, dźwięk (WebAudio), animacje, rejestr trybów (`Stars.modes`) |
 | `www/gl.js` | wspólna część WebGL: przełącznik, shader gwiazdy, funkcje pomocnicze |
 | `www/glass.js` | części interfejsu w WebGL: szklane panele, teksty, kule, ikony trybów, pasek postępu |
@@ -113,7 +117,7 @@ w innej wersji gry (np. z Google Play zamiast APK).
 | `tools/balance.js` | symulacja do strojenia trudności poziomów |
 | `tools/binary-test.js` | testy logiki Binary w Node: `node tools/binary-test.js` |
 | `tools/board-test.js` | testy plansz na starcie poziomu (zawsze jest ruch, także z bonusami): `node tools/board-test.js` |
-| `tools/browser-test.py` | testy w przeglądarce: błąd serwera, tło, zły obraz, wolny ekran: `python3 tools/browser-test.py` |
+| `tools/browser-test.py` | testy w przeglądarce: błąd serwera, tło, zły obraz, wolny ekran, angielskie teksty, celowanie w Comet: `python3 tools/browser-test.py` |
 | `tools/comet-test.js` | testy zasad Comet bez końca, sekund za kaskady i dosypywania gwiazd: `node tools/comet-test.js` |
 | `tools/save-test.js` | testy kodu do przenoszenia zapisu: `node tools/save-test.js` |
 | `tools/end-screens-test.py` | okna końca gry w każdym trybie, w przeglądarce (Playwright): `python3 tools/end-screens-test.py` |

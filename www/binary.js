@@ -9,7 +9,7 @@
 
   const Stars = window.Stars;
   const {
-    L, SIZE, CLASSES,
+    L, tr, SIZE, CLASSES,
     $, boardCanvas, ctx, S, progress, saveProgress,
     sfx, tone, noise, vibrate,
     ease, tween, wait,
@@ -236,7 +236,7 @@
     ctx.font = `700 ${Math.round(cs * 0.24)}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('NAST.', nx, cs * 3.4);
+    ctx.fillText(tr('NAST.', 'NEXT'), nx, cs * 3.4);
 
     drawEffects();
     duel.drawShots();
@@ -277,18 +277,18 @@
     // leftovers of the previous mode: obstacle counters, the clock style, the red "low" number
     for (const id of ['planets', 'dwarfs']) $(`hud-goal-${id}`).hidden = true;
     $('hud-moves').parentElement.classList.remove('timer', 'low');
-    $('hud-level-label').textContent = duel.on ? 'Wygrane' : 'Rekord';
+    $('hud-level-label').textContent = duel.on ? tr('Wygrane', 'Wins') : tr('Rekord', 'Record');
     $('hud-level').textContent = duel.on ? progress.duel.won[duel.name] || 0 : progress.binary.best;
     $('hud-score').textContent = S.score;
     $('hud-target').textContent = '∞';
     $('hud-progress').style.width = `${Math.min(100, (S.patk / BINARY_ATK_MAX) * 100)}%`;
     $('hud-total').hidden = false;
     const ready = S.patk >= BINARY_ATK_MAX && !S.over;
-    $('hud-total').textContent = ready ? 'Supernowa gotowa!' : `Energia: ${S.patk} / ${BINARY_ATK_MAX}`;
+    $('hud-total').textContent = ready ? tr('Supernowa gotowa!', 'Supernova ready!') : tr(`Energia: ${S.patk} / ${BINARY_ATK_MAX}`, `Energy: ${S.patk} / ${BINARY_ATK_MAX}`);
     $('btn-nova').disabled = !ready;
     $('btn-nova').classList.toggle('ready', ready);
     $('hud-moves').textContent = S.plocks;
-    $('hud-moves-label').textContent = 'par';
+    $('hud-moves-label').textContent = tr('par', 'pairs');
   }
 
   // ---------- game flow ----------
@@ -349,21 +349,21 @@
     const rec = progress.binary;
     intro('✦ Binary', {
       rules: [
-        'Połącz <b>4 gwiazdy tej samej klasy</b>, a znikną.',
-        'Pełny pasek energii: odpal <b>supernową</b> przyciskiem pod planszą.',
-        'Koniec gry, gdy gwiazdy sięgną góry.',
-        '<b>Stuknij</b>: obrót. <b>Przeciągnij</b> w bok: ruch, w dół: szybciej.',
+        tr('Połącz <b>4 gwiazdy tej samej klasy</b>, a znikną.', 'Connect <b>4 stars of the same class</b> and they vanish.'),
+        tr('Pełny pasek energii: odpal <b>supernową</b> przyciskiem pod planszą.', 'Full energy bar: fire a <b>supernova</b> with the button below the board.'),
+        tr('Koniec gry, gdy gwiazdy sięgną góry.', 'The game ends when the stars reach the top.'),
+        tr('<b>Stuknij</b>: obrót. <b>Przeciągnij</b> w bok: ruch, w dół: szybciej.', '<b>Tap</b>: turn. <b>Drag</b> sideways: move, down: faster.'),
       ],
       more: [
-        'Szybki ruch w dół od razu kładzie parę.',
-        'Opadające gwiazdy tworzą łańcuchy: więcej punktów i energii.',
-        'Supernowa czyści najliczniejszą klasę na planszy.',
+        tr('Szybki ruch w dół od razu kładzie parę.', 'A quick swipe down drops the pair at once.'),
+        tr('Opadające gwiazdy tworzą łańcuchy: więcej punktów i energii.', 'Falling stars make chains: more points and energy.'),
+        tr('Supernowa czyści najliczniejszą klasę na planszy.', 'A supernova clears the most common class on the board.'),
       ],
-      record: rec.best ? `Rekord: <b>${rec.best}</b> pkt` : '',
+      record: rec.best ? tr(`Rekord: <b>${rec.best}</b> pkt`, `Record: <b>${rec.best}</b> pts`) : '',
     }, [
       { label: 'Menu', cls: 'ghost' },
-      { label: 'Pojedynek', cls: 'ghost', onClick: openDuel },
-      { label: 'Bez końca', cls: 'primary', onClick: startBinary },
+      { label: tr('Pojedynek', 'Duel'), cls: 'ghost', onClick: openDuel },
+      { label: tr('Bez końca', 'Endless'), cls: 'primary', onClick: startBinary },
     ]);
   }
 
@@ -372,23 +372,24 @@
     const { won, lost } = progress.duel;
     const names = Object.keys(L.DUEL_LEVELS);
     const goal = names.find((n) => !won[n]) || names[names.length - 1];
-    intro('✦ Pojedynek', {
+    intro(tr('✦ Pojedynek', '✦ Duel'), {
       goals: names.map((n) => ({ n: `${won[n] || 0} : ${lost[n] || 0}`, label: duel.NAMES[n] })),
-      note: 'wygrane : przegrane',
+      note: tr('wygrane : przegrane', 'wins : losses'),
       rules: [
-        'Ty i komputer dostajecie te same pary.',
-        'Duże grupy, <b>łańcuchy</b> i <b>supernowa</b> zrzucają mu czarne karły.',
-        'Przegrywa ten, komu zabraknie miejsca u góry.',
+        tr('Ty i komputer dostajecie te same pary.', 'You and the computer get the same pairs.'),
+        tr('Duże grupy, <b>łańcuchy</b> i <b>supernowa</b> zrzucają mu czarne karły.', 'Big groups, <b>chains</b> and a <b>supernova</b> drop black dwarfs on it.'),
+        tr('Przegrywa ten, komu zabraknie miejsca u góry.', 'Whoever runs out of room at the top loses.'),
       ],
       more: [
-        'Karzeł znika, gdy tuż obok wyczyścisz gwiazdy.',
-        'Karły lecące na Ciebie widać obok planszy (×liczba). Spadną po parze, która niczego nie wyczyści.',
-        'Twój atak najpierw kasuje karły lecące na Ciebie.',
+        tr('Karzeł znika, gdy tuż obok wyczyścisz gwiazdy.', 'A dwarf vanishes when you clear stars right next to it.'),
+        tr('Karły lecące na Ciebie widać obok planszy (×liczba). Spadną po parze, która niczego nie wyczyści.',
+          'The dwarfs heading for you are shown beside the board (×number). They fall after a pair that clears nothing.'),
+        tr('Twój atak najpierw kasuje karły lecące na Ciebie.', 'Your attack first cancels the dwarfs heading for you.'),
       ],
     },
       [
         ...names.map((n) => ({ label: duel.NAMES[n], cls: n === goal ? 'primary' : 'ghost', onClick: () => startDuel(n) })),
-        { label: 'Wróć', cls: 'ghost', onClick: openBinary },
+        { label: tr('Wróć', 'Back'), cls: 'ghost', onClick: openBinary },
       ]);
   }
 
@@ -408,13 +409,13 @@
     if (duel.foe !== foe || S.screen !== 'game' || Stars.active !== 'binary') return; // the player has left
     const names = Object.keys(L.DUEL_LEVELS);
     const harder = win && names[names.indexOf(name) + 1];
-    modal(win ? 'Wygrana!' : 'Przegrana',
-      (win ? `Komputer (${duel.NAMES[name].toLowerCase()}) nie ma już miejsca na planszy.` : 'Gwiazdy sięgnęły góry Twojej planszy.') +
-      (win && progress.name ? `<br>Brawo, <b>${escapeHtml(progress.name)}</b>!` : '') +
-      `<br>Wynik: <b>${S.score}</b> pkt<br><br>${duel.NAMES[name]}: <b>${progress.duel.won[name] || 0}</b> wygr. · ${progress.duel.lost[name] || 0} przegr.`,
+    modal(win ? tr('Wygrana!', 'You win!') : tr('Przegrana', 'You lose'),
+      (win ? tr(`Komputer (${duel.NAMES[name].toLowerCase()}) nie ma już miejsca na planszy.`, `The computer (${duel.NAMES[name].toLowerCase()}) has no room left on its board.`) : tr('Gwiazdy sięgnęły góry Twojej planszy.', 'The stars reached the top of your board.')) +
+      (win && progress.name ? `<br>${tr('Brawo', 'Well done')}, <b>${escapeHtml(progress.name)}</b>!` : '') +
+      `<br>${tr('Wynik', 'Score')}: <b>${S.score}</b> ${tr('pkt', 'pts')}<br><br>${duel.NAMES[name]}: <b>${progress.duel.won[name] || 0}</b> ${tr('wygr.', 'won')} · ${progress.duel.lost[name] || 0} ${tr('przegr.', 'lost')}`,
       [
         { label: 'Menu', cls: 'ghost', onClick: () => show('menu') },
-        { label: 'Rewanż', cls: harder ? 'ghost' : 'primary', onClick: () => startDuel(name) },
+        { label: tr('Rewanż', 'Rematch'), cls: harder ? 'ghost' : 'primary', onClick: () => startDuel(name) },
         ...(harder ? [{ label: duel.NAMES[harder], cls: 'primary', onClick: () => startDuel(harder) }] : []),
       ]);
   }
@@ -434,13 +435,13 @@
     sfx.lose();
     const newRecord = saveBinaryRecord();
     await wait(400);
-    modal('Koniec gry',
-      `Wynik: <b>${S.score}</b> pkt<br>` +
-      (newRecord ? '<b>Nowy rekord!</b>' : `Rekord: <b>${progress.binary.best}</b> pkt`) +
-      (progress.name ? `<br><br>Brawo, <b>${escapeHtml(progress.name)}</b>!` : ''),
+    modal(tr('Koniec gry', 'Game over'),
+      `${tr('Wynik', 'Score')}: <b>${S.score}</b> ${tr('pkt', 'pts')}<br>` +
+      (newRecord ? tr('<b>Nowy rekord!</b>', '<b>New record!</b>') : tr(`Rekord: <b>${progress.binary.best}</b> pkt`, `Record: <b>${progress.binary.best}</b> pts`)) +
+      (progress.name ? `<br><br>${tr('Brawo', 'Well done')}, <b>${escapeHtml(progress.name)}</b>!` : ''),
       [
         { label: 'Menu', cls: 'ghost', onClick: () => show('menu') },
-        { label: 'Jeszcze raz', cls: 'primary', onClick: startBinary },
+        { label: tr('Jeszcze raz', 'Play again'), cls: 'primary', onClick: startBinary },
       ]);
   }
 
@@ -451,15 +452,15 @@
       return;
     }
     if (duel.on) {
-      modal('Przerwać pojedynek?', 'Przerwany pojedynek się nie liczy.', [
-        { label: 'Zostań', cls: 'ghost' },
-        { label: 'Przerwij', cls: 'primary', onClick: () => { S.over = true; show('menu'); } },
+      modal(tr('Przerwać pojedynek?', 'Stop the duel?'), tr('Przerwany pojedynek się nie liczy.', 'A stopped duel does not count.'), [
+        { label: tr('Zostań', 'Stay'), cls: 'ghost' },
+        { label: tr('Przerwij', 'Stop'), cls: 'primary', onClick: () => { S.over = true; show('menu'); } },
       ]);
       return;
     }
-    modal('Zakończyć grę?', 'Wynik tej gry trafi do rekordu.', [
-      { label: 'Zostań', cls: 'ghost' },
-      { label: 'Zakończ', cls: 'primary', onClick: () => { S.over = true; saveBinaryRecord(); show('menu'); } },
+    modal(tr('Zakończyć grę?', 'End this game?'), tr('Wynik tej gry trafi do rekordu.', 'The score of this game will count for the record.'), [
+      { label: tr('Zostań', 'Stay'), cls: 'ghost' },
+      { label: tr('Zakończ', 'End game'), cls: 'primary', onClick: () => { S.over = true; saveBinaryRecord(); show('menu'); } },
     ]);
   }
 
@@ -506,7 +507,7 @@
         rings.push({ x: (cc + OFF + 0.5) * S.cs, y: (cr + 0.5) * S.cs, r0: S.cs * 0.3, r1: S.cs * (1.4 + 0.4 * Math.min(chain, 5)), life: 0, max: 420, color });
       }
       if (chain >= 2) {
-        popup(`Łańcuch ×${chain}!`, midX(), L.BINARY_H * S.cs * 0.35, '#5fe0ff', 0.62);
+        popup(tr(`Łańcuch ×${chain}!`, `Chain ×${chain}!`), midX(), L.BINARY_H * S.cs * 0.35, '#5fe0ff', 0.62);
       }
       for (const { r, c, gem } of dwarfs.values()) {
         anims.push(tween(gem, { s: 0, a: 0 }, 240, ease.inQuad));
@@ -526,7 +527,7 @@
       S.patk = Math.min(BINARY_ATK_MAX, before + L.binaryAttack(chain, clearedTotal)); // a full meter waits for the player
       if (before < BINARY_ATK_MAX && S.patk >= BINARY_ATK_MAX) {
         sfx.create();
-        popup('Supernowa gotowa!', midX(), L.BINARY_H * S.cs * 0.2, '#ffe08a', 0.5);
+        popup(tr('Supernowa gotowa!', 'Supernova ready!'), midX(), L.BINARY_H * S.cs * 0.2, '#ffe08a', 0.5);
       }
       updateHUD();
     }
@@ -589,7 +590,7 @@
     shake(0.3 * power, 600 * power);
     fx.wave = calm.matches ? null : { t0: S.time, amp: 0.42 * power };
     fx.nebula = makeNebula(color, power);
-    popup(nth > 1 ? `SUPERNOWA ×${nth}!` : 'SUPERNOWA!', mx, L.BINARY_H * S.cs * 0.4, '#ffe08a', nth > 1 ? 0.68 : 0.8);
+    popup(nth > 1 ? tr(`SUPERNOWA ×${nth}!`, `SUPERNOVA ×${nth}!`) : tr('SUPERNOWA!', 'SUPERNOVA!'), mx, L.BINARY_H * S.cs * 0.4, '#ffe08a', nth > 1 ? 0.68 : 0.8);
     const waves = [['#ffffff', 500], ['#ffe08a', 700], [color, 900], ['#ffffff', 1100], [color, 1300]];
     waves.slice(0, 2 + Math.min(nth, 3)).forEach(([ringColor, max]) => {
       rings.push({ x: mx, y: my, r0: S.cs * 0.4, r1: L.BINARY_H * S.cs * 0.6 * power, life: 0, max, color: ringColor });

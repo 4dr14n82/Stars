@@ -4,6 +4,7 @@
   'use strict';
 
   const L = window.StarsLogic;
+  const { lang, tr } = window.StarsLang;
   const SIZE = L.SIZE;
   const LEVEL_COUNT = L.LEVEL_COUNT;
   const SAVE_KEY = 'stars-progress-v1';
@@ -755,13 +756,16 @@
   }
   // ---------- level maps ----------
   const CAMPAIGNS = {
-    stars: { count: LEVEL_COUNT, config: L.levelConfig, spin: false, mode: 'board', title: 'Poziomy', data: () => progress },
+    stars: { count: LEVEL_COUNT, config: L.levelConfig, spin: false, mode: 'board', title: tr('Poziomy', 'Levels'), data: () => progress },
     spin: { count: L.SPIN_LEVEL_COUNT, config: L.spinLevelConfig, spin: true, mode: 'board', title: '⟳ Spin', data: () => progress.spinLevels },
     comet: { count: L.COMET_LEVEL_COUNT, config: L.cometLevelConfig, comet: true, mode: 'comet', title: '☄ Comet', data: () => progress.cometLevels },
   };
   const camp = () => CAMPAIGNS[S.campaign];
   // Levels 100+ come in chapters of 10 with one theme; the map shows a heading above each.
-  const CHAPTER_NAMES = { planets: 'planety', dwarfs: 'czarne karły', score: 'bez przeszkód, wysoki cel', mixed: 'planety i karły' };
+  const CHAPTER_NAMES = {
+    planets: tr('planety', 'planets'), dwarfs: tr('czarne karły', 'black dwarfs'),
+    score: tr('bez przeszkód, wysoki cel', 'no obstacles, high target'), mixed: tr('planety i karły', 'planets and dwarfs'),
+  };
   const starsOf = (m) => Object.values(m.stars).reduce((a, n) => a + n, 0);
   function openMap(name) {
     S.campaign = name;
@@ -827,7 +831,7 @@
     $('modal').classList.remove('hidden');
   }
   // The window before a game, the same layout in every mode: the goal in big numbers, a few short rules,
-  // the rest folded under "Szczegóły", the record.
+  // the rest folded under "Details", the record.
   // goals: [{ n, label, icon }] (icon: 'dwarf' or 'planet'); rules, more: lists of HTML lines.
   function intro(title, { goals = [], note = '', rules = [], more = [], record = '' }, buttons) {
     const list = (lines) => `<ul>${lines.map((t) => `<li>${t}</li>`).join('')}</ul>`;
@@ -836,7 +840,7 @@
         `<b>${g.icon ? `<canvas width="72" height="72" data-kind="${g.icon}"></canvas>` : ''}${g.n}</b><span>${g.label}</span></div>`).join('')}</div>` : '') +
       (note ? `<p class="intro-note">${note}</p>` : '') +
       (rules.length ? list(rules) : '') +
-      (more.length ? `<details><summary>Szczegóły</summary>${list(more)}</details>` : '') +
+      (more.length ? `<details><summary>${tr('Szczegóły', 'Details')}</summary>${list(more)}</details>` : '') +
       (record ? `<p class="intro-record">${record}</p>` : '') + '</div>', buttons);
     for (const cv of $('modal-body').querySelectorAll('canvas')) {
       const c = cv.getContext('2d');
@@ -845,8 +849,10 @@
     }
     $('modal-body').scrollTop = 0;
   }
-  // Polish plural: plural(3, 'ruch', 'ruchy', 'ruchów') -> 'ruchy'
-  function plural(n, one, few, many) {
+  // The word after a number: three Polish forms, then two English ones.
+  // plural(3, 'ruch', 'ruchy', 'ruchów', 'move', 'moves') -> 'ruchy' or 'moves'
+  function plural(n, one, few, many, enOne, enMany) {
+    if (lang === 'en') return n === 1 ? enOne : enMany;
     if (n === 1) return one;
     const d = n % 10;
     return d >= 2 && d <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many;
@@ -861,37 +867,37 @@
     $('howto').classList.toggle('hidden', !open);
     if (open) $('howto').querySelector('.modal-card').scrollTop = 0;
   }
-  const today = () => new Date().toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' });
+  const today = () => new Date().toLocaleDateString(tr('pl-PL', 'en-GB'), { day: 'numeric', month: 'long' });
   // Second line of the menu's mode buttons and of the endless spin button on the spin map.
   function syncMenuRecords() {
     const nb = (s) => s.replace(/ /g, '\u00a0'); // a narrow tile breaks the line only between the parts
     const play = $('play-progress');
     const mainStars = starsOf(progress);
     play.hidden = !mainStars;
-    play.textContent = `Poziom ${progress.unlocked} · ★ ${mainStars} / ${LEVEL_COUNT * 3}`;
-    const recText = (rec) => `${nb(`Rekord ${rec.best} pkt`)} · ${nb(`fala ${rec.wave}`)}`;
+    play.textContent = tr(`Poziom ${progress.unlocked} · ★ ${mainStars} / ${LEVEL_COUNT * 3}`, `Level ${progress.unlocked} · ★ ${mainStars} / ${LEVEL_COUNT * 3}`);
+    const recText = (rec) => `${nb(tr(`Rekord ${rec.best} pkt`, `Record ${rec.best} pts`))} · ${nb(tr(`fala ${rec.wave}`, `wave ${rec.wave}`))}`;
     const inf = $('infinity-record');
     inf.hidden = !progress.infinity.best;
     inf.textContent = recText(progress.infinity);
     const { daily } = progress;
-    $('daily-record').textContent = [today(), daily.best && daily.day === L.dailyDay(new Date()) ? `${daily.best} pkt` : ''].filter(Boolean).map(nb).join(' · ');
+    $('daily-record').textContent = [today(), daily.best && daily.day === L.dailyDay(new Date()) ? tr(`${daily.best} pkt`, `${daily.best} pts`) : ''].filter(Boolean).map(nb).join(' · ');
     const spinStars = starsOf(progress.spinLevels);
     const spin = $('spin-record');
     spin.hidden = !spinStars && !progress.spin.best;
-    spin.textContent = [spinStars ? `★ ${spinStars} / ${L.SPIN_LEVEL_COUNT * 3}` : '', progress.spin.best ? `rekord ${progress.spin.best} pkt` : '']
+    spin.textContent = [spinStars ? `★ ${spinStars} / ${L.SPIN_LEVEL_COUNT * 3}` : '', progress.spin.best ? tr(`rekord ${progress.spin.best} pkt`, `record ${progress.spin.best} pts`) : '']
       .filter(Boolean).map(nb).join(' · ');
     const cometStars = starsOf(progress.cometLevels);
     const comet = $('comet-record');
     const cometBest = progress.cometEndless.best;
     comet.hidden = !cometStars && !cometBest;
-    comet.textContent = [cometStars ? `★ ${cometStars} / ${L.COMET_LEVEL_COUNT * 3}` : '', cometBest ? `rekord ${cometBest} pkt` : '']
+    comet.textContent = [cometStars ? `★ ${cometStars} / ${L.COMET_LEVEL_COUNT * 3}` : '', cometBest ? tr(`rekord ${cometBest} pkt`, `record ${cometBest} pts`) : '']
       .filter(Boolean).map(nb).join(' · ');
     $('comet-endless-record').hidden = !cometBest;
-    $('comet-endless-record').textContent = `Rekord ${cometBest} pkt · rzędy ${progress.cometEndless.row}`;
+    $('comet-endless-record').textContent = tr(`Rekord ${cometBest} pkt · rzędy ${progress.cometEndless.row}`, `Record ${cometBest} pts · rows ${progress.cometEndless.row}`);
     const binary = $('binary-record');
     const duels = Object.values(progress.duel.won).reduce((a, n) => a + n, 0);
     binary.hidden = !progress.binary.best && !duels;
-    binary.textContent = [progress.binary.best ? `Rekord ${progress.binary.best} pkt` : '', duels ? `wygrane pojedynki: ${duels}` : '']
+    binary.textContent = [progress.binary.best ? tr(`Rekord ${progress.binary.best} pkt`, `Record ${progress.binary.best} pts`) : '', duels ? tr(`wygrane pojedynki: ${duels}`, `duels won: ${duels}`) : '']
       .filter(Boolean).map(nb).join(' · ');
     const endless = $('spin-endless-record');
     endless.hidden = !progress.spin.best;
@@ -901,14 +907,14 @@
   function syncName() {
     const btn = $('btn-name');
     btn.hidden = progress.name === undefined;
-    btn.textContent = progress.name ? `Cześć, ${progress.name}! ✎` : 'Podaj swoje imię ✎';
+    btn.textContent = progress.name ? tr(`Cześć, ${progress.name}! ✎`, `Hi, ${progress.name}! ✎`) : tr('Podaj swoje imię ✎', 'Enter your name ✎');
   }
   function askName(then) {
-    modal(progress.name ? 'Zmień imię' : 'Jak masz na imię?',
+    modal(progress.name ? tr('Zmień imię', 'Change your name') : tr('Jak masz na imię?', 'What is your name?'),
       `<input id="name-input" class="name-input" type="text" maxlength="${L.NAME_MAX}" autocomplete="nickname"
-        enterkeyhint="done" placeholder="Twoje imię" value="${escapeHtml(progress.name || '')}">`,
+        enterkeyhint="done" placeholder="${tr('Twoje imię', 'Your name')}" value="${escapeHtml(progress.name || '')}">`,
       [
-        { label: progress.name === undefined ? 'Pomiń' : 'Anuluj', cls: 'ghost', onClick: () => {
+        { label: progress.name === undefined ? tr('Pomiń', 'Skip') : tr('Anuluj', 'Cancel'), cls: 'ghost', onClick: () => {
           if (progress.name === undefined) { progress.name = ''; saveProgress(); syncName(); }
           if (then) then();
         } },
@@ -929,34 +935,41 @@
   // ---------- moving the save (a code made and read by logic.js) ----------
   const allStars = (p) => [p, p.spinLevels, p.cometLevels].reduce((sum, m) => sum + Object.values(m.stars).reduce((a, n) => a + n, 0), 0);
   function openSave() {
-    modal('Zapis gry', 'Kod przenosi cały postęp na inny telefon albo do innej wersji gry. Skopiuj go tutaj i wczytaj tam.', [
-      { label: 'Skopiuj kod', cls: 'primary', onClick: copySave },
-      { label: 'Wczytaj kod', cls: 'ghost', onClick: () => askSave() },
-      { label: 'Zamknij', cls: 'ghost' },
+    modal(tr('Zapis gry', 'Saved game'), tr('Kod przenosi cały postęp na inny telefon albo do innej wersji gry. Skopiuj go tutaj i wczytaj tam.',
+      'The code moves all your progress to another phone or another version of the game. Copy it here and load it there.'), [
+      { label: tr('Skopiuj kod', 'Copy code'), cls: 'primary', onClick: copySave },
+      { label: tr('Wczytaj kod', 'Load code'), cls: 'ghost', onClick: () => askSave() },
+      { label: tr('Zamknij', 'Close'), cls: 'ghost' },
     ]);
   }
   async function copySave() {
     const code = L.packSave(progress);
     let copied = true;
     try { await navigator.clipboard.writeText(code); } catch { copied = false; }
-    modal(copied ? 'Kod skopiowany' : 'Skopiuj ten kod',
-      (copied ? 'Wklej go w wiadomości do siebie albo od razu w drugiej grze.' : 'Przytrzymaj tekst i wybierz „Kopiuj”.') +
+    modal(copied ? tr('Kod skopiowany', 'Code copied') : tr('Skopiuj ten kod', 'Copy this code'),
+      (copied
+        ? tr('Wklej go w wiadomości do siebie albo od razu w drugiej grze.', 'Paste it in a message to yourself or straight into the other game.')
+        : tr('Przytrzymaj tekst i wybierz „Kopiuj”.', 'Hold the text and choose “Copy”.')) +
       `<textarea id="save-code" class="name-input save-code" readonly>${code}</textarea>`, [{ label: 'OK', cls: 'primary' }]);
     if (!copied) $('save-code').select();
   }
-  function askSave(note = 'Wklej kod z drugiej gry.') {
-    modal('Wczytaj kod', `${note}<textarea id="save-code" class="name-input save-code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="STARS1…"></textarea>`, [
-      { label: 'Anuluj', cls: 'ghost' },
-      { label: 'Dalej', cls: 'primary', onClick: () => {
+  function askSave(note = tr('Wklej kod z drugiej gry.', 'Paste the code from the other game.')) {
+    modal(tr('Wczytaj kod', 'Load code'), `${note}<textarea id="save-code" class="name-input save-code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="STARS1…"></textarea>`, [
+      { label: tr('Anuluj', 'Cancel'), cls: 'ghost' },
+      { label: tr('Dalej', 'Next'), cls: 'primary', onClick: () => {
         const save = L.unpackSave($('save-code').value);
-        if (!save) { askSave('<b>Ten kod jest niepełny albo uszkodzony.</b> Skopiuj go jeszcze raz w całości.'); return; }
-        const line = (p) => `poziom <b>${p.unlocked}</b>, gwiazdki <b>${allStars(p)}</b>`;
-        modal('Zastąpić zapis?', `Teraz: ${line(progress)}<br>Z kodu: ${line(save)}<br><br>Obecny postęp i rekordy na tym urządzeniu znikną.`, [
-          { label: 'Anuluj', cls: 'ghost' },
-          { label: 'Zastąp', cls: 'primary', onClick: () => {
-            const { sound, blur, webgl } = progress; // settings of this device stay
+        if (!save) { 
+          askSave(tr('<b>Ten kod jest niepełny albo uszkodzony.</b> Skopiuj go jeszcze raz w całości.',
+            '<b>This code is incomplete or damaged.</b> Copy the whole code again.'));
+          return; }
+        const line = (p) => tr(`poziom <b>${p.unlocked}</b>, gwiazdki <b>${allStars(p)}</b>`, `level <b>${p.unlocked}</b>, stars <b>${allStars(p)}</b>`);
+        modal(tr('Zastąpić zapis?', 'Replace the saved game?'), `${tr('Teraz', 'Now')}: ${line(progress)}<br>${tr('Z kodu', 'From the code')}: ${line(save)}<br><br>` +
+          tr('Obecny postęp i rekordy na tym urządzeniu znikną.', 'The current progress and records on this device will be lost.'), [
+          { label: tr('Anuluj', 'Cancel'), cls: 'ghost' },
+          { label: tr('Zastąp', 'Replace'), cls: 'primary', onClick: () => {
+            const { sound, blur, webgl, lang: own } = progress; // settings of this device stay
             for (const k of Object.keys(progress)) delete progress[k];
-            Object.assign(progress, save, { sound, blur, webgl });
+            Object.assign(progress, save, { sound, blur, webgl, lang: own });
             saveProgress();
             location.reload();
           } },
@@ -1003,9 +1016,10 @@
   $('btn-howto').addEventListener('click', () => { sfx.select(); showHowto(true); });
   $('btn-howto-close').addEventListener('click', () => showHowto(false));
   $('howto').addEventListener('click', (e) => { if (e.target.id === 'howto') showHowto(false); });
+  const onOff = (on) => (on ? tr('wł.', 'on') : tr('wył.', 'off'));
   // sound on / off: the same setting from the game footer and from the menu
   function syncSoundBtn() {
-    for (const id of ['btn-sound', 'btn-menu-sound']) $(id).textContent = `Dźwięk: ${progress.sound ? 'wł.' : 'wył.'}`;
+    for (const id of ['btn-sound', 'btn-menu-sound']) $(id).textContent = `${tr('Dźwięk', 'Sound')}: ${onOff(progress.sound)}`;
   }
   for (const id of ['btn-sound', 'btn-menu-sound']) {
     $(id).addEventListener('click', () => {
@@ -1019,7 +1033,7 @@
   // blur on / off: glows around stars and buttons (canvas: glow(), page: body.no-blur in style.css)
   function syncBlur() {
     document.body.classList.toggle('no-blur', !progress.blur);
-    $('btn-blur').textContent = `Rozmycie: ${progress.blur ? 'wł.' : 'wył.'}`;
+    $('btn-blur').textContent = `${tr('Rozmycie', 'Glow')}: ${onOff(progress.blur)}`;
   }
   $('btn-blur').addEventListener('click', () => {
     progress.blur = !progress.blur;
@@ -1029,6 +1043,14 @@
     drawMenuIcons(); // the star sprites have the glow baked in: draw them again
   });
   syncBlur();
+  // the other language; the page opens again, because every text is chosen once, at the start
+  $('btn-lang').textContent = tr('EN', 'PL');
+  $('btn-lang').setAttribute('aria-label', tr('English', 'Polski'));
+  $('btn-lang').addEventListener('click', () => {
+    progress.lang = tr('en', 'pl');
+    saveProgress();
+    location.reload();
+  });
 
   // Android back button / browser back: map instead of leaving the app
   history.replaceState({ s: 'root' }, '');
@@ -1081,7 +1103,7 @@
       drawSprite(cv.getContext('2d'), i, 36, 36, 72);
       fig.appendChild(cv);
       const cap = document.createElement('figcaption');
-      cap.textContent = `klasa ${cls.name}`;
+      cap.textContent = tr(`klasa ${cls.name}`, `class ${cls.name}`);
       fig.appendChild(cap);
       box.appendChild(fig);
     });
@@ -1160,9 +1182,9 @@
 
   // Campaign-exit confirmation, shared by every mode without its own back flow.
   function confirmExit() {
-    modal('Wyjść z poziomu?', 'Postęp na tym poziomie zostanie utracony.', [
-      { label: 'Zostań', cls: 'ghost' },
-      { label: 'Wyjdź', cls: 'primary', onClick: () => show('map') },
+    modal(tr('Wyjść z poziomu?', 'Leave the level?'), tr('Postęp na tym poziomie zostanie utracony.', 'Your progress on this level will be lost.'), [
+      { label: tr('Zostań', 'Stay'), cls: 'ghost' },
+      { label: tr('Wyjdź', 'Leave'), cls: 'primary', onClick: () => show('map') },
     ]);
   }
 
@@ -1195,7 +1217,7 @@
 
   // ---------- shared namespace for the mode files ----------
   const Stars = window.Stars = {
-    L, SIZE, LEVEL_COUNT, SAVE_KEY, CLASSES, CHAPTER_NAMES, CLOCK_SVG,
+    L, lang, tr, onOff, SIZE, LEVEL_COUNT, SAVE_KEY, CLASSES, CHAPTER_NAMES, CLOCK_SVG,
     $, boardCanvas, ctx, sky,
     S,
     progress, saveProgress,

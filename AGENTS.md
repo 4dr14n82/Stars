@@ -11,6 +11,7 @@ Ten sam katalog `www/` trafia do APK na Androida (Capacitor 9) i na GitHub Pages
 - Pliki JS są zwykłymi skryptami, nie modułami ES, żeby gra działała też z `file://`. Nie dodawaj `import` ani `export`.
 - `www/logic.js` to czysta logika planszy bez DOM i rysowania. W przeglądarce eksportuje `window.StarsLogic`, a w Node
   `module.exports`. Nowa logika gry trafia tutaj, żeby dało się ją testować w Node.
+- `www/lang.js` wybiera język (polski albo angielski: z `progress.lang`, a bez wyboru z języka telefonu) i daje `tr('polski', 'English')`.
 - `www/core.js` to rdzeń: stan (`S`), ekrany, dźwięk z WebAudio, animacje (tweeny na Promise) i rejestr trybów
   `Stars.modes`. Każdy tryb ma własny plik: `www/board.js` (match-3, poziomy, Infinity, Spin), `www/comet.js`,
   `www/binary.js` (Binary; stronę komputera w pojedynku rysuje `www/duel.js`, a gra za niego `duelOpponent` z `www/logic.js`). Rdzeń zajmuje się też zapisem postępu (`localStorage`, klucz `stars-progress-v1`).
@@ -24,7 +25,11 @@ Ten sam katalog `www/` trafia do APK na Androida (Capacitor 9) i na GitHub Pages
 
 ## Język
 
-Interfejs gry, README, ROADMAP, CHANGELOG, FINDINGS i komunikaty commitów są po polsku. Komentarze w kodzie, identyfikatory i skille agentów (`.github/skills/`, w `.claude/skills` jako dowiązanie) są po angielsku.
+Gra jest po polsku i po angielsku. Każdy tekst dla gracza ma obie wersje obok siebie: w JS `tr('polski', 'English')`, w `www/index.html`
+para `<span lang="pl">…</span><span lang="en">…</span>` (atrybuty: `data-en`), odmiana po liczbie przez `plural` z formami obu języków.
+Polskich resztek w angielskiej grze szukają `tools/browser-test.py` i `tools/end-screens-test.py`.
+
+README, ROADMAP, CHANGELOG, FINDINGS i komunikaty commitów są po polsku. Komentarze w kodzie, identyfikatory i skille agentów (`.github/skills/`, w `.claude/skills` jako dowiązanie) są po angielsku.
 
 ## Polecenia
 
@@ -38,7 +43,7 @@ npm run install-phone  # adb install na podłączony telefon
 
 Repo nie ma frameworka testów. Logikę trybu Binary sprawdza `node tools/binary-test.js` (czyta `www/logic.js`),
 a poziomy komputera w pojedynku `node tools/duel-sim.js`. Comet bez końca, sekundy za kaskady i dosypywanie gwiazd sprawdza
-`node tools/comet-test.js`, plansze na starcie poziomu `node tools/board-test.js`, kod do przenoszenia zapisu `node tools/save-test.js`, wyzwanie dnia `node tools/daily-test.js`, zapis w tle, błędy serwera i wolny ekran
+`node tools/comet-test.js`, plansze na starcie poziomu `node tools/board-test.js`, kod do przenoszenia zapisu `node tools/save-test.js`, wyzwanie dnia `node tools/daily-test.js`, zapis w tle, błędy serwera, wolny ekran, angielskie teksty i celowanie w Comet
 `python3 tools/browser-test.py` (Playwright, ok. 10 s), a okna końca gry w każdym trybie `python3 tools/end-screens-test.py` (Playwright, ok. 20 s).
 Resztę logiki sprawdzaj skryptem w Node, który wczytuje `www/logic.js`. Grę sprawdzaj w przeglądarce
 na wąskim, pionowym ekranie, bo to gra na telefon.
@@ -51,7 +56,7 @@ na wąskim, pionowym ekranie, bo to gra na telefon.
   „Jak grać” w `www/index.html` (zgodność sprawdza `node tools/save-test.js`). Nowy plik, który ma działać offline,
   dopisz do listy `FILES`.
 - **Pomoc w grze:** zmiana zasad, przycisku albo ustawienia wymaga poprawki w oknie „Jak grać” (`#howto` w `www/index.html`),
-  w oknie przed grą (`intro()` w pliku trybu) i w README.
+  w oknie przed grą (`intro()` w pliku trybu), w obu językach, i w README.
 - **Balans:** po zmianie punktacji, `levelConfig` albo liczby ruchów uruchom `npm run balance` i podaj wyniki.
 - **Changelog i wnioski:** każdą zmianę widoczną dla gracza dopisz do `CHANGELOG.md`. To, czego nauczyła symulacja albo test
   (zasada, która nie działała, liczby z balansu), dopisz do `FINDINGS.md`.

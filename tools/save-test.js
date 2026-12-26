@@ -36,7 +36,7 @@ check('no HTML gets into the numbers', () => {
 });
 check('the help shows the version of the game', () => {
   const read = (f) => require('fs').readFileSync(`${__dirname}/../www/${f}`, 'utf8');
-  assert.strictEqual(read('index.html').match(/class="version">Wersja (\d+)</)[1], read('sw.js').match(/'stars-v(\d+)'/)[1]);
+  assert.strictEqual(read('index.html').match(/class="version">.*<\/span> (\d+)</)[1], read('sw.js').match(/'stars-v(\d+)'/)[1]);
 });
 
 console.log(failed ? `${failed} failed` : 'all passed');

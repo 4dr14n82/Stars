@@ -3,6 +3,17 @@
 Zmiany w grze Stars, od najnowszych. Wnioski z symulacji i testów są w [FINDINGS.md](FINDINGS.md), plany w [ROADMAP.md](ROADMAP.md).
 W nawiasie wersja pamięci podręcznej offline (`VERSION` w `www/sw.js`).
 
+## 2026-12-26
+
+### Angielska wersja i poprawki Comet (`stars-v49`)
+
+- Gra jest też po angielsku. Język bierze z ustawień telefonu: na polskim jest polski, na każdym innym angielski. Przycisk „EN” / „PL”
+  na dole menu go zmienia, a gra pamięta wybór.
+- Comet: strzał można odwołać. W czasie celowania wróć palcem na wyrzutnię i puść. Drugi palec na planszy nie przerywa już celowania.
+- Comet: stojąca plansza rysuje się 30 razy na sekundę, jak na poziomach i w Spin. Przy celowaniu i w locie jest pełna płynność.
+- Comet: licznik strzałów nie łamie się w środku „★★★ do 29”.
+- „Jak grać”: opis czarnych karłów i odwoływania strzału w Comet, przycisk języka, klasy gwiazd w dwóch równych rzędach.
+
 ## 2026-12-25
 
 ### Mniej pracy dla telefonu, gdy nic się nie dzieje (`stars-v48`)

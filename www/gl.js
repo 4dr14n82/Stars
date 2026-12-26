@@ -243,7 +243,7 @@
   const btn = $('btn-webgl');
   function sync() {
     const failed = layers.length > 0 && layers.every((l) => l.failed);
-    btn.textContent = `WebGL: ${progress.webgl !== false && !failed ? 'wł.' : 'wył.'}`;
+    btn.textContent = `WebGL: ${Stars.onOff(progress.webgl !== false && !failed)}`;
     btn.disabled = failed;
   }
   btn.addEventListener('click', () => {

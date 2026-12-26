@@ -5,7 +5,7 @@
 
   const Stars = window.Stars;
   const {
-    L, SIZE, CLASSES, $, boardCanvas, ctx, S, progress, saveProgress,
+    L, tr, SIZE, CLASSES, $, boardCanvas, ctx, S, progress, saveProgress,
     sfx, tone, vibrate,
     ease, tween, wait,
     drawSprite, drawSpecial, drawDwarf,
@@ -22,26 +22,27 @@
     const cfg = L.cometLevelConfig(n);
     const par = L.cometPar(L.createCometBoard(cfg));
     const goals = [
-      { n: par, label: `${plural(par, 'strzał', 'strzały', 'strzałów')} na ★★★` },
-      { n: cfg.dropEvery, label: `${plural(cfg.dropEvery, 'strzał', 'strzały', 'strzałów')} do ruchu sufitu` },
+      { n: par, label: `${plural(par, 'strzał', 'strzały', 'strzałów', 'shot', 'shots')} ${tr('na', 'for')} ★★★` },
+      { n: cfg.dropEvery, label: `${plural(cfg.dropEvery, 'strzał', 'strzały', 'strzałów', 'shot', 'shots')} ${tr('do ruchu sufitu', 'per ceiling drop')}` },
     ];
-    if (cfg.dwarfs) goals.push({ n: cfg.dwarfs, icon: 'dwarf', label: plural(cfg.dwarfs, 'karzeł', 'karły', 'karłów') });
-    intro(`Comet · poziom ${n}`, {
+    if (cfg.dwarfs) goals.push({ n: cfg.dwarfs, icon: 'dwarf', label: plural(cfg.dwarfs, 'karzeł', 'karły', 'karłów', 'dwarf', 'dwarfs') });
+    intro(`${tr('Comet · poziom', 'Comet · level')} ${n}`, {
       goals,
       rules: [
-        'Wyczyść planszę: wyceluj palcem i puść.',
-        '3 gwiazdy tej samej klasy znikają.',
-        'Gwiazdy nie mogą przekroczyć czerwonej linii.',
-        ...(cfg.dwarfs ? ['<b>Czarny karzeł</b> spada dopiero, gdy odetniesz go od sufitu.'] : []),
+        tr('Wyczyść planszę: wyceluj palcem i puść.', 'Clear the board: aim with your finger and let go.'),
+        tr('3 gwiazdy tej samej klasy znikają.', '3 stars of the same class vanish.'),
+        tr('Gwiazdy nie mogą przekroczyć czerwonej linii.', 'The stars must not cross the red line.'),
+        ...(cfg.dwarfs ? [tr('<b>Czarny karzeł</b> spada dopiero, gdy odetniesz go od sufitu.', '<b>A black dwarf</b> falls only when you cut it off from the ceiling.')] : []),
       ],
       more: [
-        `Sufit opada co ${cfg.dropEvery} strzałów.`,
-        'Gwiazdy odcięte od sufitu spadają za podwójne punkty.',
-        'Strzał może odbić się od ściany.',
-        'Stuknij wyrzutnię, żeby zamienić gwiazdę na następną.',
+        tr(`Sufit opada co ${cfg.dropEvery} strzałów.`, `The ceiling drops every ${cfg.dropEvery} shots.`),
+        tr('Gwiazdy odcięte od sufitu spadają za podwójne punkty.', 'Stars cut off from the ceiling fall for double points.'),
+        tr('Strzał może odbić się od ściany.', 'A shot can bounce off a wall.'),
+        tr('Stuknij wyrzutnię, żeby zamienić gwiazdę na następną.', 'Tap the launcher to switch to the next star.'),
+        tr('Żeby odwołać strzał, wróć palcem na wyrzutnię.', 'To call off a shot, slide your finger back to the launcher.'),
       ],
     }, [
-      { label: 'Mapa', cls: 'ghost', onClick: () => show('map') },
+      { label: tr('Mapa', 'Map'), cls: 'ghost', onClick: () => show('map') },
       { label: 'Start', cls: 'primary', onClick: () => startComet(n) },
     ]);
   }
@@ -53,22 +54,22 @@
 
   function openCometEndless() {
     const rec = progress.cometEndless;
-    intro('∞ Comet bez końca', {
-      goals: [{ n: `${L.COMET_PULSAR_AT}+`, label: 'gwiazd naraz: pulsar' }, { n: `${L.COMET_HOLE_AT}+`, label: 'gwiazd naraz: czarna dziura' }],
+    intro(tr('∞ Comet bez końca', '∞ Endless Comet'), {
+      goals: [{ n: `${L.COMET_PULSAR_AT}+`, label: tr('gwiazd naraz: pulsar', 'stars at once: pulsar') }, { n: `${L.COMET_HOLE_AT}+`, label: tr('gwiazd naraz: czarna dziura', 'stars at once: black hole') }],
       rules: [
-        'Co kilka strzałów z góry wjeżdża nowy rząd, coraz częściej.',
-        'Za duże strącenie dostajesz bonus do wyrzutni.',
-        'Koniec gry, gdy gwiazdy przekroczą czerwoną linię.',
+        tr('Co kilka strzałów z góry wjeżdża nowy rząd, coraz częściej.', 'A new row comes in from the top every few shots, more and more often.'),
+        tr('Za duże strącenie dostajesz bonus do wyrzutni.', 'Clearing many stars at once loads a bonus into the launcher.'),
+        tr('Koniec gry, gdy gwiazdy przekroczą czerwoną linię.', 'The game ends when the stars cross the red line.'),
       ],
       more: [
-        '<b>Pulsar</b> czyści rząd trafionej gwiazdy.',
-        '<b>Czarna dziura</b> pochłania całą klasę gwiazdy, której dotknie.',
-        `Wyczyszczona plansza to ${L.COMET_EMPTY_POINTS} pkt.`,
-        'Od 10. rzędu dochodzą czarne karły.',
+        tr('<b>Pulsar</b> czyści rząd trafionej gwiazdy.', '<b>A pulsar</b> clears the row of the star it hits.'),
+        tr('<b>Czarna dziura</b> pochłania całą klasę gwiazdy, której dotknie.', '<b>A black hole</b> swallows the whole class of the star it touches.'),
+        tr(`Wyczyszczona plansza to ${L.COMET_EMPTY_POINTS} pkt.`, `An empty board is worth ${L.COMET_EMPTY_POINTS} points.`),
+        tr('Od 10. rzędu dochodzą czarne karły.', 'Black dwarfs join from row 10.'),
       ],
-      record: rec.best ? `Rekord: <b>${rec.best}</b> pkt · rzędy: <b>${rec.row}</b>` : '',
+      record: rec.best ? tr(`Rekord: <b>${rec.best}</b> pkt · rzędy: <b>${rec.row}</b>`, `Record: <b>${rec.best}</b> pts · rows: <b>${rec.row}</b>`) : '',
     }, [
-      { label: 'Wróć', cls: 'ghost' },
+      { label: tr('Wróć', 'Back'), cls: 'ghost' },
       { label: 'Start', cls: 'primary', onClick: startCometEndless },
     ]);
   }
@@ -103,7 +104,7 @@
     S.shots = 0;
     S.sinceDrop = 0;
     S.ceilY = 0;
-    S.aim = null;
+    cancel();
     S.flying = null;
     S.over = false;
     S.selected = null;
@@ -126,7 +127,7 @@
   function updateCometHUD() {
     document.querySelector('.hud').classList.add('comet');
     $('btn-hint').hidden = true;
-    $('hud-level-label').textContent = S.cometEndless ? 'Rząd' : 'Poziom';
+    $('hud-level-label').textContent = S.cometEndless ? tr('Rząd', 'Row') : tr('Poziom', 'Level');
     $('hud-level').textContent = S.cometEndless ? S.rowsAdded : S.level;
     $('hud-score').textContent = S.score;
     for (const id of ['planets', 'dwarfs']) $(`hud-goal-${id}`).hidden = true;
@@ -134,18 +135,18 @@
     $('hud-total').hidden = false;
     if (S.cometEndless) {
       $('hud-progress').style.width = `${Math.round((S.sinceDrop / S.cfg.dropEvery) * 100)}%`;
-      $('hud-total').textContent = progress.cometEndless.best ? `Rekord: ${progress.cometEndless.best}` : `Strzały: ${S.shots}`;
+      $('hud-total').textContent = progress.cometEndless.best ? tr(`Rekord: ${progress.cometEndless.best}`, `Record: ${progress.cometEndless.best}`) : tr(`Strzały: ${S.shots}`, `Shots: ${S.shots}`);
     } else {
       const total = S.cometTotal || 1;
       const left = L.cometCells(S.cb).filter((x) => x.gem.type >= 0).length;
       $('hud-progress').style.width = `${Math.round(((total - left) / total) * 100)}%`;
-      $('hud-total').textContent = `Strzały: ${S.shots} · ★★★ do ${S.par}`;
+      $('hud-total').textContent = tr(`Strzały: ${S.shots} · ★★★\u00a0do\u00a0${S.par}`, `Shots: ${S.shots} · ★★★\u00a0up\u00a0to\u00a0${S.par}`);
     }
     const box = $('hud-moves').parentElement;
     box.classList.remove('timer');
     box.classList.toggle('low', until <= (S.cometEndless ? 1 : 2));
     $('hud-moves').textContent = until;
-    $('hud-moves-label').textContent = S.cometEndless ? 'do rzędu' : 'do sufitu';
+    $('hud-moves-label').textContent = S.cometEndless ? tr('do rzędu', 'to new row') : tr('do sufitu', 'to ceiling');
   }
 
   // board-unit coordinates of a pointer event
@@ -160,6 +161,7 @@
     return Math.min(Math.PI - COMET_AIM_MIN, Math.max(COMET_AIM_MIN, ang));
   }
   const near = (p, q, d) => (p.x - q.x) ** 2 + (p.y - q.y) ** 2 < d * d;
+  let finger = null; // the pointer that aims; S.aim is null while it rests on the launcher, and letting go there does not shoot
   function cometDown(e) {
     const p = cometPoint(e);
     // a tap on the launcher or on the next star swaps the two
@@ -168,14 +170,18 @@
       sfx.select();
       return;
     }
+    finger = e.pointerId;
     S.aim = aimAt(p);
     boardCanvas.setPointerCapture(e.pointerId);
   }
   function cometMove(e) {
-    if (S.aim === null || S.busy) return;
-    S.aim = aimAt(cometPoint(e));
+    if (e.pointerId !== finger || S.busy) return;
+    const p = cometPoint(e);
+    S.aim = near(p, L.COMET_LAUNCH, 0.7) ? null : aimAt(p);
   }
-  function cometUp() {
+  function cometUp(e) {
+    if (e.pointerId !== finger) return;
+    finger = null;
     if (S.aim === null) return;
     const angle = S.aim;
     S.aim = null;
@@ -238,7 +244,7 @@
       const mx = all.reduce((a, x) => a + x.gem.x, 0) / all.length;
       const my = all.reduce((a, x) => a + x.gem.y, 0) / all.length;
       popup(`+${pts}`, mx * cs, my * cs, fallen.length ? '#ffd23f' : '#ffffff', 0.45);
-      if (fallen.length >= 4) popup(`Spadło ${fallen.length}!`, SIZE * cs / 2, cs * 1.5, '#5fe0ff', 0.5);
+      if (fallen.length >= 4) popup(tr(`Spadło ${fallen.length}!`, `${fallen.length} fell!`), SIZE * cs / 2, cs * 1.5, '#5fe0ff', 0.5);
     }
     updateHUD();
     await Promise.all(anims);
@@ -291,12 +297,12 @@
   async function endlessTurn(bonus) {
     const cs = S.cs;
     if (bonus) {
-      popup(bonus === L.HOLE ? 'Czarna dziura!' : 'Pulsar!', SIZE * cs / 2, L.COMET_HEIGHT * cs * 0.55, '#ffd23f', 0.6);
+      popup(bonus === L.HOLE ? tr('Czarna dziura!', 'Black hole!') : 'Pulsar!', SIZE * cs / 2, L.COMET_HEIGHT * cs * 0.55, '#ffd23f', 0.6);
       sfx.create();
     }
     if (!L.cometTypesLeft(S.cb).length) {
       S.score += L.COMET_EMPTY_POINTS;
-      popup(`Plansza czysta! +${L.COMET_EMPTY_POINTS}`, SIZE * cs / 2, cs * 3, '#5fe0ff', 0.55);
+      popup(tr(`Plansza czysta! +${L.COMET_EMPTY_POINTS}`, `Board cleared! +${L.COMET_EMPTY_POINTS}`), SIZE * cs / 2, cs * 3, '#5fe0ff', 0.55);
       sfx.win();
       S.sinceDrop = 0;
       for (let i = 0; i < L.COMET_EMPTY_ROWS; i++) await addRow();
@@ -339,22 +345,22 @@
     await wait(300);
     if (newRecord) sfx.win(); else sfx.lose();
     const rec = progress.cometEndless;
-    modal(newRecord ? 'Nowy rekord!' : 'Gwiazdy na dole',
-      (newRecord && progress.name ? `Brawo, <b>${escapeHtml(progress.name)}</b>!<br>` : '') +
-      `Wynik: <b>${S.score}</b><br>Rzędy: <b>${S.rowsAdded}</b> · strzały: <b>${S.shots}</b><br><br>` +
-      `<small>Rekord: <b>${rec.best}</b> pkt · rzędy: <b>${rec.row}</b></small>`,
+    modal(newRecord ? tr('Nowy rekord!', 'New record!') : tr('Gwiazdy na dole', 'Stars at the bottom'),
+      (newRecord && progress.name ? `${tr('Brawo', 'Well done')}, <b>${escapeHtml(progress.name)}</b>!<br>` : '') +
+      `${tr('Wynik', 'Score')}: <b>${S.score}</b><br>${tr('Rzędy', 'Rows')}: <b>${S.rowsAdded}</b> · ${tr('strzały', 'shots')}: <b>${S.shots}</b><br><br>` +
+      `<small>${tr('Rekord', 'Record')}: <b>${rec.best}</b> ${tr('pkt · rzędy', 'pts · rows')}: <b>${rec.row}</b></small>`,
       [
         { label: 'Comet', cls: 'ghost', onClick: () => openMap('comet') },
-        { label: 'Jeszcze raz', cls: 'primary', onClick: startCometEndless },
+        { label: tr('Jeszcze raz', 'Play again'), cls: 'primary', onClick: startCometEndless },
       ]);
   }
 
   // Back button: the endless game saves its record first, levels ask.
   function back() {
     if (!S.cometEndless) return confirmExit();
-    modal('Zakończyć grę?', 'Wynik tej gry trafi do rekordu.', [
-      { label: 'Zostań', cls: 'ghost' },
-      { label: 'Zakończ', cls: 'primary', onClick: () => { S.over = true; recordEndless(); openMap('comet'); } },
+    modal(tr('Zakończyć grę?', 'End this game?'), tr('Wynik tej gry trafi do rekordu.', 'The score of this game will count for the record.'), [
+      { label: tr('Zostań', 'Stay'), cls: 'ghost' },
+      { label: tr('Zakończ', 'End game'), cls: 'primary', onClick: () => { S.over = true; recordEndless(); openMap('comet'); } },
     ]);
   }
 
@@ -372,14 +378,14 @@
     const last = S.level >= count;
     sfx.win();
     vibrate([30, 60, 30]);
-    modal(last ? 'Comet ukończony!' : 'Plansza czysta!',
+    modal(last ? tr('Comet ukończony!', 'Comet completed!') : tr('Plansza czysta!', 'Board cleared!'),
       `<div class="modal-stars">${[1, 2, 3].map((i) => `<span class="${i <= stars ? 'on' : ''}">★</span>`).join('')}</div>` +
-      (progress.name ? `Brawo, <b>${escapeHtml(progress.name)}</b>!<br>` : '') +
-      `Wynik: <b>${S.score}</b><br>Strzały: <b>${S.shots}</b> (★★★ do ${S.par})`,
+      (progress.name ? `${tr('Brawo', 'Well done')}, <b>${escapeHtml(progress.name)}</b>!<br>` : '') +
+      `${tr('Wynik', 'Score')}: <b>${S.score}</b><br>${tr('Strzały', 'Shots')}: <b>${S.shots}</b> (★★★ ${tr('do', 'up to')} ${S.par})`,
       [
-        { label: 'Mapa', cls: 'ghost', onClick: () => show('map') },
-        { label: 'Jeszcze raz', cls: 'ghost', onClick: () => startComet(S.level) },
-        ...(last ? [] : [{ label: 'Dalej', cls: 'primary', onClick: () => openCometLevel(S.level + 1) }]),
+        { label: tr('Mapa', 'Map'), cls: 'ghost', onClick: () => show('map') },
+        { label: tr('Jeszcze raz', 'Play again'), cls: 'ghost', onClick: () => startComet(S.level) },
+        ...(last ? [] : [{ label: tr('Dalej', 'Next'), cls: 'primary', onClick: () => openCometLevel(S.level + 1) }]),
       ]);
   }
 
@@ -387,12 +393,12 @@
     S.over = true;
     await wait(300);
     sfx.lose();
-    modal('Gwiazdy na dole',
-      'Gwiazdy przekroczyły czerwoną linię.<br>' +
-      `Wynik: <b>${S.score}</b> · strzały: <b>${S.shots}</b>`,
+    modal(tr('Gwiazdy na dole', 'Stars at the bottom'),
+      tr('Gwiazdy przekroczyły czerwoną linię.<br>', 'The stars crossed the red line.<br>') +
+      `${tr('Wynik', 'Score')}: <b>${S.score}</b> · ${tr('strzały', 'shots')}: <b>${S.shots}</b>`,
       [
-        { label: 'Mapa', cls: 'ghost', onClick: () => show('map') },
-        { label: 'Spróbuj ponownie', cls: 'primary', onClick: () => startComet(S.level) },
+        { label: tr('Mapa', 'Map'), cls: 'ghost', onClick: () => show('map') },
+        { label: tr('Spróbuj ponownie', 'Try again'), cls: 'primary', onClick: () => startComet(S.level) },
       ]);
   }
 
@@ -440,8 +446,7 @@
     ctx.restore();
     // aim guide: up to the second bounce
     if (S.aim !== null && !S.busy) {
-      const tr = L.cometTrace(S.cb, S.aim);
-      const pts = tr.points.slice(0, 3);
+      const pts = L.cometTrace(S.cb, S.aim).points.slice(0, 3);
       ctx.save();
       ctx.strokeStyle = 'rgba(255,255,255,0.55)';
       ctx.lineWidth = Math.max(1.5, cs * 0.05);
@@ -477,13 +482,13 @@
       ctx.fillStyle = 'rgba(180,190,230,0.75)';
       ctx.font = `600 ${Math.round(cs * 0.22)}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
-      ctx.fillText('następna', NEXT_POS.x * cs, (NEXT_POS.y + 0.55) * cs);
+      ctx.fillText(tr('następna', 'next'), NEXT_POS.x * cs, (NEXT_POS.y + 0.55) * cs);
     }
     if (S.flying) drawShot(S.flying.type, S.flying.x * cs, S.flying.y * cs, cs);
     drawEffects();
   }
 
-  function cancel() { S.aim = null; }
+  function cancel() { finger = null; S.aim = null; }
 
   // ---------- mode registration ----------
   Stars.modes.comet = {
@@ -495,6 +500,7 @@
     cancel,
     back,
     keep() { if (S.cometEndless && !S.over) recordEndless(); },
+    rests: () => !!S.cb && !S.busy && S.aim === null,
     rows: () => L.COMET_HEIGHT,
     openLevel: openCometLevel,
     startLevel: startComet,

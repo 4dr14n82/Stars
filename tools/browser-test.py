@@ -7,6 +7,7 @@ import argparse
 import http.server
 import json
 import pathlib
+import re
 import sys
 import threading
 
@@ -118,6 +119,38 @@ QUALITY = """(ms) => {
   return [q.dpr(), Stars.S.dpr];
 }"""
 
+# Comet: the board stands still between shots and is drawn 30 times a second; a finger back on the launcher does not shoot
+COMET = """async () => {
+  const { S, L } = Stars; const board = Stars.boardCanvas;
+  board.setPointerCapture = () => {};
+  Stars.hideModal(); Stars.modes.comet.startLevel(3); await sleep(50); await ready(); await sleep(900);
+  const m = Stars.mode(); const draw = m.render; let n = 0; m.render = () => { n++; draw(); };
+  const from = S.time; await sleep(600); const rest = n * 1000 / (S.time - from); m.render = draw;
+  const touch = (type, p, id = 1) => { const b = board.getBoundingClientRect();
+    board.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: b.left + p.x * S.cs, clientY: b.top + p.y * S.cs })); };
+  const up = { x: 4, y: 4 };
+  touch('pointerdown', up); touch('pointermove', L.COMET_LAUNCH); const off = S.aim; touch('pointerup', L.COMET_LAUNCH); await ready();
+  const calledOff = S.shots;
+  touch('pointerdown', up); touch('pointerup', up, 2); const other = S.shots; touch('pointermove', L.COMET_LAUNCH); touch('pointermove', up); touch('pointerup', up);
+  await sleep(50); await ready();
+  return { slow: rest < 36, off, calledOff, other, shots: S.shots };
+}"""
+# every window before a game, the menu, the maps and the help; returns the texts the player can read
+TEXTS = """async () => {
+  const out = []; const { board, comet, binary } = Stars.modes; const read = () => out.push(document.body.innerText);
+  for (const d of document.querySelectorAll('#howto details')) d.open = true;
+  read(); Stars.showHowto(true); read(); Stars.showHowto(false);
+  for (const name of ['stars', 'spin', 'comet']) { Stars.openMap(name); read(); }
+  const level = (name, n) => { Stars.S.campaign = name; Stars.modes[Stars.camp().mode].openLevel(n); };
+  for (const open of [() => level('stars', 21), () => level('stars', 72), () => level('spin', 81), () => level('comet', 40), board.openInfinity, board.openDaily, board.openSpinEndless, comet.openEndless, binary.openBinary,
+    () => [...document.querySelectorAll('#modal-buttons button')][1].click(), () => document.getElementById('btn-name').click(), () => document.getElementById('btn-save').click()]) {
+    open(); for (const d of document.querySelectorAll('#modal details')) d.open = true; read();
+  }
+  out.push(...[...document.querySelectorAll('[title], [aria-label]')].map((e) => `${e.title} ${e.getAttribute('aria-label')}`));
+  return out;
+}"""
+POLISH = re.compile(r'.*([ąćęłńóśźż]|\b(poziom|rekord|fala|punkt|ruch|strza|gwiazd|wynik|karze|plansz|mapa|graj|dalej|pojedynek|klasa|wersja)).*', re.I)
+
 server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 URL = f'http://localhost:{server.server_port}/'
@@ -125,8 +158,8 @@ URL = f'http://localhost:{server.server_port}/'
 with sync_playwright() as p:
     browser = p.chromium.launch()
 
-    def game(scale=1):
-        ctx = browser.new_context(viewport={'width': 412, 'height': 900}, device_scale_factor=scale)
+    def game(scale=1, locale='pl-PL'):
+        ctx = browser.new_context(viewport={'width': 412, 'height': 900}, device_scale_factor=scale, locale=locale)
         page = ctx.new_page()
         page.add_init_script(f"localStorage.getItem('stars-progress-v1') || localStorage.setItem('stars-progress-v1', {json.dumps(SAVE)});" + HELPERS)
         page.goto(URL)
@@ -141,6 +174,21 @@ with sync_playwright() as p:
         check(f'{mode}: the record is saved in the background', got[0] == 777 and got[1] < 777 and not got[2], got)
     got = page.evaluate(BAD_FRAME)
     check('one bad frame does not stop the game', got > 150, got)
+    got = page.evaluate(COMET)
+    check('comet: a still board is drawn 30 times a second, a shot can be called off', got == {'slow': True, 'off': None, 'calledOff': 0, 'other': 0, 'shots': 1}, got)
+    ctx.close()
+
+    ctx, page = game(locale='en-US')
+    texts = page.evaluate(TEXTS)
+    left = sorted({m[0] for text in texts for m in POLISH.finditer(text) if m[0].strip() != 'Polski'} | {x for x in texts if 'undefined' in x})
+    check('an English phone: no Polish text in the menu, maps, help and windows', not left and any('How to play' in x for x in texts), left[:5])
+    page.reload()
+    with page.expect_navigation():
+        page.click('#btn-lang')
+    page.wait_for_function('() => window.Stars && !Stars.starting')
+    page.reload()
+    got = page.evaluate("() => [Stars.lang, document.documentElement.lang, document.querySelector('.play-title').textContent, document.querySelectorAll('body [lang]').length]")
+    check('the language button switches to Polish and the choice is kept', got == ['pl', 'pl', 'Graj', 0], got)
     ctx.close()
 
     ctx = browser.new_context(viewport={'width': 412, 'height': 900})

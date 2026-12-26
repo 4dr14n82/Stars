@@ -47,6 +47,7 @@
 - Poziomy na czas: sekundy za kaskady i wybuchy bonusów. Poziomy 91–99, a w Spin od 31: spadające gwiazdy zostawiają co najmniej 6 ruchów.
 - Wyzwanie dnia: Infinity na planszy z daty, tej samej dla wszystkich, z wynikiem dnia zapisanym na telefonie.
 - Google Play: testy wewnętrzne od 2026-12-24.
+- Angielska wersja gry.
 - Cała gra w WebGL: gwiazdy jako kule, menu z kafelkami, mapa, okna, plansze i efekty; bez WebGL gra rysuje się w 2D.
 - APK na Androida (Capacitor) i wersja w przeglądarce na GitHub Pages, którą na iPhonie można dodać do ekranu początkowego.
 
@@ -55,7 +56,7 @@
 - Comet: planety i bonusy także na poziomach (wymaga ponownej kalibracji 99 poziomów). Sprawdzić na telefonie, czy celowanie
   palcem jest wystarczająco dokładne (symulacja zakłada błąd ok. 2°).
 
-- WebGL: Comet i Binary rysują planszę w każdej klatce, także gdy nic się nie rusza. Zmierzyć je i zużycie prądu na telefonie
+- WebGL: Binary rysuje planszę w każdej klatce, także gdy nic się nie rusza. Zmierzyć Comet, Binary i zużycie prądu na telefonie
   bez ładowania. Sprawdzić Firefoksa.
 
 - Poziomy na czas: sprawdzić na ludziach, czy krótszy start z sekundami za kaskady gra się lepiej niż stały czas.
