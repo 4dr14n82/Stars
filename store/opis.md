@@ -83,5 +83,6 @@ The game is in English and Polish.
 - Ikona: `icon-512.png`
 - Grafika główna: `feature-1024x500.png`
 - Zrzuty z telefonu, w tej kolejności: `1-match.png` … `7-tryby.png`
+- Zrzuty do wersji angielskiej: `en/1-match.png` … `en/7-modes.png`
 
-Obrazy robi `python3 tools/make-store.py`.
+Obrazy robi `python3 tools/make-store.py`, a angielskie zrzuty `python3 tools/make-store.py en`.

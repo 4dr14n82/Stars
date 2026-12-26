@@ -2,7 +2,9 @@
 """Makes the pictures for the Google Play page in store/: screenshots of the real game with a headline (1080x1920),
 the feature graphic (1024x500) and the icon (512x512). Needs Playwright and ImageMagick.
 
-  python3 tools/make-store.py [name ...]    names: match obstacles map spin comet binary menu feature icon (default: all)
+  python3 tools/make-store.py [en] [name ...]    names: match obstacles map spin comet binary menu feature icon (default: all)
+
+"en" makes the English screenshots in store/en/. The feature graphic and the icon have no text, so both languages share them.
 """
 import base64, functools, http.server, importlib.util, json, sys, tempfile, threading
 from concurrent.futures import ThreadPoolExecutor
@@ -40,6 +42,15 @@ SHOTS = {
     'comet': ('5-comet', 'Comet: celuj i strącaj', "S.campaign = 'comet'; Stars.modes.comet.startLevel(23);", None, None),
     'binary': ('6-binary', 'Binary: pokonaj komputer', "Stars.modes.binary.startDuel('normal');", None, None),
     'menu': ('7-tryby', 'Pięć trybów w jednej grze', '', None, None),
+}
+ENGLISH = {
+    'match': ('1-match', 'Match stars of the same class'),
+    'obstacles': ('2-obstacles', 'Break planets and black dwarfs'),
+    'map': ('3-map', 'Earn stars on the map'),
+    'spin': ('4-spin', 'Spin: turn four at once'),
+    'comet': ('5-comet', 'Comet: aim and shoot'),
+    'binary': ('6-binary', 'Binary: beat the computer'),
+    'menu': ('7-modes', 'Five modes in one game'),
 }
 FRAME = """<style>
   @font-face { font-family: Titan; src: url(/fonts/TitanOne-Regular.ttf); }
@@ -108,11 +119,11 @@ def icon(page):
         icons.magick(full, '-resize', '512x512', '-strip', f'PNG32:{OUT / "icon-512.png"}')
 
 
-def make(name, url):
+def make(name, url, english):
     with sync_playwright() as p:
         browser = p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         size = {'width': 512, 'height': 250} if name == 'feature' else {'width': 432, 'height': 768}
-        ctx = browser.new_context(viewport=size, device_scale_factor=2, service_workers='block', locale='pl-PL')
+        ctx = browser.new_context(viewport=size, device_scale_factor=2, service_workers='block', locale='en-US' if english else 'pl-PL')
         page = ctx.new_page()
         page.set_default_timeout(15000)
         page.add_init_script(f"localStorage.setItem('stars-progress-v1', {json.dumps(json.dumps(SAVE))});")
@@ -124,13 +135,14 @@ def make(name, url):
             globals()[name](page)
         else:
             play(page, name)
+            file, headline = ENGLISH[name] if english else SHOTS[name][:2]
             shot = base64.b64encode(page.screenshot()).decode()
             frame = browser.new_page(viewport={'width': 1080, 'height': 1920})
             frame.goto(url + 'privacy.html')
-            frame.set_content(FRAME % (SHOTS[name][1], shot))
+            frame.set_content(FRAME % (headline, shot))
             frame.evaluate('() => document.fonts.ready')
             frame.wait_for_timeout(300)
-            frame.screenshot(path=OUT / f'{SHOTS[name][0]}.png')
+            frame.screenshot(path=OUT / ('en' if english else '') / f'{file}.png')
         browser.close()
     return name
 
@@ -139,9 +151,12 @@ def main():
     OUT.mkdir(exist_ok=True)
     server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT / 'www')))
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    names = sys.argv[1:] or [*SHOTS, 'feature', 'icon']
+    english = 'en' in sys.argv[1:]
+    if english:
+        (OUT / 'en').mkdir(exist_ok=True)
+    names = [a for a in sys.argv[1:] if a != 'en'] or ([*SHOTS] if english else [*SHOTS, 'feature', 'icon'])
     with ThreadPoolExecutor(3) as pool:
-        for name in pool.map(lambda n: make(n, f'http://127.0.0.1:{server.server_port}/'), names):
+        for name in pool.map(lambda n: make(n, f'http://127.0.0.1:{server.server_port}/', english), names):
             print('ok', name)
 
 
