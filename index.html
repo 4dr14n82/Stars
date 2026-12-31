@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="pl" class="starting">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060a1f">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Stars">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <title>Stars</title>
+  <link rel="stylesheet" href="style.css?v=e7e43b26">
+</head>
+<body>
+  <canvas id="sky"></canvas>
+  <canvas id="gl" aria-hidden="true"></canvas>
+
+  <section id="menu" class="screen active">
+    <div class="orbit">
+      <h1 class="logo">Stars</h1>
+      <div class="menu-gems" id="menu-gems" aria-hidden="true"></div>
+    </div>
+    <button class="btn ghost icon-btn" id="btn-settings" title="Ustawienia" aria-label="Ustawienia" data-en="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.8"/><circle cx="12" cy="12" r="6.2"/><path d="M12 2.4v3.4M12 18.2v3.4M2.4 12h3.4M18.2 12h3.4M5.2 5.2l2.4 2.4M16.4 16.4l2.4 2.4M18.8 5.2l-2.4 2.4M7.6 16.4l-2.4 2.4"/></svg></button>
+    <p class="tagline"><span lang="pl">Układaj gwiazdy tej samej klasy w konstelacje</span><span lang="en">Line up stars of the same class</span></p>
+    <button class="btn ghost small player" id="btn-name" hidden></button>
+    <div class="menu-buttons">
+      <button class="btn primary big play" id="btn-play">
+        <span class="play-title"><span lang="pl">Graj</span><span lang="en">Play</span></span>
+        <span class="play-sub" id="play-progress" hidden></span>
+      </button>
+      <button class="btn ghost daily" id="btn-daily">
+        <span class="daily-title"><span lang="pl">Wyzwanie dnia</span><span lang="en">Daily challenge</span></span>
+        <span class="record" id="daily-record"></span>
+      </button>
+      <div class="mode-grid">
+        <button class="btn ghost infinity" id="btn-infinity">
+          <span class="infinity-title"><span class="infinity-sign">∞</span> Infinity</span>
+          <span class="record" id="infinity-record" hidden></span>
+        </button>
+        <button class="btn ghost infinity" id="btn-spin">
+          <span class="infinity-title"><span class="infinity-sign">⟳</span> Spin</span>
+          <span class="record" id="spin-record" hidden></span>
+        </button>
+        <button class="btn ghost infinity" id="btn-comet">
+          <span class="infinity-title"><span class="infinity-sign">☄</span> Comet</span>
+          <span class="record" id="comet-record" hidden></span>
+        </button>
+        <button class="btn ghost infinity" id="btn-binary">
+          <span class="infinity-title"><span class="infinity-sign">✦</span> Binary</span>
+          <span class="record" id="binary-record" hidden></span>
+        </button>
+      </div>
+      <div class="menu-row">
+        <button class="btn ghost small" id="btn-badges"><span class="badge-btn-icon" aria-hidden="true">✦</span><span lang="pl">Odznaki</span><span lang="en">Badges</span> <b id="badge-count">0/30</b></button>
+        <button class="btn ghost small" id="btn-howto"><span lang="pl">Jak grać</span><span lang="en">How to play</span></button>
+      </div>
+    </div>
+  </section>
+
+  <canvas id="modal-gl" aria-hidden="true" hidden></canvas>
+  <canvas id="star-flight" aria-hidden="true" hidden></canvas>
+
+  <div id="howto" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <div class="modal-card howto">
+      <h2 id="howto-title"><span lang="pl">Jak grać</span><span lang="en">How to play</span></h2>
+      <p>
+        <span lang="pl">Zamień miejscami dwie sąsiednie gwiazdy (przeciągnij albo stuknij obie), żeby ułożyć w rzędzie lub kolumnie
+        co najmniej <b>3 gwiazdy tej samej klasy</b>. Zdobądź wymagane punkty, zanim skończą się ruchy.</span>
+        <span lang="en">Swap two neighbouring stars (drag one or tap both) to line up at least <b>3 stars of the same class</b>
+          in a row or column. Score the points you need before you run out of moves.</span></p>
+      <p>
+        <span lang="pl">Na komputerze możesz grać z klawiatury: strzałki wybierają pole, Enter lub Spacja zaznacza i zamienia, a w Spinie obraca blok.</span>
+        <span lang="en">On a computer you can play with the keyboard: the arrow keys choose a cell, Enter or Space selects and swaps, and in Spin turns the block.</span></p>
+      <div class="classes" id="classes"></div>
+
+      <h3><span lang="pl">Bonusy</span><span lang="en">Bonuses</span></h3>
+      <ul class="legend">
+        <li><canvas class="icon" data-icon="pulsar" width="96" height="96"></canvas>
+          <div>
+            <span lang="pl"><b>Pulsar</b>: 4 w linii.<br>Jego wiązka czyści cały rząd lub kolumnę.</span>
+            <span lang="en"><b>Pulsar</b>: 4 in a line.<br>Its beam clears a whole row or column.</span></div></li>
+        <li><canvas class="icon" data-icon="neutron" width="96" height="96"></canvas>
+          <div>
+            <span lang="pl"><b>Gwiazda neutronowa</b>: układ L lub T.<br>Wybucha w polu 3×3.</span>
+            <span lang="en"><b>Neutron star</b>: an L or T shape.<br>Explodes over a 3×3 area.</span></div></li>
+        <li><canvas class="icon" data-icon="hole" width="96" height="96"></canvas>
+          <div>
+            <span lang="pl"><b>Czarna dziura</b>: 5 w linii.<br>Zamień ją z gwiazdą, a pochłonie całą jej klasę. Dwie czarne dziury czyszczą planszę.</span>
+            <span lang="en"><b>Black hole</b>: 5 in a line.<br>Swap it with a star and it swallows that whole class. Two black holes clear the board.</span></div></li>
+      </ul>
+      <p>
+        <span lang="pl">Bonusy, które zostaną po wygranej, przechodzą na następny poziom.</span>
+        <span lang="en">Bonuses left after a win move on to the next level.</span></p>
+
+      <h3><span lang="pl">Przeszkody</span><span lang="en">Obstacles</span></h3>
+      <ul class="legend">
+        <li><canvas class="icon" data-icon="dwarf" data-hp="1" width="96" height="96"></canvas>
+          <div>
+            <span lang="pl"><b>Czarny karzeł</b>, od poziomu 31: 2 trafienia.<br>Pęka od dopasowania tuż obok, gwiazdy neutronowej albo promienia pulsara. Czarna dziura
+            wsysa sąsiednie od razu.</span>
+            <span lang="en"><b>Black dwarf</b>, from level 31: 2 hits.<br>Cracks from a match right next to it, a neutron star or a pulsar beam. A black hole
+              swallows the ones beside it at once.</span></div></li>
+        <li><canvas class="icon" data-icon="planet" data-look="0" width="96" height="96"></canvas>
+          <div>
+            <span lang="pl"><b>Planeta</b>, od poziomu 61: 1 trafienie.<br>Pęka od dopasowania tuż obok i od każdego bonusu.</span>
+            <span lang="en"><b>Planet</b>, from level 61: 1 hit.<br>Breaks from a match right next to it and from any bonus.</span></div></li>
+      </ul>
+      <p>
+        <span lang="pl">Żeby wygrać, trzeba zdobyć punkty i rozbić wszystkie przeszkody.</span>
+        <span lang="en">To win, score the points and break every obstacle.</span></p>
+
+      <h3><span lang="pl">Poziomy</span><span lang="en">Levels</span></h3>
+      <ul class="points">
+        <li>
+          <span lang="pl"><b>Gwiazdki:</b> 3, gdy zostanie co najmniej 35% ruchów albo czasu, 2 od 15%, inaczej 1.</span>
+          <span lang="en"><b>Rating:</b> 3 stars with at least 35% of the moves or time left, 2 from 15%, otherwise 1.</span></li>
+        <li>
+          <span lang="pl"><b>Na czas:</b> od poziomu 16 co drugi. Ruchów jest bez limitu, a zegar stoi, gdy gwiazdy spadają. Kaskady i wybuchy
+          bonusów dodają sekundy, najwyżej 3 za ruch.</span>
+          <span lang="en"><b>Timed:</b> every other level from 16. Moves are unlimited and the clock stops while stars fall. Cascades and bonus
+            blasts add seconds, up to 3 per move.</span></li>
+        <li>
+          <span lang="pl"><b>Podpowiedź:</b> do poziomu 9 gra sama pokazuje ruch po 7 sekundach. Od poziomu 10 kosztuje 50 punktów.</span>
+          <span lang="en"><b>Hint:</b> up to level 9 the game shows a move by itself after 7 seconds. From level 10 a hint costs 50 points.</span></li>
+        <li>
+          <span lang="pl"><b>Brak ruchów:</b> do poziomu 20 plansza tasuje się sama. Od poziomu 21 tasowanie kosztuje 2 ruchy albo 10 sekund.</span>
+          <span lang="en"><b>No moves left:</b> up to level 20 the board shuffles by itself. From level 21 a shuffle costs 2 moves or 10 seconds.</span></li>
+      </ul>
+      <div class="map-key-box">
+        <p><span lang="pl">Kolory na mapie poziomów:</span><span lang="en">Colours on the level map:</span></p>
+        <ul class="map-key">
+          <li><canvas class="icon" data-icon="star" data-type="0" width="96" height="96"></canvas><span lang="pl">3 gwiazdki</span><span lang="en">3 stars</span></li>
+          <li><canvas class="icon" data-icon="star" data-type="2" width="96" height="96"></canvas><span lang="pl">2 gwiazdki</span><span lang="en">2 stars</span></li>
+          <li><canvas class="icon" data-icon="star" data-type="1" width="96" height="96"></canvas><span lang="pl">1 gwiazdka</span><span lang="en">1 star</span></li>
+          <li><canvas class="icon" data-icon="star" data-type="5" width="96" height="96"></canvas><span lang="pl">następny</span><span lang="en">next</span></li>
+        </ul>
+      </div>
+
+      <h3><span lang="pl">Inne tryby</span><span lang="en">Other modes</span></h3>
+      <details><summary>∞ Infinity</summary>
+        <p>
+          <span lang="pl">Jedna plansza i fale bez końca. Zaliczona fala dodaje ruchy, a niewykorzystane przechodzą dalej. Od fali 3 dochodzą
+          czarne karły. Gra kończy się razem z ruchami.</span>
+          <span lang="en">One board and endless waves. Each wave you clear adds moves, and unused ones carry over. Black dwarfs join
+            from wave 3. The game ends when you run out of moves.</span></p></details>
+      <details><summary><span lang="pl">Wyzwanie dnia</span><span lang="en">Daily challenge</span></summary>
+        <p>
+          <span lang="pl">Infinity na planszy, którą danego dnia mają wszyscy. Te same ruchy dają zawsze te same nowe gwiazdy. Możesz próbować
+          wiele razy, liczy się najlepszy wynik dnia. Codziennie jest nowa plansza. Kombo ×5
+          i dłuższe gra pokazuje drugi raz w zwolnionym tempie (stuknij planszę, żeby pominąć).</span>
+          <span lang="en">Infinity on a board that everyone gets on the same day. The same moves always bring the same new stars. Try as many
+            times as you like: your best score of the day counts. There is a new board every day. A combo of ×5
+            or more is shown again in slow motion (tap the board to skip).</span></p></details>
+      <details><summary>⟳ Spin</summary>
+        <p>
+          <span lang="pl">Stukasz punkt, w którym stykają się cztery gwiazdy, a blok 2×2 obraca się w prawo. Obrót musi ułożyć linię,
+          inaczej wraca i nie zabiera ruchu. Blok z przeszkodą się nie obraca. 99 poziomów i gra bez końca.</span>
+          <span lang="en">Tap the point where four stars meet and the 2×2 block turns clockwise. The turn must make a line,
+            otherwise it goes back and costs no move. A block with an obstacle does not turn. 99 levels and an endless game.</span></p></details>
+      <details><summary>☄ Comet</summary>
+        <p>
+          <span lang="pl">Celujesz palcem i puszczasz, żeby wystrzelić gwiazdę. Odbija się od ścian i przykleja do innych. 3 połączone gwiazdy
+          tej samej klasy znikają, a te, które nie wiszą już u sufitu, spadają za podwójne punkty.</span>
+          <span lang="en">Aim with your finger and let go to shoot a star. It bounces off the walls and sticks to the others. 3 connected stars
+            of the same class vanish, and those no longer hanging from the ceiling fall for double points.</span></p>
+        <p>
+          <span lang="pl">Stuknij wyrzutnię (albo kliknij prawym przyciskiem), żeby zamienić gwiazdę na następną; zmiana gwiazdy zwalnia naciągnięty cel. Żeby odwołać strzał, wróć palcem na wyrzutnię. Co kilka
+            strzałów sufit opada, a gwiazdy nie mogą przekroczyć czerwonej linii.</span>
+          <span lang="en">Tap the launcher (or right-click) to switch to the next star; changing the star releases a drawn shot. To call off a shot, slide your finger back to the launcher. The ceiling
+            drops every few shots, and the stars must not cross the red line.</span></p>
+        <p>
+          <span lang="pl">Od poziomu 16 są czarne karły: spadają dopiero po odcięciu od sufitu, a promień pulsara je rani. Od poziomu 41 dochodzą planety
+            (1 od 41, 2 od 61, 3 od 81): pękają od dopasowania obok albo promienia pulsara, a odcięte od sufitu spadają.
+            99 poziomów i gra bez końca, w której 8 gwiazd strąconych naraz daje pulsar, a 14 czarną dziurę.
+            Na poziomach pulsar wypada za 24 gwiazdy strącone jednym strzałem, a czarna dziura za 40. Planety nie liczą się do progu bonusu.</span>
+          <span lang="en">Black dwarfs join from level 16: they fall once cut off from the ceiling, and a pulsar beam hits them. Planets join from level 41
+            (1 from 41, 2 from 61, 3 from 81): they break from a match next to them or a pulsar beam, and fall when cut off from the ceiling.
+            99 levels and an endless game, where 8 stars cleared at once give a pulsar and 14 a black hole.
+            On levels a pulsar needs 24 stars cleared in one shot and a black hole 40. Planets do not count towards the bonus threshold.</span></p></details>
+      <details><summary>✦ Binary</summary>
+        <p>
+          <span lang="pl">Pary różnych gwiazd spadają z góry. Połącz 4 tej samej klasy, a znikną. Gwiazdy, które potem opadną, tworzą łańcuchy
+          i nabijają energię. Przy pełnym pasku odpal supernową: czyści najliczniejszą klasę.</span>
+          <span lang="en">Pairs of different stars fall from above. Connect 4 of the same class and they vanish. Stars that drop afterwards make
+            chains and charge the energy bar. When it is full, fire a supernova: it clears the most common class.</span></p>
+        <p>
+          <span lang="pl"><b>Stuknij</b>: obrót. <b>Przeciągnij</b> w bok: ruch, w dół: szybciej. Szybki ruch w dół od razu kładzie parę.</span>
+          <span lang="en"><b>Tap</b>: turn. <b>Drag</b> sideways: move, down: faster. A quick swipe down drops the pair at once.</span></p>
+        <p>
+          <span lang="pl">Grasz o rekord albo w pojedynku z komputerem: duże grupy, łańcuchy i supernowe zrzucają mu czarne karły.</span>
+          <span lang="en">Play for a record or duel the computer: big groups, chains and supernovas drop black dwarfs on it.</span></p></details>
+
+      <h3><span lang="pl">Tło i ustawienia</span><span lang="en">Background and settings</span></h3>
+      <p>
+        <span lang="pl">Tło delikatnie zmienia barwę z trybem: fioletową w Spinie, pomarańczową w Comecie i różową w Binary. Menu, główne poziomy, Infinity i wyzwanie dnia zostają w chłodnym, kosmicznym błękicie.</span>
+        <span lang="en">The background gently shifts colour with the mode: purple in Spin, orange in Comet and pink in Binary. The menu, main levels, Infinity and the daily challenge keep the cool space blue.</span></p>
+      <p>
+        <span lang="pl">Zębatka w prawym górnym rogu menu otwiera ustawienia: dźwięk, rozmycie, WebGL i język.</span>
+        <span lang="en">The gear in the top-right corner of the menu opens the settings: sound, glow, WebGL and language.</span></p>
+      <ul class="points">
+        <li>
+          <span lang="pl"><b>Dźwięk:</b> efekty dźwiękowe i wibracje.</span>
+          <span lang="en"><b>Sound:</b> sound effects and vibrations.</span></li>
+        <li>
+          <span lang="pl"><b>Rozmycie:</b> miękka poświata wokół gwiazd i guzików.</span>
+          <span lang="en"><b>Glow:</b> a soft light around the stars and buttons.</span></li>
+        <li>
+          <span lang="pl"><b>WebGL:</b> grafika 3D i efekty. Wyłącz, jeśli telefon się grzeje albo gra przycina; bez WebGL gra rysuje się w 2D.</span>
+          <span lang="en"><b>WebGL:</b> 3D graphics and effects. Turn it off if the phone gets warm or the game stutters; without WebGL the game is drawn in 2D.</span></li>
+        <li><b><span lang="pl">Język</span><span lang="en">Language</span>:</b> <span lang="pl">polski albo angielski. Przycisk w ustawieniach zmienia język gry.</span><span lang="en">Polish or English. The button in the settings switches the game language.</span></li>
+      </ul>
+
+      <h3><span lang="pl">Odznaki</span><span lang="en">Badges</span></h3>
+      <p>
+        <span lang="pl">Przycisk <b>Odznaki</b> w menu otwiera kolekcję osiągnięć w czterech grupach: podróż, tryby, umiejętności i wyzwania.</span>
+        <span lang="en">The <b>Badges</b> button in the menu opens the achievement collection in four groups: journey, modes, skills and challenges.</span></p>
+      <p>
+        <span lang="pl">Odznaki za wcześniejsze postępy dostajesz automatycznie. Liczniki zdarzeń (np. rozbite karły) liczą się od teraz, a nową odznakę zobaczysz w powiadomieniu na dole ekranu.</span>
+        <span lang="en">Badges for earlier progress are granted automatically. Event counters (e.g. broken dwarfs) start counting from now, and a new badge appears in a notification at the bottom of the screen.</span></p>
+      <h3><span lang="pl">Zapis gry</span><span lang="en">Saved game</span></h3>
+      <p>
+        <span lang="pl">Postęp jest tylko na tym urządzeniu i znika razem z grą. Kod przeniesie go na inny telefon.</span>
+        <span lang="en">Your progress is only on this device and is deleted with the game. A code moves it to another phone.</span></p>
+      <button class="btn ghost small save-open" id="btn-save"><span lang="pl">Przenieś zapis</span><span lang="en">Move saved game</span></button>
+      <p class="privacy"><a href="privacy.html" data-en="privacy.html#en"><span lang="pl">Polityka prywatności</span><span lang="en">Privacy policy</span></a></p>
+      <p class="version"><span lang="pl">Wersja</span><span lang="en">Version</span> 82</p>
+      <div class="modal-buttons"><button class="btn primary" id="btn-howto-close"><span lang="pl">Zamknij</span><span lang="en">Close</span></button></div>
+    </div>
+  </div>
+
+  <div id="settings" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card settings">
+      <h2 id="settings-title"><span lang="pl">Ustawienia</span><span lang="en">Settings</span></h2>
+      <div class="settings-list">
+        <button class="btn ghost small sound-toggle" id="btn-menu-sound">Dźwięk: wł.</button>
+        <button class="btn ghost small" id="btn-blur">Rozmycie: wł.</button>
+        <button class="btn ghost small" id="btn-webgl">WebGL: wł.</button>
+        <button class="btn ghost small lang" id="btn-lang"></button>
+      </div>
+      <div class="modal-buttons"><button class="btn primary" id="btn-settings-close"><span lang="pl">Zamknij</span><span lang="en">Close</span></button></div>
+    </div>
+  </div>
+
+  <section id="map" class="screen">
+    <header class="bar">
+      <button class="btn ghost back-menu" id="btn-map-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Menu</button>
+      <h2 id="map-title">Poziomy</h2>
+      <span class="total-stars" id="total-stars">★ 0</span>
+    </header>
+    <button class="btn ghost infinity map-endless" id="btn-spin-endless" hidden>
+      <span class="infinity-title"><span class="infinity-sign">∞</span> <span lang="pl">Spin bez końca</span><span lang="en">Endless Spin</span></span>
+      <span class="record" id="spin-endless-record" hidden></span>
+    </button>
+    <button class="btn ghost infinity map-endless" id="btn-comet-endless" hidden>
+      <span class="infinity-title"><span class="infinity-sign">∞</span> <span lang="pl">Comet bez końca</span><span lang="en">Endless Comet</span></span>
+      <span class="record" id="comet-endless-record" hidden></span>
+    </button>
+    <div class="levels" id="levels"></div>
+  </section>
+
+  <section id="game" class="screen">
+    <header class="hud">
+      <button class="btn ghost icon-btn" id="btn-game-back" title="Wróć" aria-label="Wróć" data-en="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="hud-level">
+        <div><span id="hud-level-label">Poziom</span> <b id="hud-level">1</b></div>
+        <div class="hud-goals">
+          <div class="hud-goal" id="hud-goal-planets" hidden title="Planety do zbicia" data-en="Planets to break">
+            <canvas class="icon" data-icon="planet" data-look="1" width="48" height="48"></canvas><b id="hud-planets">0</b>
+          </div>
+          <div class="hud-goal" id="hud-goal-dwarfs" hidden title="Czarne karły do rozbicia" data-en="Black dwarfs to break">
+            <canvas class="icon" data-icon="dwarf" width="48" height="48"></canvas><b id="hud-dwarfs">0</b>
+          </div>
+        </div>
+      </div>
+      <div class="hud-score">
+        <div class="hud-score-text"><b id="hud-score">0</b><span class="hud-target-wrap"> / <span id="hud-target">0</span></span></div>
+        <div class="progress"><div class="progress-fill" id="hud-progress"></div></div>
+        <div class="hud-total" id="hud-total" hidden></div>
+      </div>
+      <div class="hud-moves"><b id="hud-moves">0</b><span id="hud-moves-label">ruchów</span></div>
+    </header>
+    <div class="board-wrap">
+      <canvas id="board" tabindex="0" aria-label="Plansza" data-en="Board"></canvas>
+      <canvas id="board-gl" aria-hidden="true"></canvas>
+    </div>
+    <canvas id="popups" aria-hidden="true" hidden></canvas>
+    <footer class="game-footer">
+      <button class="btn ghost small" id="btn-nova" hidden disabled>✦ <span lang="pl">Supernowa</span><span lang="en">Supernova</span></button>
+      <button class="btn ghost small" id="btn-hint">Podpowiedź</button>
+      <button class="btn ghost small" id="btn-sound">Dźwięk: wł.</button>
+    </footer>
+  </section>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <h2 id="modal-title"></h2>
+      <div id="modal-body"></div>
+      <div class="modal-buttons" id="modal-buttons"></div>
+    </div>
+  </div>
+
+  <script src="js/lang.js?v=e7e43b26"></script>
+  <script src="js/logic.js?v=e7e43b26"></script>
+  <script src="js/badges.js?v=e7e43b26"></script>
+  <script src="js/audio.js?v=e7e43b26"></script>
+  <script src="js/mood.js?v=e7e43b26"></script>
+  <script src="js/2d/sprites.js?v=e7e43b26"></script>
+  <script src="js/2d/field2d.js?v=e7e43b26"></script>
+  <script src="js/2d/sky2d.js?v=e7e43b26"></script>
+  <script src="js/2d/star-flight.js?v=e7e43b26"></script>
+  <script src="js/badge-ui.js?v=e7e43b26"></script>
+  <script src="js/core.js?v=e7e43b26"></script>
+  <script src="js/webgl/gl.js?v=e7e43b26"></script>
+  <script src="js/webgl/glass.js?v=e7e43b26"></script>
+  <script src="js/webgl/menu3d.js?v=e7e43b26"></script>
+  <script src="js/webgl/badge3d.js?v=e7e43b26"></script>
+  <script src="js/webgl/toast3d.js?v=e7e43b26"></script>
+  <script src="js/webgl/modal3d.js?v=e7e43b26"></script>
+  <script src="js/webgl/board3d.js?v=e7e43b26"></script>
+  <script src="js/modes/board.js?v=e7e43b26"></script>
+  <script src="js/modes/comet.js?v=e7e43b26"></script>
+  <script src="js/modes/duel.js?v=e7e43b26"></script>
+  <script src="js/modes/binary.js?v=e7e43b26"></script>
+</body>
+</html>
