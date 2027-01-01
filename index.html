@@ -13,7 +13,7 @@
   <meta name="format-detection" content="telephone=no">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <title>Stars</title>
-  <link rel="stylesheet" href="style.css?v=e35e7ea8">
+  <link rel="stylesheet" href="style.css?v=471bdf67">
 </head>
 <body>
   <canvas id="sky"></canvas>
@@ -179,12 +179,12 @@
           inaczej wraca i nie zabiera ruchu. Blok z przeszkodą się nie obraca. Czarna dziura w obracanym bloku pochłania klasę gwiazdy,
           która zajmie jej miejsce; dwie czarne dziury czyszczą planszę.
           Długie kombo daje gwiazdy zmienne. 99 poziomów (z bonusami, poziomami na czas i przeszkodami
-          jak w głównym trybie) oraz osobne „∞ Spin bez końca” z falami, ruchami, czarnymi karłami i własnym rekordem.</span>
+          jak w głównym trybie) oraz osobne „Spin bez końca” z falami, ruchami, czarnymi karłami i własnym rekordem.</span>
           <span lang="en">Tap the point where four stars meet and the 2×2 block turns clockwise. The turn must make a line,
             otherwise it goes back and costs no move. A block with an obstacle does not turn. A black hole in a rotated block
             swallows the class of the star that takes its place; two black holes clear the board.
             Long combos give variable stars. 99 levels (with bonuses, timed
-            levels and obstacles as in the main mode) plus a separate “∞ Endless Spin” with waves, moves, black dwarfs and its own record.</span></p></details>
+            levels and obstacles as in the main mode) plus a separate “Endless Spin” with waves, moves, black dwarfs and its own record.</span></p></details>
       <details><summary><span class="mode-art comet" aria-hidden="true"></span>Comet</summary>
         <p>
           <span lang="pl">Celujesz palcem i puszczasz, żeby wystrzelić gwiazdę. Odbija się od ścian i przykleja do innych. 3 połączone gwiazdy
@@ -192,9 +192,9 @@
           <span lang="en">Aim with your finger and let go to shoot a star. It bounces off the walls and sticks to the others. 3 connected stars
             of the same class vanish, and those no longer hanging from the ceiling fall for double points.</span></p>
         <p>
-          <span lang="pl">Stuknij wyrzutnię (albo kliknij prawym przyciskiem), żeby zamienić gwiazdę na następną; zmiana gwiazdy zwalnia naciągnięty cel. Żeby odwołać strzał, wróć palcem na wyrzutnię. Co kilka
+          <span lang="pl">Stuknij wyrzutnię albo następną gwiazdę (lub kliknij prawym przyciskiem), żeby zamienić gwiazdę na następną; zmiana gwiazdy zwalnia naciągnięty cel. Żeby odwołać strzał, wróć palcem na wyrzutnię. Co kilka
             strzałów sufit opada, a gwiazdy nie mogą przekroczyć czerwonej linii.</span>
-          <span lang="en">Tap the launcher (or right-click) to switch to the next star; changing the star releases a drawn shot. To call off a shot, slide your finger back to the launcher. The ceiling
+          <span lang="en">Tap the launcher or the next star (or right-click) to switch to the next star; changing the star releases a drawn shot. To call off a shot, slide your finger back to the launcher. The ceiling
             drops every few shots, and the stars must not cross the red line.</span></p>
         <p>
           <span lang="pl">Od poziomu 16 są czarne karły: spadają dopiero po odcięciu od sufitu, a promień pulsara je rani. Od poziomu 41 dochodzą planety
@@ -224,11 +224,11 @@
 
       <h3><span lang="pl">Tło i ustawienia</span><span lang="en">Background and settings</span></h3>
       <p>
-        <span lang="pl">Tło ma delikatną mgławicę i zorzę, a jego barwa łagodnie zmienia się z trybem: fioletową w Spinie, pomarańczową w Comecie i różową w Binary. Menu, główne poziomy, Infinity i wyzwanie dnia zostają w chłodnym, kosmicznym błękicie.</span>
-        <span lang="en">The background has a soft nebula and a delicate aurora, and its colour gently shifts with the mode: purple in Spin, orange in Comet and pink in Binary. The menu, main levels, Infinity and the daily challenge keep the cool space blue.</span></p>
+        <span lang="pl">Tło ma delikatną mgławicę, nad logo w menu faluje zorza, a jego barwa łagodnie zmienia się z trybem: fioletową w Spinie, pomarańczową w Comecie i różową w Binary. Menu, główne poziomy, Infinity i wyzwanie dnia zostają w chłodnym, kosmicznym błękicie.</span>
+        <span lang="en">The background has a soft nebula, an aurora waves above the logo in the menu, and its colour gently shifts with the mode: purple in Spin, orange in Comet and pink in Binary. The menu, main levels, Infinity and the daily challenge keep the cool space blue.</span></p>
       <p>
-        <span lang="pl">Zębatka w prawym górnym rogu menu otwiera ustawienia: dźwięk, efekty, WebGL i język.</span>
-        <span lang="en">The gear in the top-right corner of the menu opens the settings: sound, effects, WebGL and language.</span></p>
+        <span lang="pl">Zębatka w lewym górnym rogu menu i każdej gry otwiera ustawienia: dźwięk, efekty i WebGL, a w menu też język i zapis gry. Na dole widać silnik grafiki. Gra wtedy czeka.</span>
+        <span lang="en">The gear in the top-left corner of the menu and of every game opens the settings: sound, effects and WebGL, and in the menu also the language and the saved game. The graphics engine is shown at the bottom. The game waits meanwhile.</span></p>
       <ul class="points">
         <li>
           <span lang="pl"><b>Dźwięk:</b> efekty dźwiękowe i wibracje.</span>
@@ -251,12 +251,10 @@
         <span lang="en">Badges for earlier progress are granted automatically. Event counters (e.g. broken dwarfs) start counting from now, and a new badge appears in a notification at the bottom of the screen.</span></p>
       <h3><span lang="pl">Zapis gry</span><span lang="en">Saved game</span></h3>
       <p>
-        <span lang="pl">Postęp jest tylko na tym urządzeniu i znika razem z grą. Kod przeniesie go na inny telefon.</span>
-        <span lang="en">Your progress is only on this device and is deleted with the game. A code moves it to another phone.</span></p>
-      <button class="btn ghost small save-open" id="btn-save"><span lang="pl">Przenieś zapis</span><span lang="en">Move saved game</span></button>
+        <span lang="pl">Postęp jest tylko na tym urządzeniu i znika razem z grą. Kod z ustawień w menu („Zapis gry: eksport i import”) przeniesie go na inny telefon.</span>
+        <span lang="en">Your progress is only on this device and is deleted with the game. A code from the settings in the menu (“Saved game: export and import”) moves it to another phone.</span></p>
       <p class="privacy"><a href="privacy.html" data-en="privacy.html#en"><span lang="pl">Polityka prywatności</span><span lang="en">Privacy policy</span></a></p>
-      <p class="version"><span lang="pl">Wersja</span><span lang="en">Version</span> 96</p>
-      <p class="version gfx-status"><span lang="pl">Grafika</span><span lang="en">Graphics</span>: <b id="gfx-status">—</b></p>
+      <p class="version"><span lang="pl">Wersja</span><span lang="en">Version</span> 102</p>
       <div class="modal-buttons"><button class="btn primary" id="btn-howto-close"><span lang="pl">Zamknij</span><span lang="en">Close</span></button></div>
     </div>
   </div>
@@ -269,7 +267,9 @@
         <button class="btn ghost small" id="btn-effects">Efekty: pełne</button>
         <button class="btn ghost small" id="btn-webgl">WebGL: wł.</button>
         <button class="btn ghost small lang" id="btn-lang"></button>
+        <button class="btn ghost small" id="btn-save"><span lang="pl">Zapis gry: eksport i import</span><span lang="en">Saved game: export and import</span></button>
       </div>
+      <p class="version gfx-status"><span lang="pl">Silnik grafiki</span><span lang="en">Graphics engine</span>: <b id="gfx-status">—</b></p>
       <div class="modal-buttons"><button class="btn primary" id="btn-settings-close"><span lang="pl">Zamknij</span><span lang="en">Close</span></button></div>
     </div>
   </div>
@@ -281,17 +281,18 @@
       <span class="total-stars" id="total-stars">★ 0</span>
     </header>
     <button class="btn ghost infinity map-endless" id="btn-spin-endless" hidden>
-      <span class="infinity-title"><span class="infinity-sign">∞</span> <span lang="pl">Spin bez końca</span><span lang="en">Endless Spin</span></span>
+      <span class="infinity-title"><span class="mode-art inline infinity" aria-hidden="true"></span> <span lang="pl">Spin bez końca</span><span lang="en">Endless Spin</span></span>
       <span class="record" id="spin-endless-record" hidden></span>
     </button>
     <button class="btn ghost infinity map-endless" id="btn-comet-endless" hidden>
-      <span class="infinity-title"><span class="infinity-sign">∞</span> <span lang="pl">Comet bez końca</span><span lang="en">Endless Comet</span></span>
+      <span class="infinity-title"><span class="mode-art inline infinity" aria-hidden="true"></span> <span lang="pl">Comet bez końca</span><span lang="en">Endless Comet</span></span>
       <span class="record" id="comet-endless-record" hidden></span>
     </button>
     <div class="levels" id="levels"></div>
   </section>
 
   <section id="game" class="screen">
+    <button class="btn ghost icon-btn" id="btn-game-settings" title="Ustawienia" aria-label="Ustawienia" data-en="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.8"/><circle cx="12" cy="12" r="6.2"/><path d="M12 2.4v3.4M12 18.2v3.4M2.4 12h3.4M18.2 12h3.4M5.2 5.2l2.4 2.4M16.4 16.4l2.4 2.4M18.8 5.2l-2.4 2.4M7.6 16.4l-2.4 2.4"/></svg></button>
     <header class="hud">
       <button class="btn ghost icon-btn" id="btn-game-back" title="Wróć" aria-label="Wróć" data-en="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <div class="hud-level">
@@ -320,7 +321,6 @@
     <footer class="game-footer">
       <button class="btn ghost small" id="btn-nova" hidden disabled>✦ <span lang="pl">Supernowa</span><span lang="en">Supernova</span></button>
       <button class="btn ghost small" id="btn-hint">Podpowiedź</button>
-      <button class="btn ghost small" id="btn-sound">Dźwięk: wł.</button>
     </footer>
   </section>
 
@@ -332,36 +332,40 @@
     </div>
   </div>
 
-  <script src="js/lang.js?v=e35e7ea8"></script>
-  <script src="js/logic.js?v=e35e7ea8"></script>
-  <script src="js/badges.js?v=e35e7ea8"></script>
-  <script src="js/audio.js?v=e35e7ea8"></script>
-  <script src="js/mood.js?v=e35e7ea8"></script>
-  <script src="js/2d/sprites.js?v=e35e7ea8"></script>
-  <script src="js/2d/variable-star.js?v=e35e7ea8"></script>
-  <script src="js/2d/field2d.js?v=e35e7ea8"></script>
-  <script src="js/2d/sky2d.js?v=e35e7ea8"></script>
-  <script src="js/2d/star-flight.js?v=e35e7ea8"></script>
-  <script src="js/energy-flow.js?v=e35e7ea8"></script>
-  <script src="js/badge-ui.js?v=e35e7ea8"></script>
-  <script src="js/core.js?v=e35e7ea8"></script>
-  <script src="js/webgl/gl.js?v=e35e7ea8"></script>
-  <script src="js/webgl/mode-art.js?v=e35e7ea8"></script>
-  <script src="js/webgl/glass.js?v=e35e7ea8"></script>
-  <script src="js/webgl/postfx.js?v=e35e7ea8"></script>
-  <script src="js/webgl/motes.js?v=e35e7ea8"></script>
-  <script src="js/webgl/sky3d.js?v=e35e7ea8"></script>
-  <script src="js/webgl/light3d.js?v=e35e7ea8"></script>
-  <script src="js/webgl/menu3d.js?v=e35e7ea8"></script>
-  <script src="js/webgl/badge3d.js?v=e35e7ea8"></script>
-  <script src="js/webgl/toast3d.js?v=e35e7ea8"></script>
-  <script src="js/webgl/modal3d.js?v=e35e7ea8"></script>
-  <script src="js/webgl/pieces3d.js?v=e35e7ea8"></script>
-  <script src="js/webgl/board3d.js?v=e35e7ea8"></script>
-  <script src="js/webgl/energy3d.js?v=e35e7ea8"></script>
-  <script src="js/modes/board.js?v=e35e7ea8"></script>
-  <script src="js/modes/comet.js?v=e35e7ea8"></script>
-  <script src="js/modes/duel.js?v=e35e7ea8"></script>
-  <script src="js/modes/binary.js?v=e35e7ea8"></script>
+  <script src="js/lang.js?v=471bdf67"></script>
+  <script src="js/logic.js?v=471bdf67"></script>
+  <script src="js/badges.js?v=471bdf67"></script>
+  <script src="js/audio.js?v=471bdf67"></script>
+  <script src="js/mood.js?v=471bdf67"></script>
+  <script src="js/2d/sprites.js?v=471bdf67"></script>
+  <script src="js/2d/variable-star.js?v=471bdf67"></script>
+  <script src="js/2d/field2d.js?v=471bdf67"></script>
+  <script src="js/2d/sky2d.js?v=471bdf67"></script>
+  <script src="js/2d/star-flight.js?v=471bdf67"></script>
+  <script src="js/energy-flow.js?v=471bdf67"></script>
+  <script src="js/badge-ui.js?v=471bdf67"></script>
+  <script src="js/core.js?v=471bdf67"></script>
+  <script src="js/webgl/gl.js?v=471bdf67"></script>
+  <script src="js/webgl/mode-art.js?v=471bdf67"></script>
+  <script src="js/webgl/glass.js?v=471bdf67"></script>
+  <script src="js/webgl/postfx.js?v=471bdf67"></script>
+  <script src="js/webgl/motes.js?v=471bdf67"></script>
+  <script src="js/webgl/sky3d.js?v=471bdf67"></script>
+  <script src="js/webgl/light3d.js?v=471bdf67"></script>
+  <script src="js/webgl/menu3d.js?v=471bdf67"></script>
+  <script src="js/webgl/badge3d.js?v=471bdf67"></script>
+  <script src="js/webgl/toast3d.js?v=471bdf67"></script>
+  <script src="js/webgl/modal3d.js?v=471bdf67"></script>
+  <script src="js/webgl/pieces3d.js?v=471bdf67"></script>
+  <script src="js/webgl/piece-shaders.js?v=471bdf67"></script>
+  <script src="js/webgl/board-finish3d.js?v=471bdf67"></script>
+  <script src="js/webgl/board-fx3d.js?v=471bdf67"></script>
+  <script src="js/webgl/board-feedback3d.js?v=471bdf67"></script>
+  <script src="js/webgl/board3d.js?v=471bdf67"></script>
+  <script src="js/webgl/energy3d.js?v=471bdf67"></script>
+  <script src="js/modes/board.js?v=471bdf67"></script>
+  <script src="js/modes/comet.js?v=471bdf67"></script>
+  <script src="js/modes/duel.js?v=471bdf67"></script>
+  <script src="js/modes/binary.js?v=471bdf67"></script>
 </body>
 </html>
