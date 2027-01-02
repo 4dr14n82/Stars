@@ -13,7 +13,7 @@
   <meta name="format-detection" content="telephone=no">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <title>Stars</title>
-  <link rel="stylesheet" href="style.css?v=3ee78a63">
+  <link rel="stylesheet" href="style.css?v=4536f513">
 </head>
 <body>
   <canvas id="sky"></canvas>
@@ -21,6 +21,7 @@
 
   <section id="menu" class="screen active">
     <button class="btn ghost small player" id="btn-name" hidden></button>
+    <button class="name-badges" id="name-badges" hidden></button>
     <div class="orbit">
       <h1 class="logo">Stars</h1>
       <div class="menu-gems" id="menu-gems" aria-hidden="true"></div>
@@ -55,7 +56,7 @@
         </button>
       </div>
       <div class="menu-row">
-        <button class="btn ghost small" id="btn-badges"><span class="badge-btn-icon" aria-hidden="true">✦</span><span lang="pl">Odznaki</span><span lang="en">Badges</span> <b id="badge-count">0/32</b></button>
+        <button class="btn ghost small" id="btn-badges"><span class="badge-btn-icon" aria-hidden="true">✦</span><span lang="pl">Odznaki</span><span lang="en">Badges</span> <b id="badge-count">0/42</b></button>
         <button class="btn ghost small" id="btn-howto"><span lang="pl">Jak grać</span><span lang="en">How to play</span></button>
       </div>
     </div>
@@ -257,8 +258,11 @@
 
       <h3><span lang="pl">Odznaki</span><span lang="en">Badges</span></h3>
       <p>
-        <span lang="pl">Przycisk <b>Odznaki</b> w menu otwiera kolekcję 32 osiągnięć w czterech grupach: podróż, tryby, umiejętności i wyzwania. Każda grupa ma licznik zdobytych odznak, a zdobyte są kolorowe i mają własną animację w WebGL2. „Gwiezdny duet” ma trzy stopnie: za 10, 25 i 50 gwiazd zmiennych.</span>
-        <span lang="en">The <b>Badges</b> button in the menu opens a collection of 32 achievements in four groups: journey, modes, skills and challenges. Each group has a counter of earned badges, and earned badges are colourful with their own animation in WebGL2. “Star Duet” has three tiers: for 10, 25 and 50 variable stars.</span></p>
+        <span lang="pl">Przycisk <b>Odznaki</b> w menu otwiera kolekcję 42 osiągnięć w czterech grupach: podróż, tryby, umiejętności i wyzwania. Każda grupa ma licznik zdobytych odznak, a zdobyte są kolorowe i mają własną animację w WebGL2. Dotknij zdobytej, a się obróci. Pięć odznak rośnie i ma trzy stopnie, na przykład „Gwiezdny duet” za 10, 25 i 50 gwiazd zmiennych.</span>
+        <span lang="en">The <b>Badges</b> button in the menu opens a collection of 42 achievements in four groups: journey, modes, skills and challenges. Each group has a counter of earned badges, and earned badges are colourful with their own animation in WebGL2. Tap an earned one and it turns round. Five badges grow and have three tiers, for example “Star Duet” for 10, 25 and 50 variable stars.</span></p>
+      <p>
+        <span lang="pl">Trzy odznaki możesz pokazać w menu przy swoim imieniu: wybierz je przyciskiem „Pokaż przy imieniu” pod zdobytą odznaką. Czwarta zastępuje wybraną najdawniej, a ponowne dotknięcie zdejmuje odznakę.</span>
+        <span lang="en">You can show three badges in the menu by your name: choose them with the “Show by name” button under an earned badge. A fourth one replaces the one chosen first, and another tap removes a badge.</span></p>
       <p>
         <span lang="pl">Odznaki za wcześniejsze postępy dostajesz automatycznie. Liczniki zdarzeń (np. rozbite karły) liczą się od teraz, a nową odznakę zobaczysz w powiadomieniu na dole ekranu.</span>
         <span lang="en">Badges for earlier progress are granted automatically. Event counters (e.g. broken dwarfs) start counting from now, and a new badge appears in a notification at the bottom of the screen.</span></p>
@@ -267,7 +271,7 @@
         <span lang="pl">Postęp jest tylko na tym urządzeniu i znika razem z grą. Kod z ustawień w menu („Zapis gry: eksport i import”) przeniesie go na inny telefon.</span>
         <span lang="en">Your progress is only on this device and is deleted with the game. A code from the settings in the menu (“Saved game: export and import”) moves it to another phone.</span></p>
       <p class="privacy"><a href="privacy.html" data-en="privacy.html#en"><span lang="pl">Polityka prywatności</span><span lang="en">Privacy policy</span></a></p>
-      <p class="version"><span lang="pl">Wersja</span><span lang="en">Version</span> 105</p>
+      <p class="version"><span lang="pl">Wersja</span><span lang="en">Version</span> 106</p>
       <div class="modal-buttons"><button class="btn primary" id="btn-howto-close"><span lang="pl">Zamknij</span><span lang="en">Close</span></button></div>
     </div>
   </div>
@@ -345,43 +349,47 @@
     </div>
   </div>
 
-  <script src="js/lang.js?v=3ee78a63"></script>
-  <script src="js/double-star.js?v=3ee78a63"></script>
-  <script src="js/logic.js?v=3ee78a63"></script>
-  <script src="js/badges.js?v=3ee78a63"></script>
-  <script src="js/audio.js?v=3ee78a63"></script>
-  <script src="js/mood.js?v=3ee78a63"></script>
-  <script src="js/2d/sprites.js?v=3ee78a63"></script>
-  <script src="js/2d/variable-star.js?v=3ee78a63"></script>
-  <script src="js/2d/field2d.js?v=3ee78a63"></script>
-  <script src="js/2d/sky2d.js?v=3ee78a63"></script>
-  <script src="js/2d/star-flight.js?v=3ee78a63"></script>
-  <script src="js/energy-flow.js?v=3ee78a63"></script>
-  <script src="js/badge-ui.js?v=3ee78a63"></script>
-  <script src="js/core.js?v=3ee78a63"></script>
-  <script src="js/2d/double-star-art.js?v=3ee78a63"></script>
-  <script src="js/webgl/gl.js?v=3ee78a63"></script>
-  <script src="js/webgl/mode-art.js?v=3ee78a63"></script>
-  <script src="js/webgl/glass.js?v=3ee78a63"></script>
-  <script src="js/webgl/postfx.js?v=3ee78a63"></script>
-  <script src="js/webgl/motes.js?v=3ee78a63"></script>
-  <script src="js/webgl/sky3d.js?v=3ee78a63"></script>
-  <script src="js/webgl/light3d.js?v=3ee78a63"></script>
-  <script src="js/webgl/menu3d.js?v=3ee78a63"></script>
-  <script src="js/webgl/badge3d.js?v=3ee78a63"></script>
-  <script src="js/webgl/toast3d.js?v=3ee78a63"></script>
-  <script src="js/webgl/modal3d.js?v=3ee78a63"></script>
-  <script src="js/webgl/pieces3d.js?v=3ee78a63"></script>
-  <script src="js/webgl/piece-shaders.js?v=3ee78a63"></script>
-  <script src="js/webgl/board-finish3d.js?v=3ee78a63"></script>
-  <script src="js/webgl/board-fx3d.js?v=3ee78a63"></script>
-  <script src="js/webgl/board-feedback3d.js?v=3ee78a63"></script>
-  <script src="js/webgl/board3d.js?v=3ee78a63"></script>
-  <script src="js/webgl/energy3d.js?v=3ee78a63"></script>
-  <script src="js/modes/double-star-turn.js?v=3ee78a63"></script>
-  <script src="js/modes/board.js?v=3ee78a63"></script>
-  <script src="js/modes/comet.js?v=3ee78a63"></script>
-  <script src="js/modes/duel.js?v=3ee78a63"></script>
-  <script src="js/modes/binary.js?v=3ee78a63"></script>
+  <script src="js/lang.js?v=4536f513"></script>
+  <script src="js/double-star.js?v=4536f513"></script>
+  <script src="js/logic.js?v=4536f513"></script>
+  <script src="js/badges.js?v=4536f513"></script>
+  <script src="js/audio.js?v=4536f513"></script>
+  <script src="js/mood.js?v=4536f513"></script>
+  <script src="js/2d/sprites.js?v=4536f513"></script>
+  <script src="js/2d/variable-star.js?v=4536f513"></script>
+  <script src="js/2d/field2d.js?v=4536f513"></script>
+  <script src="js/2d/sky2d.js?v=4536f513"></script>
+  <script src="js/2d/star-flight.js?v=4536f513"></script>
+  <script src="js/energy-flow.js?v=4536f513"></script>
+  <script src="js/badge-showcase.js?v=4536f513"></script>
+  <script src="js/badge-ui.js?v=4536f513"></script>
+  <script src="js/core.js?v=4536f513"></script>
+  <script src="js/2d/double-star-art.js?v=4536f513"></script>
+  <script src="js/webgl/gl.js?v=4536f513"></script>
+  <script src="js/webgl/mode-art.js?v=4536f513"></script>
+  <script src="js/webgl/glass.js?v=4536f513"></script>
+  <script src="js/webgl/postfx.js?v=4536f513"></script>
+  <script src="js/webgl/motes.js?v=4536f513"></script>
+  <script src="js/webgl/sky3d.js?v=4536f513"></script>
+  <script src="js/webgl/light3d.js?v=4536f513"></script>
+  <script src="js/webgl/badge-effects.js?v=4536f513"></script>
+  <script src="js/webgl/badge-effects-new.js?v=4536f513"></script>
+  <script src="js/webgl/badge3d.js?v=4536f513"></script>
+  <script src="js/webgl/name-badges3d.js?v=4536f513"></script>
+  <script src="js/webgl/menu3d.js?v=4536f513"></script>
+  <script src="js/webgl/toast3d.js?v=4536f513"></script>
+  <script src="js/webgl/modal3d.js?v=4536f513"></script>
+  <script src="js/webgl/pieces3d.js?v=4536f513"></script>
+  <script src="js/webgl/piece-shaders.js?v=4536f513"></script>
+  <script src="js/webgl/board-finish3d.js?v=4536f513"></script>
+  <script src="js/webgl/board-fx3d.js?v=4536f513"></script>
+  <script src="js/webgl/board-feedback3d.js?v=4536f513"></script>
+  <script src="js/webgl/board3d.js?v=4536f513"></script>
+  <script src="js/webgl/energy3d.js?v=4536f513"></script>
+  <script src="js/modes/double-star-turn.js?v=4536f513"></script>
+  <script src="js/modes/board.js?v=4536f513"></script>
+  <script src="js/modes/comet.js?v=4536f513"></script>
+  <script src="js/modes/duel.js?v=4536f513"></script>
+  <script src="js/modes/binary.js?v=4536f513"></script>
 </body>
 </html>
